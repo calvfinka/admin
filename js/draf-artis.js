@@ -42,19 +42,29 @@
     });
     return o;
   }
+  /* Selisih posisi awal-akhir untuk animasi pindah (FLIP). Nol bila tak bergerak berarti tidak perlu animasi. */
+  function selisihY(awal, akhir) { var d = Math.round(awal - akhir); return Math.abs(d) < 2 ? 0 : d; }
   function labelKirim(n, bisa) { return !bisa ? "Tidak ada isian yang bisa dikirim" : n < 1 ? "Centang isian dulu" : "Kirim " + n + " isian ke antrean"; }
-  root.DrafArtis = { aman: aman, ringkasLink: ringkasLink, pecahAlasan: pecahAlasan, labelKirim: labelKirim, alasanTahan: alasanTahan, tampil: tampil, keSlug: keSlug };
+  root.DrafArtis = { selisihY: selisihY, aman: aman, ringkasLink: ringkasLink, pecahAlasan: pecahAlasan, labelKirim: labelKirim, alasanTahan: alasanTahan, tampil: tampil, keSlug: keSlug };
   if (typeof document === "undefined") return;
 
   var $id = function (i) { return document.getElementById(i); };
   var status = $id("status"), list = $id("list"), send = $id("send"), bar = $id("bar"), aksi = $id("aksi"), hitung = $id("hitung"), artist = null, items = [], sibuk = false;
-  function say(t, warn) { status.textContent = t; status.className = warn ? "w" : ""; }
+  function say(t, warn, cari) { status.textContent = t; status.className = warn ? "w" : cari ? "cari" : ""; }
   function sayAksi(t, warn) { aksi.textContent = t; aksi.className = warn ? "w" : ""; }
   function el(tag, text, cls) { var e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; }
   function must(r) { if (r.error) throw r.error; return r.data; }
   function ringkas(h) {
     var p = $id("hid"); if (!p) { p = el("small"); p.id = "hid"; status.insertAdjacentElement("afterend", p); }
     p.textContent = h.length ? "Disembunyikan: " + h.map(function (x) { return (LABEL[x.field] || x.field) + " (" + x.alasan.toLowerCase() + ")"; }).join("; ") : "";
+  }
+  /* Pindah dari "awal" (form di tengah) ke "hasil" (form di atas) dengan geser mulus. */
+  function keHasil() {
+    var b = document.body, hero = $id("hero"); if (!b.classList.contains("awal")) return;
+    var f = hero.getBoundingClientRect().top; b.classList.remove("awal");
+    var d = selisihY(f, hero.getBoundingClientRect().top);
+    var kurang = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (d && !kurang && hero.animate) hero.animate([{ transform: "translateY(" + d + "px)" }, { transform: "none" }], { duration: 520, easing: "cubic-bezier(.2,.8,.2,1)" });
   }
   function segar() {
     var bisa = items.filter(function (x) { return !x.box.disabled; }), n = bisa.filter(function (x) { return x.box.checked; }).length;
@@ -87,7 +97,7 @@
     rows = rows.filter(function (r) { return !r.tahan; }).concat(rows.filter(function (r) { return r.tahan; })); /* yang bisa dicentang di atas */
     rows.forEach(function (r) {
       var d = r.d, tahan = r.tahan, p = pecahAlasan(d.alasan);
-      var li = el("li", "", tahan ? "kartu kunci" : "kartu"), lab = el("label"), box = el("input"), body = el("div", "", "isi");
+      var li = el("li", "", tahan ? "kartu kunci" : "kartu"); li.style.setProperty("--i", items.length), lab = el("label"), box = el("input"), body = el("div", "", "isi");
       box.type = "checkbox"; box.disabled = !!tahan;
       var kepala = el("div", "", "kepala");
       kepala.append(el("b", LABEL[d.field] || d.field));
@@ -116,9 +126,9 @@
       if (!window.sb) throw new Error("Supabase gagal dimuat.");
       var session = (await sb.auth.getSession()).data.session;
       if (!session) throw new Error("Belum masuk. Buka panel admin, masuk, lalu kembali ke sini.");
-      say("Mengambil profil...");
+      say("Mengambil profil...", false, true);
       artist = await load(keSlug($id("slug").value));
-      say("Dea sedang mencari, bisa sampai semenit...");
+      say("Dea sedang mencari, bisa sampai semenit...", false, true);
       var res = await fetch(WORKER, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token },
         body: JSON.stringify({ name: artist.nama_panggung || artist.name, hint: $id("hint").value.trim() }) });
       var j = await res.json();
@@ -126,6 +136,7 @@
       var s = DrafSaring.saring(j.draft, artist, artist.edits, artist.nama_panggung || artist.name);
       if (j.ragu) say("Dea ragu: sumbernya sepertinya membahas nama lain. Coba isi kolom petunjuk.", true);
       else say(j.draft.length + " isian punya bukti, " + j.dropped.length + " dibuang karena tidak terbukti. " + s.tampil.length + " ditampilkan, " + s.sembunyi.length + " disembunyikan karena sudah ditangani.");
+      keHasil();
       render(s.tampil);
       ringkas(s.sembunyi);
     } catch (e) { say(e.message || String(e), true); }

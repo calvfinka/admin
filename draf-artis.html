@@ -9,9 +9,10 @@
 <style>
 :root{color-scheme:light dark;--bg:#fff;--card:#F7F8FA;--ink:#0D1110;--mute:#5A6662;--line:#E5E9E7;--hover:#EEF2F0;--sel:#E3F1EB;--brand:#0E5A46;--on:#fff;--warn:#E4501A;--warnbg:#FDEFE8}
 @media(prefers-color-scheme:dark){:root{--bg:#0D1110;--card:#151B19;--ink:#F1F5F3;--mute:#98A7A1;--line:#232C28;--hover:#1C2421;--sel:#123328;--brand:#34D399;--on:#05241A;--warn:#FF6A33;--warnbg:#2A1710}}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 *{box-sizing:border-box}
 body{margin:0 auto;max-width:1040px;padding:16px 16px 0;background:var(--bg);color:var(--ink);font:14px/1.5 "Plus Jakarta Sans",system-ui,sans-serif}
-h1{font-size:20px;margin:0 0 4px}p{color:var(--mute);margin:4px 0 12px}a{color:var(--brand)}
+h1{font-size:22px;margin:0 0 4px}p{color:var(--mute);margin:4px 0 12px}a{color:var(--brand)}
 form{display:flex;gap:8px;flex-wrap:wrap}input[type=text]{flex:1 1 160px;min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:inherit;font:inherit}
 button{padding:10px 14px;border:0;border-radius:10px;background:var(--brand);color:var(--on);font:inherit;font-weight:700;cursor:pointer}button:disabled{opacity:.45;cursor:default}
 ul{padding:0;margin:8px 0;display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
@@ -33,10 +34,24 @@ small{display:block;color:var(--mute)}.nilai,.lm{display:block;white-space:pre-l
 #bar{position:sticky;bottom:0;z-index:5;margin:8px -16px 0;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--line)}
 #bar[hidden]{display:none}#aksi{margin:0 0 6px;color:var(--ink)}#aksi:empty{display:none}#aksi.w{color:var(--warn)}
 .baris{display:flex;gap:12px;align-items:center;justify-content:space-between}#hitung{color:var(--mute)}
+
+#stage{display:flex;flex-direction:column}
+#hero{width:100%;max-width:640px;margin:0 auto;text-align:center;will-change:transform}
+#hero form{text-align:left}#hero #status,#hero #hid{text-align:center}
+body.awal #stage{min-height:calc(100dvh - 16px);justify-content:center;padding-bottom:10dvh}
+#slug{flex:1 1 100%}#hint{flex:1 1 0}
+#status.cari{animation:napas 1.4s ease-in-out infinite}
+@keyframes napas{50%{opacity:.45}}
+@keyframes masuk{from{opacity:0;transform:translateY(14px)}}
+#list li.kartu,#list li.kunci{animation:masuk .45s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i,0)*70ms)}
+#bar:not([hidden]){animation:masuk .45s cubic-bezier(.2,.8,.2,1) .2s backwards}
+@media(prefers-reduced-motion:reduce){#list li,#bar,#status{animation:none!important}}
 @media(min-width:900px){ul{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:12px}form{flex-wrap:nowrap}#slug{flex:2 1 0}#hint{flex:2 1 0}button{white-space:nowrap}}
 </style>
 </head>
-<body>
+<body class="awal">
+<main id="stage">
+<header id="hero">
 <h1>Draf profil artis (Dea)</h1>
 <p>Masuk dulu di <a href="./">panel admin</a>. Buka sumber tiap isian sebelum dicentang. Yang dikirim masih harus disetujui di antrean.</p>
 <form id="f">
@@ -45,9 +60,11 @@ small{display:block;color:var(--mute)}.nilai,.lm{display:block;white-space:pre-l
 <button id="go">Minta draf</button>
 </form>
 <p id="status" role="status"></p>
+</header>
 <ul id="list"></ul>
 <div id="bar" hidden><p id="aksi" role="status" aria-live="polite"></p><div class="baris"><span id="hitung"></span><button id="send" disabled>Centang isian dulu</button></div></div>
+</main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="js/config.js"></script><script src="js/supa.js"></script><script src="js/draf-saring.js"></script><script src="js/draf-artis.js"></script>
+<script src="js/config.js"></script><script src="js/supa.js"></script><script src="js/draf-saring.js?v=20261129"></script><script src="js/draf-artis.js?v=20261129"></script>
 </body>
 </html>

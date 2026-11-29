@@ -71,3 +71,24 @@ test("halaman: bar kirim ada, tombol mulai nonaktif, hasil kirim tampil di bar (
   assert.match(j, /sayAksi\(\(ok \?/);
   assert.doesNotMatch(j, /say\(ok \+/);
 });
+
+test("selisihY: gerak kecil diabaikan, gerak besar dibulatkan", () => {
+  const { selisihY } = globalThis.DrafArtis;
+  assert.equal(selisihY(300, 300), 0);
+  assert.equal(selisihY(301, 300), 0);
+  assert.equal(selisihY(310.4, 16), 294);
+  assert.equal(selisihY(16, 310), -294);
+});
+test("halaman: mulai di mode awal (form tengah), hormati kurangi-animasi", () => {
+  const h = readFileSync(new URL("../draf-artis.html", import.meta.url), "utf8");
+  assert.match(h, /<body class="awal">/);
+  assert.match(h, /body\.awal #stage\{min-height:calc\(100dvh/);
+  assert.match(h, /prefers-reduced-motion:reduce/);
+});
+
+test("anti basi: skrip draf diberi versi (cache HP), teks tidak diperbesar otomatis browser", () => {
+  const h = readFileSync(new URL("../draf-artis.html", import.meta.url), "utf8");
+  assert.match(h, /src="js\/draf-saring\.js\?v=\d+"/);
+  assert.match(h, /src="js\/draf-artis\.js\?v=\d+"/);
+  assert.match(h, /text-size-adjust:100%/);
+});
