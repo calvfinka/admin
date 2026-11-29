@@ -181,7 +181,7 @@ $("fEv").onsubmit=function(e){e.preventDefault();var d={};saveAs=(e.submitter&&e
 (window.IB_ADMIN_P||getMe().then(function(m){return{m:m,a:m&&m.profile.role==="admin"?{active:true,owner:true,perms:[]}:null}})).then(function(x){
   var m=x.m,a=x.a;
   if(!m||!a){$("lock").hidden=false;$("lockT").textContent=m?(x.why==="kedaluwarsa"?"Akses admin akun ini sudah berakhir.":x.why==="nonaktif"?"Akses admin akun ini dinonaktifkan.":"Akun ini bukan admin."):"Silakan masuk dahulu.";if($("lgOut"))$("lgOut").hidden=!m;return}
-  $("panel").hidden=false;$("bnav").hidden=false;if(window.IB_MountainBind)IB_MountainBind($("f_mountain"),$("f_altitude_mdpl"));$("who").textContent=m.profile.nickname||m.user.email;setKind("konser");
+  $("panel").hidden=false;$("bnav").hidden=false;if(window.IB_MountainBind)IB_MountainBind($("f_mountain"),$("f_altitude_mdpl"));$("who").textContent="";/* nama pengguna sengaja tidak ditampilkan di header */setKind("konser");
   loadCities($("f_city_id"),true);loadCities($("flCity"),true).then(function(){$("flCity").options[0].text="Semua kota"});
   if(a.owner||!window.RBAC||RBAC.can(a,"events.view")){if(window.ADM_MOTION)ADM_MOTION.loading();load()}else{rows=[];draw()}
   /* Mulai dari tampilan pertama yang boleh dibuka (Beranda selalu boleh) */

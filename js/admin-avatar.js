@@ -5,7 +5,7 @@ if(!panel||!btn||!dlg||!window.sb)return;
 var B="profile-photos",SIZE=256,MAX_IN=10*1048576,MAX_OUT=1048576,me=null,img=null,z=1,x=0,y=0,busy=false,armed=false;
 function draw(){
   var name=(me&&(me.profile.nickname||me.user.email))||"?",u=me&&me.profile.avatar_url,s=btn.firstElementChild;
-  s.textContent=name.trim().charAt(0).toUpperCase();
+  s.textContent="A";/* inisial netral, bukan huruf nama pengguna */
   if(u){var i=new Image();i.alt="";i.onload=function(){if(me.profile.avatar_url===u){s.textContent="";s.appendChild(i)}};i.src=u}
   el("avDel").hidden=!u}
 function start(){if(panel.hidden||me)return;getMe().then(function(m){if(!m)return;me=m;btn.hidden=false;draw()})}

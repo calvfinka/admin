@@ -92,7 +92,7 @@ window.supabase={createClient:function(){
  await pg.screenshot({path:path.join(__dirname,"shots/hp360-laci-terbuka.png")});
  await pg.evaluate(()=>{document.getElementById("admSide").scrollTop=99999});await pg.waitForTimeout(150);await pg.screenshot({path:path.join(__dirname,"shots/hp360-laci-bawah.png")});await pg.evaluate(()=>{document.getElementById("admSide").scrollTop=0});
  const menu=await pg.evaluate(()=>[].filter.call(document.querySelectorAll("#admSide button"),b=>!b.hidden).map(b=>{const r=b.getBoundingClientRect();return{v:b.dataset.v,h:Math.round(r.height),inView:r.right<=360&&r.x>=0}}));
- ok(await pg.evaluate(()=>{const w=document.getElementById("admWhoM"),a=[].slice.call(document.querySelectorAll("#admSFoot a"));return !w.hidden&&/Kalfin/.test(w.textContent)&&/Pemilik/.test(w.textContent)&&a.length===2&&a.every(x=>x.getBoundingClientRect().height>=44)}),"HP: laci memuat nama+peran, Lihat situs, dan Profil (dipindah dari header)");
+ ok(await pg.evaluate(()=>{const w=document.getElementById("admWhoM"),a=[].slice.call(document.querySelectorAll("#admSFoot a"));return !w.hidden&&!/Kalfin/.test(w.textContent)&&/Pemilik/.test(w.textContent)&&a.length===2&&a.every(x=>x.getBoundingClientRect().height>=44)}),"HP: laci memuat peran (tanpa nama), Lihat situs, dan Profil (dipindah dari header)");
  ok(menu.length===11&&menu.every(m=>m.h>=44&&m.inView),"HP: 11 menu pemilik tampil, tiap baris >=44px ("+menu.map(m=>m.v).join(",")+")");
  await pg.keyboard.press("Escape");await pg.waitForTimeout(450);
  sd=await rect(pg,"#admSide");ok(sd.vis==="hidden"||sd.r<=0,"HP: Esc menutup laci");

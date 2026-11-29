@@ -81,6 +81,8 @@
 }
 #v_dash>.adm-hd::after{content:"";position:absolute;z-index:-1;right:-70px;top:-90px;width:420px;height:360px;background:url(../assets/kontur.svg) center/contain no-repeat;opacity:.2}
 #v_dash>.adm-hd h2{color:#fff;font-size:clamp(28px,6.4vw,40px)}
+#v_dash>.adm-hd h2{display:flex;align-items:center;gap:12px}
+#v_dash>.adm-hd .adm-tick{flex:none;width:.9em;height:.9em}
 #v_dash>.adm-hd .meta{color:rgba(255,255,255,.78);max-width:52ch;margin-top:8px}
 #v_dash>.adm-hd .adm-date{display:block;font-size:13px;font-weight:600;color:var(--sun);margin-bottom:8px}
 
