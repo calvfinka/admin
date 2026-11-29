@@ -71,7 +71,7 @@
       var awal = baru ? "Sumber baru, lebih kuat dari yang pernah ditolak. " : "";
       function lolos(item) { if (awal && !item.perbaikan) item = { field: d.field, nilai_baru: d.nilai_baru, bukti_link: d.bukti_link, alasan: (awal + d.alasan).slice(0, 500) }; else if (awal) item.alasan = (awal + item.alasan).slice(0, 500); tampil.push(item); }
 
-      if (f === "members" || f === "songs" || f === "links") {
+      if (f === "members" || f === "songs" || f === "links" || f === "alias") {
         if (!terisi(cur)) return lolos(d);
         var rows = daftar(d.nilai_baru);
         if (!rows) return out("Draf tidak terbaca");
@@ -106,6 +106,17 @@
           baruL = baruL.slice(0, 5 - merged.length);
           merged = merged.concat(baruL);
           catatan = "Lagu baru: " + baruL.map(function (n) { return n.judul; }).join(", ") + ". ";
+        } else if (f === "alias") {
+          var haveA = {}; haveA[key(namaArtis)] = 1;
+          merged = cur.map(function (c) { haveA[key(c.nama_lain)] = 1; return { nama_lain: c.nama_lain, keterangan: c.keterangan == null ? null : c.keterangan }; });
+          lama = cur.map(function (c) { return c.nama_lain + (c.keterangan ? " (" + c.keterangan + ")" : ""); }).join("\n");
+          var baruA = [];
+          rows.forEach(function (x) { var kk = key(x.nama_lain); if (kk && !haveA[kk]) { haveA[kk] = 1; var n = { nama_lain: x.nama_lain }; if (x.keterangan) n.keterangan = x.keterangan; baruA.push(n); } });
+          if (!baruA.length) return out("Tidak ada nama lain baru dari draf ini");
+          baruA = baruA.slice(0, Math.max(0, 10 - merged.length));
+          if (!baruA.length) return out("Daftar nama lain sudah penuh (10)");
+          merged = merged.concat(baruA);
+          catatan = "Nama lain baru: " + baruA.map(function (n) { return n.nama_lain; }).join(", ") + ". ";
         } else {
           merged = cur.map(function (c) { return { platform: c.platform, url: c.url, is_primary: !!c.is_primary }; });
           lama = cur.map(function (c) { return c.platform + ": " + c.url; }).join("\n");
@@ -119,6 +130,11 @@
         return lolos(gabung({ field: f, nilai_baru: JSON.stringify(merged), bukti_link: d.bukti_link, alasan: d.alasan }, "Perbaikan: gabungan dengan data profil, isi lama tetap. " + catatan, { lama: lama }));
       }
 
+      if (f === "nama_panggung") {
+        if (!terisi(cur)) return lolos(d);
+        if (cur === d.nilai_baru || norm(cur) !== norm(d.nilai_baru)) return out("Sama dengan profil");
+        return lolos(gabung(d, "Perbaikan: penulisan nama panggung beda dari profil (\"" + cur + "\"). Bandingkan dengan sumber. ", { lama: String(cur) }));
+      }
       if (!terisi(cur)) return lolos(d);
       if (f === "kota_asal") {
         var a = norm(cur), b = norm(d.nilai_baru);

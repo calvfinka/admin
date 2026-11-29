@@ -1,7 +1,9 @@
 /* Minta draf profil ke Dea (Worker), tinjau, lalu kirim ke antrean artist_edits. Tidak pernah mengubah profil langsung. */
 (function (root) {
   var WORKER = "https://dme-ai.calvfinka.workers.dev/artis-draft";
-  var LABEL = { genre: "Genre", kota_asal: "Kota asal", label: "Label", tahun_aktif_mulai: "Aktif sejak", bio_singkat: "Biografi singkat", members: "Anggota", songs: "Lagu", links: "Tautan" };
+  var LABEL = { bio_singkat: "Biografi singkat", genre: "Genre", kota_asal: "Kota asal", label: "Label", nama_asli: "Nama asli", nama_panggung: "Nama panggung", tahun_aktif_mulai: "Aktif sejak", tahun_aktif_selesai: "Aktif sampai", links: "Tautan", members: "Anggota", alias: "Nama lain", songs: "Lagu" };
+  var URUTAN = Object.keys(LABEL); /* sama dengan urutan pilihan di formulir artis */
+  var PLAT = { instagram: "Instagram", spotify: "Spotify", youtube: "YouTube", tiktok: "TikTok", x: "X", applemusic: "Apple Music", linktree: "Linktree" };
 
   /* Isian yang sudah ada / sedang antre tidak boleh ditimpa (anggota, lagu, tautan akan MENGGANTI seluruh daftar bila disetujui). */
   function alasanTahan(field, cur, pending) {
@@ -11,8 +13,35 @@
     return "";
   }
   function tampil(field, val) {
-    if (field !== "members" && field !== "songs" && field !== "links") return val;
-    return JSON.parse(val).map(function (x) { return x.judul || x.url || (x.nama + (x.peran ? " (" + x.peran + ")" : "")); }).join("\n");
+    if (field !== "members" && field !== "songs" && field !== "links" && field !== "alias") return val;
+    return JSON.parse(val).map(function (x) { return x.judul || x.url || (x.nama_lain ? x.nama_lain + (x.keterangan ? " (" + x.keterangan + ")" : "") : x.nama + (x.peran ? " (" + x.peran + ")" : "")); }).join("\n");
+  }
+  /* Urutan kartu = urutan isian di formulir artis (stabil untuk isian yang sama). */
+  function urut(draft) {
+    return draft.map(function (d, i) { var k = URUTAN.indexOf(d.field); return { d: d, i: i, k: k < 0 ? 99 : k }; }).sort(function (a, b) { return a.k - b.k || a.i - b.i; }).map(function (o) { return o.d; });
+  }
+  /* Draf "links" (satu item berisi semua tautan, mungkin sudah digabung dengan tautan lama) dipecah: SATU KARTU PER TAUTAN BARU,
+     tiap kartu bisa dicentang sendiri. Platform yang sudah ada di profil tidak ditawarkan lagi. */
+  function pecahTautan(draft, cur) {
+    var ada = {}; (cur || []).forEach(function (c) { ada[c.platform] = 1; });
+    var out = [];
+    draft.forEach(function (d) {
+      if (d.field !== "links") return out.push(d);
+      var rows; try { rows = JSON.parse(d.nilai_baru); } catch (e) { return out.push(d); }
+      (Array.isArray(rows) ? rows : []).forEach(function (r) {
+        if (!r || !r.platform || !aman(r.url) || ada[r.platform]) return;
+        out.push({ field: "links", satu: true, baru: { platform: r.platform, url: r.url, is_primary: false }, nilai_baru: JSON.stringify([r]), bukti_link: r.url, alasan: "Draf Dea: tautan dari hasil pencarian. Buka tautannya, pastikan akun resmi milik artis ini." });
+      });
+    });
+    return out;
+  }
+  /* Tautan yang dicentang digabung dengan tautan lama menjadi SATU usulan (usulan tautan menggantikan seluruh daftar saat disetujui). */
+  function susunTautan(cur, picks) {
+    var merged = (cur || []).map(function (c) { return { platform: c.platform, url: c.url, is_primary: !!c.is_primary }; }), pf = {};
+    merged.forEach(function (c) { pf[c.platform] = 1; });
+    picks.forEach(function (p) { if (!pf[p.baru.platform]) { pf[p.baru.platform] = 1; merged.push(p.baru); } });
+    var nama = picks.map(function (p) { return PLAT[p.baru.platform] || p.baru.platform; });
+    return { field: "links", nilai_baru: JSON.stringify(merged), bukti_link: picks[0].baru.url, alasan: ("Draf Dea: tambah tautan " + nama.join(", ") + ". Isi lama tetap. Tiap tautan dibuka dan dicentang satu per satu.").slice(0, 500) };
   }
   /* Nama biasa diubah jadi slug (sama dengan _aslug di build.py): "For Revenge" -> "for-revenge". */
   function keSlug(s) { return String(s).normalize("NFKD").replace(/[^\x00-\x7f]/g, "").toLowerCase().replace(/[^0-9a-z]+/g, "-").replace(/^-+|-+$/g, ""); }
@@ -51,7 +80,7 @@
     return { pindah: false, pesan: (ok ? ok + " usulan masuk antrean. Setujui di panel admin." : "Belum ada yang terkirim.") + (gagal ? " Berhenti: " + gagal : "") };
   }
   function labelKirim(n, bisa) { return !bisa ? "Tidak ada isian yang bisa dikirim" : n < 1 ? "Centang isian dulu" : "Kirim " + n + " isian ke antrean"; }
-  root.DrafArtis = { setelahKirim: setelahKirim, selisihY: selisihY, aman: aman, ringkasLink: ringkasLink, pecahAlasan: pecahAlasan, labelKirim: labelKirim, alasanTahan: alasanTahan, tampil: tampil, keSlug: keSlug };
+  root.DrafArtis = { pecahTautan: pecahTautan, susunTautan: susunTautan, urut: urut, setelahKirim: setelahKirim, selisihY: selisihY, aman: aman, ringkasLink: ringkasLink, pecahAlasan: pecahAlasan, labelKirim: labelKirim, alasanTahan: alasanTahan, tampil: tampil, keSlug: keSlug };
   if (typeof document === "undefined") return;
 
   var $id = function (i) { return document.getElementById(i); };
@@ -79,11 +108,12 @@
   }
 
   async function load(slug) {
-    var a = must(await sb.from("artists").select("id,name,nama_panggung,genre,kota_asal,label,tahun_aktif_mulai,bio_singkat").eq("slug", slug).maybeSingle());
+    var a = must(await sb.from("artists").select("id,name,nama_panggung,nama_asli,genre,kota_asal,label,tahun_aktif_mulai,tahun_aktif_selesai,bio_singkat").eq("slug", slug).maybeSingle());
     if (!a) throw new Error("Artis \"" + slug + "\" tidak ditemukan. Cek ejaannya di alamat halaman artis.");
     /* Baris lengkap (bukan hanya hitungan): mode Perbaikan membawa isi lama utuh ke usulan daftar yang baru. */
     a.members = must(await sb.from("artist_members").select("nama,peran,tahun_masuk,tahun_keluar,status").eq("artist_id", a.id));
     a.songs = must(await sb.from("artist_songs").select("urutan,judul").eq("artist_id", a.id).order("urutan"));
+    a.alias = must(await sb.from("artist_alias").select("nama_lain,keterangan").eq("artist_id", a.id));
     a.links = must(await sb.from("artist_links").select("platform,url,is_primary").eq("artist_id", a.id));
     a.pending = must(await sb.from("artist_edits").select("field").eq("artist_id", a.id).eq("status", "pending")).map(function (x) { return x.field; });
     /* Riwayat setuju/tolak: isian yang sudah ditangani tidak diusulkan ulang (lihat js/draf-saring.js). */
@@ -99,20 +129,20 @@
 
   function render(draft) {
     list.textContent = ""; items = [];
-    var rows = draft.map(function (d) { return { d: d, tahan: d.perbaikan ? "" : alasanTahan(d.field, artist, artist.pending) }; });
+    var rows = urut(pecahTautan(draft, artist.links)).map(function (d) { return { d: d, tahan: d.perbaikan || d.satu ? (d.satu && artist.pending.indexOf("links") > -1 ? "Sudah ada usulan menunggu" : "") : alasanTahan(d.field, artist, artist.pending) }; });
     rows = rows.filter(function (r) { return !r.tahan; }).concat(rows.filter(function (r) { return r.tahan; })); /* yang bisa dicentang di atas */
     rows.forEach(function (r) {
       var d = r.d, tahan = r.tahan, p = pecahAlasan(d.alasan);
       var li = el("li", "", tahan ? "kartu kunci" : "kartu"); li.style.setProperty("--i", items.length), lab = el("label"), box = el("input"), body = el("div", "", "isi");
       box.type = "checkbox"; box.disabled = !!tahan;
       var kepala = el("div", "", "kepala");
-      kepala.append(el("b", LABEL[d.field] || d.field));
+      kepala.append(el("b", d.satu ? "Tautan " + (PLAT[d.baru.platform] || d.baru.platform) : LABEL[d.field] || d.field));
       if (d.perbaikan) kepala.append(el("span", "Perbaikan", "chip pb"));
       if (p.baru) kepala.append(el("span", "Sumber baru, lebih kuat dari yang pernah ditolak", "chip ok"));
       if (tahan) kepala.append(el("span", tahan, "chip lock"));
       body.append(kepala);
       if (d.perbaikan) { body.append(el("small", "Sekarang di profil:")); body.append(el("span", d.lama, "lm")); body.append(el("small", "Menjadi:")); }
-      body.append(el("span", tampil(d.field, d.nilai_baru), "nilai"));
+      if (d.satu) body.append(tautan(d.baru.url, "nilai")); else body.append(el("span", tampil(d.field, d.nilai_baru), "nilai"));
       if (p.peringatan.length) { var c = el("div", "", "cek"); c.append(el("strong", "Perlu dicek")); p.peringatan.forEach(function (k) { c.append(el("span", k)); }); body.append(c); }
       if (p.catatan.length) body.append(el("small", p.catatan.join(" ")));
       lab.append(box, body); li.append(lab);
@@ -153,13 +183,16 @@
     var pick = items.filter(function (x) { return x.box.checked && !x.box.disabled; });
     if (!pick.length || sibuk) return;
     sibuk = true; segar(); sayAksi("Mengirim " + pick.length + " usulan...");
-    var ok = 0, gagal = "";
-    for (var x of pick) {
-      var d = x.d, r;
+    var ok = 0, gagal = "", tautanPick = pick.filter(function (x) { return x.d.satu; });
+    /* Semua tautan yang dicentang jadi satu usulan; sisanya satu usulan per isian. */
+    var kirim = pick.filter(function (x) { return !x.d.satu; }).map(function (x) { return { d: x.d, kartu: [x] }; });
+    if (tautanPick.length) kirim.push({ d: susunTautan(artist.links, tautanPick.map(function (x) { return x.d; })), kartu: tautanPick });
+    for (var g of kirim) {
+      var d = g.d, r;
       try { r = await sb.from("artist_edits").insert({ artist_id: artist.id, field: d.field, nilai_baru: d.nilai_baru, alasan: d.alasan.slice(0, 500), bukti_link: d.bukti_link }); }
       catch (e) { r = { error: e }; }
       if (r.error) { gagal = /terlalu_banyak/.test(r.error.message || "") ? "Batas 20 usulan per jam tercapai." : (r.error.message || "gagal mengirim"); break; }
-      ok++; x.box.checked = false; x.box.disabled = true; x.li.classList.add("kunci", "terkirim"); x.kepala.append(el("span", "✓ Masuk antrean", "chip ok"));
+      ok += g.kartu.length; g.kartu.forEach(function (x) { x.box.checked = false; x.box.disabled = true; x.li.classList.add("kunci", "terkirim"); x.kepala.append(el("span", "✓ Masuk antrean", "chip ok")); });
     }
     sibuk = false; segar();
     var t = setelahKirim(ok, gagal); sayAksi(t.pesan, !!gagal);
