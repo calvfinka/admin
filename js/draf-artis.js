@@ -14,7 +14,9 @@
     if (field !== "members" && field !== "songs" && field !== "links") return val;
     return JSON.parse(val).map(function (x) { return x.judul || x.url || (x.nama + (x.peran ? " (" + x.peran + ")" : "")); }).join("\n");
   }
-  root.DrafArtis = { alasanTahan: alasanTahan, tampil: tampil };
+  /* Nama biasa diubah jadi slug (sama dengan _aslug di build.py): "For Revenge" -> "for-revenge". */
+  function keSlug(s) { return String(s).normalize("NFKD").replace(/[^\x00-\x7f]/g, "").toLowerCase().replace(/[^0-9a-z]+/g, "-").replace(/^-+|-+$/g, ""); }
+  root.DrafArtis = { alasanTahan: alasanTahan, tampil: tampil, keSlug: keSlug };
   if (typeof document === "undefined") return;
 
   var $id = function (i) { return document.getElementById(i); };
@@ -25,7 +27,7 @@
 
   async function load(slug) {
     var a = must(await sb.from("artists").select("id,name,nama_panggung,genre,kota_asal,label,tahun_aktif_mulai,bio_singkat").eq("slug", slug).maybeSingle());
-    if (!a) throw new Error("Slug tidak ditemukan di tabel artists.");
+    if (!a) throw new Error("Artis \"" + slug + "\" tidak ditemukan. Cek ejaannya di alamat halaman artis.");
     var tabel = { members: "artist_members", songs: "artist_songs", links: "artist_links" };
     for (var f in tabel) a[f] = must(await sb.from(tabel[f]).select("artist_id").eq("artist_id", a.id));
     a.pending = must(await sb.from("artist_edits").select("field").eq("artist_id", a.id).eq("status", "pending")).map(function (x) { return x.field; });
@@ -56,7 +58,7 @@
       var session = (await sb.auth.getSession()).data.session;
       if (!session) throw new Error("Belum masuk. Buka panel admin, masuk, lalu kembali ke sini.");
       say("Mengambil profil...");
-      artist = await load($id("slug").value.trim().toLowerCase());
+      artist = await load(keSlug($id("slug").value));
       say("Dea sedang mencari, bisa sampai semenit...");
       var res = await fetch(WORKER, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token },
         body: JSON.stringify({ name: artist.nama_panggung || artist.name, hint: $id("hint").value.trim() }) });

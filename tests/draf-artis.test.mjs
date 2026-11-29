@@ -21,3 +21,7 @@ test("halaman noindex, tanpa kunci rahasia, hanya menulis ke antrean", () => {
   assert.doesNotMatch(h + j, /service_role|sb_secret_/);
   assert.deepEqual([...j.matchAll(/from\("(\w+)"\)\s*\.(insert|update|delete|upsert)/g)].map((m) => m[1]), ["artist_edits"]);
 });
+test("nama biasa jadi slug", () => {
+  const { keSlug } = globalThis.DrafArtis;
+  for (const [a, b] of [["For Revenge", "for-revenge"], [" .Feast ", "feast"], ["reality-club", "reality-club"], ["Maliq & D'Essentials", "maliq-d-essentials"]]) assert.equal(keSlug(a), b);
+});
