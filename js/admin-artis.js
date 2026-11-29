@@ -52,14 +52,14 @@
     return sb.storage.from(QB).createSignedUrls(paths,900).then(function(r){(r.data||[]).forEach(function(x){if(x&&x.signedUrl)S.urls[x.path]=x.signedUrl})},function(){});
   }
   function load(){
-    $("arList").innerHTML='<p class="meta">Memuat…</p>';say("");
+    $("artList").innerHTML='<p class="meta">Memuat…</p>';say("");
     var sel="*,artists(slug,nama_panggung)";
     return Promise.all([
       sb.from("artist_edits").select(sel).eq("status","pending").order("created_at",{ascending:true}).limit(100),
       sb.from("artist_photo_queue").select(sel).eq("status","pending").order("created_at",{ascending:true}).limit(50),
       sb.from("artist_reports").select(sel).eq("status","open").order("created_at",{ascending:true}).limit(100)
     ]).then(function(r){S.edits=need(r[0]);S.photos=need(r[1]);S.reps=need(r[2]);return names()}).then(sign).then(draw)
-      .catch(function(e){$("arList").innerHTML='<p class="meta">'+esc(why(e))+"</p>"});
+      .catch(function(e){$("artList").innerHTML='<p class="meta">'+esc(why(e))+"</p>"});
   }
   function counts(){
     $("arNE").textContent=S.edits.length;$("arNF").textContent=S.photos.length;$("arNL").textContent=S.reps.length;
@@ -72,7 +72,7 @@
     if(S.tab==="edit")h=S.edits.map(editCard).join("")||'<p class="meta">Tidak ada edit yang menunggu.</p>';
     else if(S.tab==="foto")h=S.photos.map(photoCard).join("")||'<p class="meta">Tidak ada foto yang menunggu.</p>';
     else h=S.reps.map(repCard).join("")||'<p class="meta">Tidak ada laporan terbuka.</p>';
-    $("arList").innerHTML=h;
+    $("artList").innerHTML=h;
   }
   function meta(parts){return'<div class="meta">'+parts.filter(Boolean).map(esc).join(" · ")+"</div>"}
   function bukti(u){return u&&/^https?:\/\//i.test(u)?'<p class="meta">Bukti: <a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer nofollow">'+esc(u)+"</a></p>":""}
