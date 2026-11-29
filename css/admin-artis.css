@@ -12,3 +12,14 @@
 .ar-photo{display:block;width:100%;max-height:340px;object-fit:contain;background:var(--s2);border-radius:12px;margin:8px 0}
 .ar-item .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .ar-item a{overflow-wrap:anywhere}
+
+/* Antrean Edit teks: kelompok per artis, Setujui semua, selisih ringkas */
+.ar-all,.ar-gh{display:flex;gap:8px 12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.ar-all{background:var(--s2);border:1px solid var(--line);border-radius:16px;padding:10px 14px;margin-bottom:12px}
+.ar-all .meta{display:block}
+.ar-grp{border:1px solid var(--line);border-radius:18px;padding:10px 10px 2px;margin-bottom:12px}
+.ar-grp>.ar-gh{margin:0 4px 6px}.ar-grp>.ar-gh h3{margin:0;font-size:16px}.ar-grp>.meta{margin:0 4px 8px}
+.ar-grp .ar-item{background:var(--s2)}
+.ar-delta p{margin:2px 0;padding-left:2px}.ar-add{color:var(--ok)}.ar-del{color:var(--err)}
+.ar-delta details{margin-top:6px}.ar-delta summary{cursor:pointer;color:var(--mute);font-size:13px}
+@media(max-width:899px){.ar-all .btn,.ar-gh .btn{width:100%;justify-content:center}}

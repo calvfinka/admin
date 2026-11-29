@@ -110,6 +110,13 @@ Privasi dan kontrol:
 
 Bila tab menampilkan "Percakapan belum dipasang di Supabase", jalankan `admin_ai_chat.sql` lalu muat ulang. Bila daftar kosong padahal SQL sudah jalan, periksa bahwa Worker Dea sudah ter-deploy, pengguna sudah menyalakan saklar, dan secret `SUPABASE_SERVICE_KEY` di Worker terisi dengan kunci service_role.
 
+## Artis > Edit teks: Setujui semua
+
+Antrean dikelompokkan per artis. Tombol **Setujui semua (N)** di tiap artis dan **Setujui semua yang aman** di atas menyetujui berurutan lewat RPC `artist_review_edit` yang sama dengan tombol Setujui biasa. Yang TIDAK ikut (ditandai "cek manual"): usulan yang menghapus item daftar, dua usulan untuk isian dan artis yang sama, usulan `[Otomatis]`. Berhenti di kegagalan pertama; sisanya tetap di antrean. Daftar (link/anggota/nama lain/lagu) tampil sebagai selisih `+`/`−`, daftar lengkap dilipat.
+
+- Berkas: `js/artis-batch.js` (logika murni), `js/admin-artis.js`, `css/admin-artis.css`.
+- Uji: `node tests/artis-batch.test.js` dan `node tests/artis-semua-browser.js` (Playwright).
+
 ## Uji
 
 ```

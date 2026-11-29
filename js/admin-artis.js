@@ -6,7 +6,7 @@
   if(!box||!window.sb)return;
   var $=function(i){return document.getElementById(i)},esc=window.esc;
   var SITE="https://artis.gowithdme.com/id/",QB="artist-photos-queue",PB="artist-photos";
-  var S={tab:"edit",busy:false,edits:[],photos:[],reps:[],hist:[],names:{},urls:{}};
+  var S={tab:"edit",busy:false,plan:null,edits:[],photos:[],reps:[],hist:[],names:{},urls:{}};
   var FIELD={nama_panggung:"Nama panggung",nama_asli:"Nama asli",genre:"Genre",kota_asal:"Kota asal",tahun_aktif_mulai:"Tahun aktif (mulai)",
     tahun_aktif_selesai:"Tahun aktif (selesai)",bio_singkat:"Bio singkat",label:"Label",links:"Link resmi",members:"Anggota",alias:"Nama lain",songs:"Lagu terpopuler"};
   var LISTS=["links","members","alias","songs"];
@@ -14,7 +14,7 @@
   var ERR={sudah_berubah:"Bagian ini sudah diubah lagi setelahnya.",tidak_bisa_dikembalikan:"Perubahan ini tidak bisa dikembalikan.",riwayat_tidak_ditemukan:"Riwayat tidak ditemukan.",sudah_diproses:"Sudah diproses. Muat ulang daftar.",edit_not_found:"Pengajuan tidak ditemukan.",foto_tidak_ditemukan:"Foto tidak ditemukan.",
     laporan_tidak_ditemukan:"Laporan tidak ditemukan.",artist_not_found:"Artis tidak ditemukan.",file_not_found:"File foto tidak ditemukan di penyimpanan.",
     path_sudah_dipakai:"Nama file tujuan sudah dipakai.",path_tidak_valid:"Nama file tujuan tidak valid.","Hanya admin.":"Ditolak. Hanya Pemilik yang boleh memproses antrean."};
-  function say(t,bad){var e=$("arMsg");e.textContent=t||"";e.style.color=bad?"var(--err)":""}
+  function say(t,bad){var e=$("arMsg");e.textContent=t||"";e.style.color=bad?"var(--err)":"";if(t&&e.scrollIntoView&&e.getBoundingClientRect().top<0)e.scrollIntoView({block:"nearest"})}
   function need(r){if(r.error)throw r.error;return r.data}
   function why(e){var m=e&&e.message||String(e);
     if(/artist_edits|artist_photo_queue|artist_reports|artist_review|artist_resolve|artist_restore|schema cache/i.test(m)&&/exist|find|cache/i.test(m))return"Jalankan schema_artis.sql dan patch_artis_riwayat.sql di SQL Editor dulu.";
@@ -51,8 +51,8 @@
     if(!paths.length)return Promise.resolve();
     return sb.storage.from(QB).createSignedUrls(paths,900).then(function(r){(r.data||[]).forEach(function(x){if(x&&x.signedUrl)S.urls[x.path]=x.signedUrl})},function(){});
   }
-  function load(){
-    $("artList").innerHTML='<p class="meta">Memuat…</p>';say("");
+  function load(keep){
+    if(!$("artList").children.length)$("artList").innerHTML='<p class="meta">Memuat…</p>';if(!keep)say("");
     var sel="*,artists(slug,nama_panggung)";
     return Promise.all([
       sb.from("artist_edits").select(sel).eq("status","pending").order("created_at",{ascending:true}).limit(100),
@@ -86,7 +86,7 @@
     counts();
     [].forEach.call(document.querySelectorAll("#arTabs button"),function(b){b.classList.toggle("on",b.dataset.tab===S.tab)});
     var h="";
-    if(S.tab==="edit")h=S.edits.map(editCard).join("")||'<p class="meta">Tidak ada edit yang menunggu.</p>';
+    if(S.tab==="edit")h=editList();
     else if(S.tab==="foto")h=S.photos.map(photoCard).join("")||'<p class="meta">Tidak ada foto yang menunggu.</p>';
     else if(S.tab==="lap")h=S.reps.map(repCard).join("")||'<p class="meta">Tidak ada laporan terbuka.</p>';
     else h=S.hist.map(histCard).join("")||'<p class="meta">Belum ada riwayat.</p>';
@@ -95,9 +95,29 @@
   function meta(parts){return'<div class="meta">'+parts.filter(Boolean).map(esc).join(" · ")+"</div>"}
   function bukti(u){return u&&/^https?:\/\//i.test(u)?'<p class="meta">Bukti: <a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer nofollow">'+esc(u)+"</a></p>":""}
   function goneOf(r){var D=window.GWM_ArtisDiff;return D?D.gone(r.field,r.nilai_lama,r.nilai_baru):[]}
-  function editCard(r){var a=art(r),g=goneOf(r);
-    return'<div class="ar-item"><h3>'+link(a.slug,a.nama)+' <span class="badge">'+esc(FIELD[r.field]||r.field)+"</span></h3>"+meta(["oleh "+who(r.dibuat_oleh),dt(r.created_at)])+
-      '<div class="ar-diff"><div class="ar-box"><small>Sekarang (saat diajukan)</small>'+fmt(r.field,r.nilai_lama)+'</div><div class="ar-box ar-new"><small>Usulan</small>'+fmt(r.field,r.nilai_baru)+"</div></div>"+
+  var B=window.GWM_ArtisBatch;
+  function planNow(){S.plan=B?B.plan(S.edits,goneOf2):null;return S.plan}
+  function goneOf2(f,o,n){var D=window.GWM_ArtisDiff;return D?D.gone(f,o,n):[]}
+  function editList(){
+    if(!S.edits.length)return'<p class="meta">Tidak ada edit yang menunggu.</p>';
+    var P=planNow();if(!P)return S.edits.map(function(r){return editCard(r)}).join("");
+    var top="";
+    if(P.safe.length>=2&&P.groups.length>=2)top='<div class="ar-all"><div><b>'+P.safe.length+' perubahan aman dari '+P.groups.filter(function(g){return g.safe.length}).length+' artis</b>'+(P.heldN?'<span class="meta">'+P.heldN+' lainnya perlu dicek satu per satu</span>':"")+'</div><button class="btn pri sm" data-a="eall" type="button">Setujui semua yang aman</button></div>';
+    return top+P.groups.map(function(g,i){
+      var head='<div class="ar-gh"><h3>'+link(g.slug,g.nama)+' <span class="badge">'+g.items.length+' edit</span></h3>'+
+        (g.safe.length>=2?'<button class="btn pri sm" data-a="egrp" data-g="'+i+'" type="button">Setujui semua ('+g.safe.length+')</button>':"")+"</div>"+
+        (g.safe.length>=2&&g.held.length?'<p class="meta">'+g.held.length+" edit ditahan, cek manual di bawah.</p>":"");
+      return g.items.length>1?'<section class="ar-grp">'+head+g.items.map(function(r){return editCard(r,true)}).join("")+"</section>":editCard(g.items[0]);
+    }).join("");
+  }
+  function delta(r){
+    var d=B&&LISTS.indexOf(r.field)>=0?B.delta(r.field,r.nilai_lama,r.nilai_baru):null;if(!d)return null;
+    var h=d.add.map(function(x){return'<p class="ar-add">+ '+esc(x)+"</p>"}).concat(d.del.map(function(x){return'<p class="ar-del">− '+esc(x)+"</p>"})).join("")||'<p class="meta">Isi sama, hanya urutan yang berubah.</p>';
+    return'<div class="ar-delta">'+h+'<details><summary>Lihat daftar lengkap</summary>'+boxes(r)+"</details></div>"}
+  function boxes(r){return'<div class="ar-diff"><div class="ar-box"><small>Sekarang (saat diajukan)</small>'+fmt(r.field,r.nilai_lama)+'</div><div class="ar-box ar-new"><small>Usulan</small>'+fmt(r.field,r.nilai_baru)+"</div></div>"}
+  function editCard(r,inGrp){var a=art(r),g=goneOf(r),w=S.plan&&S.plan.hold[r.id];
+    return'<div class="ar-item"><h3>'+(inGrp?"":link(a.slug,a.nama)+" ")+'<span class="badge">'+esc(FIELD[r.field]||r.field)+"</span>"+(w&&inGrp?' <span class="badge warn">cek manual: '+esc(w)+"</span>":"")+"</h3>"+meta(["oleh "+who(r.dibuat_oleh),dt(r.created_at)])+
+      (delta(r)||boxes(r))+
       (g.length?'<p class="meta" style="color:var(--err)"><b>Awas, usulan ini MENGHAPUS:</b> '+g.map(esc).join("; ")+". Persetujuan menggantikan seluruh daftar; pengaju mungkin hanya ingin menambah.</p>":"")+
       (r.alasan?'<p class="meta"'+(/^\[Otomatis\]/.test(r.alasan)?' style="color:var(--err)"':"")+'>Alasan: '+esc(r.alasan)+"</p>":"")+bukti(r.bukti_link)+
       '<div class="row"><button class="btn pri sm" data-a="eok" data-id="'+esc(r.id)+'" type="button">Setujui</button><button class="btn ghost sm" data-a="eno" data-id="'+esc(r.id)+'" type="button">Tolak</button></div></div>'}
@@ -139,7 +159,15 @@
         return sb.storage.from(PB).remove([dest]).then(function(){throw e},function(){throw e})});
     }).then(function(){return sb.storage.from(QB).remove([q.storage_path_private]).then(function(){},function(){})});
   }
-  function done(msg){say(msg);return load()}
+  function done(msg,bad){return load(true).then(function(){say(msg,bad)})}
+  /* Berurutan (bukan paralel) supaya riwayat tercatat rapi; berhenti di kegagalan pertama, sisanya tetap di antrean. */
+  function approveMany(list){
+    var n=0,stale=0,fail=null;
+    return list.reduce(function(p,r,i){return p.then(function(){if(fail)return;say("Menyetujui "+(i+1)+" dari "+list.length+"…");
+      return rpc("artist_review_edit",{p_id:r.id,p_approve:true,p_catatan:null}).then(function(d){n++;if(d&&d.stale)stale++},function(e){fail={r:r,e:e}})})},Promise.resolve()).then(function(){
+      var m=n+" dari "+list.length+" perubahan disetujui."+(stale?" "+stale+" di antaranya: data artis sudah berubah sejak diajukan, riwayat mencatat nilai sebenarnya.":"");
+      if(fail)m+=" Berhenti di "+art(fail.r).nama+" · "+(FIELD[fail.r.field]||fail.r.field)+": "+why(fail.e)+" Sisanya masih di antrean.";
+      return done(m,!!fail)})}
   function run(p){if(S.busy)return;S.busy=true;return p.catch(function(e){say(why(e),true)}).then(function(){S.busy=false})}
 
   box.addEventListener("click",function(ev){
@@ -147,6 +175,12 @@
     if(t){S.tab=t.dataset.tab;return draw()}
     var b=ev.target.closest("[data-a]");if(!b||S.busy)return;
     var a=b.dataset.a,id=b.dataset.id;
+    if(a==="eall"||a==="egrp"){var P=S.plan;if(!P)return;
+      var gs=a==="eall"?P.groups:[P.groups[+b.dataset.g]],list=[].concat.apply([],gs.filter(Boolean).map(function(g){return g.safe}));if(list.length<1)return;
+      var held=gs.reduce(function(n,g){return n+(g?g.held.length:0)},0),nm=gs.length===1?gs[0].nama:gs.filter(function(g){return g.safe.length}).length+" artis";
+      return ask({title:"Setujui "+list.length+" perubahan?",text:nm+": "+list.map(function(r){return(gs.length>1?art(r).nama+" · ":"")+(FIELD[r.field]||r.field)}).join("; ")+". Langsung tayang dan tercatat di riwayat."+(held?" "+held+" edit lain tidak ikut (menghapus item, ganda, atau otomatis); periksa satu per satu.":""),ok:"Setujui semua"}).then(function(ok){
+        if(ok===null)return;run(approveMany(list))});
+    }
     if(a==="eok"||a==="eno"){var r=find(S.edits,id);if(!r)return;
       if(a==="eok")return ask({title:"Setujui perubahan?",text:art(r).nama+" · "+(FIELD[r.field]||r.field)+". Langsung tayang dan tercatat di riwayat."+(goneOf(r).length?" PERHATIAN: ini menghapus "+goneOf(r).join("; ")+".":""),ok:"Setujui"}).then(function(ok){
         if(ok===null)return;run(rpc("artist_review_edit",{p_id:id,p_approve:true,p_catatan:null}).then(function(d){
