@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 await import("../js/draf-saring.js");
 await import("../js/draf-artis.js");
-const { saring } = globalThis.DrafSaring, { pecahTautan, susunTautan, urut, tampil } = globalThis.DrafArtis;
+const { saring } = globalThis.DrafSaring, { kartuKandidat, pecahTautan, susunTautan, urut, tampil } = globalThis.DrafArtis;
 const WIKI = "https://id.wikipedia.org/wiki/Hindia";
 const D = (field, v, extra) => Object.assign({ field, nilai_baru: typeof v === "string" ? v : JSON.stringify(v), bukti_link: WIKI, alasan: "Draf Dea." }, extra || {});
 const A = (o) => Object.assign({ nama_panggung: "Hindia", pending: [], members: [], songs: [], links: [], alias: [] }, o || {});
@@ -47,4 +47,10 @@ test("susunTautan: tautan lama tetap utuh + yang dicentang ditambahkan jadi satu
 test("urutan kartu mengikuti urutan pilihan di formulir artis", () => {
   const o = urut([D("songs", []), D("alias", []), D("genre", "x"), D("bio_singkat", "y"), D("nama_asli", "z"), D("links", [])]).map((d) => d.field);
   assert.deepEqual(o, ["bio_singkat", "genre", "nama_asli", "links", "alias", "songs"]);
+});
+test("kandidat belum pasti: tidak mengulang platform yang sudah ada/sudah pasti, bukan tautan aman dibuang", () => {
+  const pasti = pecahTautan([D("links", [IG])], []);
+  const k = kartuKandidat([{ platform: "instagram", url: "https://www.instagram.com/lain/" }, { platform: "tiktok", url: "https://www.tiktok.com/@lain" }, { platform: "x", url: "javascript:1" }, { platform: "spotify", url: "https://open.spotify.com/artist/zz" }], [{ platform: "spotify", url: "u" }], pasti);
+  assert.deepEqual(k.map((x) => x.baru.platform), ["tiktok"]);
+  assert.ok(k[0].satu && k[0].belum && /Belum pasti/.test(k[0].alasan));
 });

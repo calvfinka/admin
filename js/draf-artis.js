@@ -35,6 +35,14 @@
     });
     return out;
   }
+  /* Kandidat "belum pasti" dari Worker: profil yang bentuknya sah tapi namanya tidak cocok persis. Tidak dicentang otomatis,
+     dan tidak ditawarkan bila platformnya sudah ada di profil atau sudah punya kartu yang pasti. */
+  function kartuKandidat(kandidat, cur, kartu) {
+    var ada = {}; (cur || []).forEach(function (c) { ada[c.platform] = 1; }); (kartu || []).forEach(function (d) { if (d.satu) ada[d.baru.platform] = 1; });
+    return (Array.isArray(kandidat) ? kandidat : []).filter(function (k) { return k && k.platform && aman(k.url) && !ada[k.platform] && (ada[k.platform] = 1); }).map(function (k) {
+      return { field: "links", satu: true, belum: true, baru: { platform: k.platform, url: k.url, is_primary: false }, nilai_baru: JSON.stringify([{ platform: k.platform, url: k.url }]), bukti_link: k.url, alasan: "Belum pasti: nama artis tidak tertulis di akun atau judulnya. Buka tautannya dan pastikan ini akun resmi." };
+    });
+  }
   /* Tautan yang dicentang digabung dengan tautan lama menjadi SATU usulan (usulan tautan menggantikan seluruh daftar saat disetujui). */
   function susunTautan(cur, picks) {
     var merged = (cur || []).map(function (c) { return { platform: c.platform, url: c.url, is_primary: !!c.is_primary }; }), pf = {};
@@ -80,7 +88,7 @@
     return { pindah: false, pesan: (ok ? ok + " usulan masuk antrean. Setujui di panel admin." : "Belum ada yang terkirim.") + (gagal ? " Berhenti: " + gagal : "") };
   }
   function labelKirim(n, bisa) { return !bisa ? "Tidak ada isian yang bisa dikirim" : n < 1 ? "Centang isian dulu" : "Kirim " + n + " isian ke antrean"; }
-  root.DrafArtis = { pecahTautan: pecahTautan, susunTautan: susunTautan, urut: urut, setelahKirim: setelahKirim, selisihY: selisihY, aman: aman, ringkasLink: ringkasLink, pecahAlasan: pecahAlasan, labelKirim: labelKirim, alasanTahan: alasanTahan, tampil: tampil, keSlug: keSlug };
+  root.DrafArtis = { pecahTautan: pecahTautan, kartuKandidat: kartuKandidat, susunTautan: susunTautan, urut: urut, setelahKirim: setelahKirim, selisihY: selisihY, aman: aman, ringkasLink: ringkasLink, pecahAlasan: pecahAlasan, labelKirim: labelKirim, alasanTahan: alasanTahan, tampil: tampil, keSlug: keSlug };
   if (typeof document === "undefined") return;
 
   var $id = function (i) { return document.getElementById(i); };
@@ -127,9 +135,9 @@
     var a = el("a", r.teks, cls); a.href = u; a.title = u; a.target = "_blank"; a.rel = "noopener noreferrer"; return a;
   }
 
-  function render(draft) {
+  function render(draft, extra) {
     list.textContent = ""; items = [];
-    var rows = urut(pecahTautan(draft, artist.links)).map(function (d) { return { d: d, tahan: d.perbaikan || d.satu ? (d.satu && artist.pending.indexOf("links") > -1 ? "Sudah ada usulan menunggu" : "") : alasanTahan(d.field, artist, artist.pending) }; });
+    var rows = urut(pecahTautan(draft, artist.links).concat(extra || [])).map(function (d) { return { d: d, tahan: d.perbaikan || d.satu ? (d.satu && artist.pending.indexOf("links") > -1 ? "Sudah ada usulan menunggu" : "") : alasanTahan(d.field, artist, artist.pending) }; });
     rows = rows.filter(function (r) { return !r.tahan; }).concat(rows.filter(function (r) { return r.tahan; })); /* yang bisa dicentang di atas */
     rows.forEach(function (r) {
       var d = r.d, tahan = r.tahan, p = pecahAlasan(d.alasan);
@@ -138,6 +146,7 @@
       var kepala = el("div", "", "kepala");
       kepala.append(el("b", d.satu ? "Tautan " + (PLAT[d.baru.platform] || d.baru.platform) : LABEL[d.field] || d.field));
       if (d.perbaikan) kepala.append(el("span", "Perbaikan", "chip pb"));
+      if (d.belum) kepala.append(el("span", "Belum pasti", "chip lock"));
       if (p.baru) kepala.append(el("span", "Sumber baru, lebih kuat dari yang pernah ditolak", "chip ok"));
       if (tahan) kepala.append(el("span", tahan, "chip lock"));
       body.append(kepala);
@@ -172,8 +181,11 @@
       var s = DrafSaring.saring(j.draft, artist, artist.edits, artist.nama_panggung || artist.name);
       if (j.ragu) say("Dea ragu: sumbernya sepertinya membahas nama lain. Coba isi kolom petunjuk.", true);
       else say(j.draft.length + " isian punya bukti, " + j.dropped.length + " dibuang karena tidak terbukti. " + s.tampil.length + " ditampilkan, " + s.sembunyi.length + " disembunyikan karena sudah ditangani.");
+      var pasti = pecahTautan(s.tampil, artist.links), ekstra = kartuKandidat(j.kandidat, artist.links, pasti), nT = pasti.filter(function (d) { return d.satu; }).length;
+      var inf = " Tautan sosmed: " + (nT ? nT + " ditemukan" : "belum ditemukan") + (ekstra.length ? (nT ? ", " : ", ") + ekstra.length + " belum pasti (nama tidak cocok persis)" : "") + "." + (j.modelGagal ? " Model gagal, hanya tautan yang disusun." : "");
+      if (!j.ragu) say(status.textContent + inf);
       keHasil();
-      render(s.tampil);
+      render(s.tampil, ekstra);
       ringkas(s.sembunyi);
     } catch (e) { say(e.message || String(e), true); }
     go.disabled = false;

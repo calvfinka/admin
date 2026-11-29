@@ -24,12 +24,14 @@ const STUB=`window.supabase={createClient:function(){
   await new Promise(r=>srv.listen(0,r));const base="http://localhost:"+srv.address().port;
   const b=await chromium.launch(),pg=await b.newPage({viewport:{width:390,height:900}});
   await pg.route("**/supabase.js*",r=>r.fulfill({contentType:"application/javascript",body:STUB}));
-  await pg.route("**/artis-draft",r=>r.fulfill({contentType:"application/json",body:J({ok:true,ragu:false,draft:DRAFT,dropped:[]})}));
+  await pg.route("**/artis-draft",r=>r.fulfill({contentType:"application/json",body:J({ok:true,ragu:false,draft:DRAFT,dropped:[],kandidat:[{platform:"tiktok",url:"https://www.tiktok.com/@akunlain",judul:"Akun"},{platform:"instagram",url:"https://www.instagram.com/lain/",judul:"x"}]})}));
   await pg.goto(base+"/draf-artis.html");
   await pg.fill("#slug","Hindia");await pg.click("#go");await pg.waitForSelector("#list li");
   const heads=await pg.$$eval("#list li .kepala b",e=>e.map(x=>x.textContent));
-  ok(JSON.stringify(heads)===J(["Biografi singkat","Nama asli","Tautan Instagram","Tautan Spotify","Tautan YouTube","Nama lain","Lagu"]),"kartu urut seperti formulir, tiap tautan kartu sendiri: "+heads.join(" | "));
+  ok(JSON.stringify(heads)===J(["Biografi singkat","Nama asli","Tautan Instagram","Tautan Spotify","Tautan YouTube","Tautan TikTok","Nama lain","Lagu"]),"kartu urut seperti formulir, tiap tautan kartu sendiri: "+heads.join(" | "));
   ok(await pg.locator("#list input:disabled").count()===0,"semua kartu bisa dicentang");
+  ok(await pg.locator("#list .chip.lock",{hasText:"Belum pasti"}).count()===1&&!(await pg.locator("#list li",{has:pg.locator(".chip",{hasText:"Belum pasti"})}).locator("input").isChecked()),"TikTok belum pasti, tidak dicentang; Instagram kandidat tidak diulang");
+  ok(/Tautan sosmed: 3 ditemukan, 1 belum pasti/.test(await pg.textContent("#status")),"status menjelaskan hasil tautan");
   if(process.env.SHOTS){fs.mkdirSync(path.join(__dirname,"shots"),{recursive:true});await pg.screenshot({path:path.join(__dirname,"shots/draf-isian.png"),fullPage:true})}
   /* centang Instagram + YouTube + Nama asli */
   for(const h of["Nama asli","Tautan Instagram","Tautan YouTube"])await pg.locator("#list li",{has:pg.locator(".kepala b",{hasText:new RegExp("^"+h+"$")})}).locator("input").check();
