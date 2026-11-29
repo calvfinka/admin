@@ -78,9 +78,11 @@
   }
   function meta(parts){return'<div class="meta">'+parts.filter(Boolean).map(esc).join(" · ")+"</div>"}
   function bukti(u){return u&&/^https?:\/\//i.test(u)?'<p class="meta">Bukti: <a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer nofollow">'+esc(u)+"</a></p>":""}
-  function editCard(r){var a=art(r);
+  function goneOf(r){var D=window.GWM_ArtisDiff;return D?D.gone(r.field,r.nilai_lama,r.nilai_baru):[]}
+  function editCard(r){var a=art(r),g=goneOf(r);
     return'<div class="ar-item"><h3>'+link(a.slug,a.nama)+' <span class="badge">'+esc(FIELD[r.field]||r.field)+"</span></h3>"+meta(["oleh "+who(r.dibuat_oleh),dt(r.created_at)])+
       '<div class="ar-diff"><div class="ar-box"><small>Sekarang (saat diajukan)</small>'+fmt(r.field,r.nilai_lama)+'</div><div class="ar-box ar-new"><small>Usulan</small>'+fmt(r.field,r.nilai_baru)+"</div></div>"+
+      (g.length?'<p class="meta" style="color:var(--err)"><b>Awas, usulan ini MENGHAPUS:</b> '+g.map(esc).join("; ")+". Persetujuan menggantikan seluruh daftar; pengaju mungkin hanya ingin menambah.</p>":"")+
       (r.alasan?'<p class="meta">Alasan: '+esc(r.alasan)+"</p>":"")+bukti(r.bukti_link)+
       '<div class="row"><button class="btn pri sm" data-a="eok" data-id="'+esc(r.id)+'" type="button">Setujui</button><button class="btn ghost sm" data-a="eno" data-id="'+esc(r.id)+'" type="button">Tolak</button></div></div>'}
   function photoCard(r){var a=art(r),u=S.urls[r.storage_path_private];
@@ -130,7 +132,7 @@
     var b=ev.target.closest("[data-a]");if(!b||S.busy)return;
     var a=b.dataset.a,id=b.dataset.id;
     if(a==="eok"||a==="eno"){var r=find(S.edits,id);if(!r)return;
-      if(a==="eok")return ask({title:"Setujui perubahan?",text:art(r).nama+" · "+(FIELD[r.field]||r.field)+". Langsung tayang dan tercatat di riwayat.",ok:"Setujui"}).then(function(ok){
+      if(a==="eok")return ask({title:"Setujui perubahan?",text:art(r).nama+" · "+(FIELD[r.field]||r.field)+". Langsung tayang dan tercatat di riwayat."+(goneOf(r).length?" PERHATIAN: ini menghapus "+goneOf(r).join("; ")+".":""),ok:"Setujui"}).then(function(ok){
         if(ok===null)return;run(rpc("artist_review_edit",{p_id:id,p_approve:true,p_catatan:null}).then(function(d){
           return done(d&&d.stale?"Disetujui. Catatan: data artis sudah berubah sejak diajukan; riwayat mencatat nilai sebenarnya.":"Disetujui.")}))});
       return ask({title:"Tolak pengajuan?",text:art(r).nama+" · "+(FIELD[r.field]||r.field),input:true,inputLabel:"Alasan (opsional, terlihat oleh pengaju)",presets:PRESET,ok:"Tolak"}).then(function(n){
