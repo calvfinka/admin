@@ -44,8 +44,14 @@
   }
   /* Selisih posisi awal-akhir untuk animasi pindah (FLIP). Nol bila tak bergerak berarti tidak perlu animasi. */
   function selisihY(awal, akhir) { var d = Math.round(awal - akhir); return Math.abs(d) < 2 ? 0 : d; }
+  /* Setelah kirim: semua berhasil -> pindah ke beranda panel admin; sebagian gagal/nol -> tetap di halaman agar bisa dicoba lagi. */
+  var JEDA_PINDAH = 1400;
+  function setelahKirim(ok, gagal) {
+    if (ok > 0 && !gagal) return { pindah: true, pesan: ok + " usulan masuk antrean. Mengalihkan ke beranda admin..." };
+    return { pindah: false, pesan: (ok ? ok + " usulan masuk antrean. Setujui di panel admin." : "Belum ada yang terkirim.") + (gagal ? " Berhenti: " + gagal : "") };
+  }
   function labelKirim(n, bisa) { return !bisa ? "Tidak ada isian yang bisa dikirim" : n < 1 ? "Centang isian dulu" : "Kirim " + n + " isian ke antrean"; }
-  root.DrafArtis = { selisihY: selisihY, aman: aman, ringkasLink: ringkasLink, pecahAlasan: pecahAlasan, labelKirim: labelKirim, alasanTahan: alasanTahan, tampil: tampil, keSlug: keSlug };
+  root.DrafArtis = { setelahKirim: setelahKirim, selisihY: selisihY, aman: aman, ringkasLink: ringkasLink, pecahAlasan: pecahAlasan, labelKirim: labelKirim, alasanTahan: alasanTahan, tampil: tampil, keSlug: keSlug };
   if (typeof document === "undefined") return;
 
   var $id = function (i) { return document.getElementById(i); };
@@ -110,7 +116,7 @@
       if (p.peringatan.length) { var c = el("div", "", "cek"); c.append(el("strong", "Perlu dicek")); p.peringatan.forEach(function (k) { c.append(el("span", k)); }); body.append(c); }
       if (p.catatan.length) body.append(el("small", p.catatan.join(" ")));
       lab.append(box, body); li.append(lab);
-      var sm = el("div", "", "sumber"); sm.append(el("small", "Sumber"), tautan(d.bukti_link, "src"));
+      var sm = el("div", "", "sumber"); sm.append(tautan(d.bukti_link, "src"));
       p.sumber.filter(function (u) { return u !== d.bukti_link; }).forEach(function (u) { sm.append(tautan(u, "src alt")); });
       li.append(sm); list.append(li);
       items.push({ d: d, box: box, li: li, kepala: kepala });
@@ -156,6 +162,10 @@
       ok++; x.box.checked = false; x.box.disabled = true; x.li.classList.add("kunci", "terkirim"); x.kepala.append(el("span", "✓ Masuk antrean", "chip ok"));
     }
     sibuk = false; segar();
-    sayAksi((ok ? ok + " usulan masuk antrean. Setujui di panel admin." : "Belum ada yang terkirim.") + (gagal ? " Berhenti: " + gagal : ""), !!gagal);
+    var t = setelahKirim(ok, gagal); sayAksi(t.pesan, !!gagal);
+    if (!t.pindah) return;
+    var batal = el("a", "Tetap di sini", "batal"); batal.href = "#"; aksi.append(" ", batal);
+    var id = setTimeout(function () { location.assign("./"); }, JEDA_PINDAH);
+    batal.addEventListener("click", function (e) { e.preventDefault(); clearTimeout(id); sayAksi(ok + " usulan masuk antrean. Setujui di panel admin."); });
   });
 })(typeof window !== "undefined" ? window : globalThis);

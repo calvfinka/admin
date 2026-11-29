@@ -75,6 +75,9 @@ with sync_playwright() as p:
                 cek(tag+" gagal sebagian: pesan jelas & terlihat","1 usulan masuk antrean" in msg and "Batas 20 usulan per jam" in msg and inview,msg)
                 cek(tag+" yang gagal tetap bisa dicoba lagi",pg.locator("li.kartu input:checked").count()==1)
             pg.screenshot(path=f"/tmp/shot_{w}_{sch}_{'g' if gagal=='true' else 'b'}.png")
+            if gagal=="true":
+                pg.wait_for_timeout(1800)
+                cek(tag+" gagal sebagian: TIDAK pindah halaman",pg.url.endswith("/draf-artis.html"),pg.url[-20:])
             cek(tag+" tanpa galat JS",not errs,str(errs)); ctx.close()
     ctx=b.new_context(viewport={"width":360,"height":780},reduced_motion="reduce"); pg=ctx.new_page()
     pg.route("**/supabase.js",lambda r:r.fulfill(body="",content_type="text/javascript"))
@@ -91,6 +94,23 @@ with sync_playwright() as p:
     pg.route("**/artis-draft",lambda r:r.fulfill(status=403,body=json.dumps({"message":"Khusus Pemilik"}),content_type="application/json",headers={"access-control-allow-origin":"*","access-control-allow-headers":"*","access-control-allow-methods":"POST,OPTIONS"}))
     pg.goto(f"http://127.0.0.1:{port}/draf-artis.html"); pg.fill("#slug","for revenge"); pg.click("#go"); pg.wait_for_function("document.getElementById('status').textContent.includes('Khusus')"); pg.wait_for_timeout(100)
     cek("galat dari Dea: form tetap di tengah & pesan terlihat",pg.evaluate("document.body.classList.contains('awal')") and "Khusus Pemilik" in pg.inner_text("#status"))
+    ctx.close()
+    def siap(ctx):
+        pg=ctx.new_page()
+        pg.route("**/supabase.js",lambda r:r.fulfill(body="",content_type="text/javascript"))
+        pg.route("**/js/supa.js",lambda r,rq:r.fulfill(body=STUB_SB%"false",content_type="text/javascript"))
+        pg.route("**/js/config.js",lambda r:r.fulfill(body="",content_type="text/javascript"))
+        pg.route("**/artis-draft",lambda r:r.fulfill(body=json.dumps(DRAFT),content_type="application/json",headers={"access-control-allow-origin":"*","access-control-allow-headers":"*","access-control-allow-methods":"POST,OPTIONS"}))
+        pg.route(f"http://127.0.0.1:{port}/",lambda r:r.fulfill(body="<title>beranda-admin</title>",content_type="text/html"))
+        pg.goto(f"http://127.0.0.1:{port}/draf-artis.html"); pg.fill("#slug","for revenge"); pg.click("#go"); pg.wait_for_selector("#list li.kartu")
+        pg.locator("#list li.kartu input").nth(0).check(); pg.click("#send"); return pg
+    for w,h in [(360,780),(1000,800)]:
+        ctx=b.new_context(viewport={"width":w,"height":h}); pg=siap(ctx)
+        pg.wait_for_url(f"http://127.0.0.1:{port}/",timeout=4000)
+        cek(f"{w} setelah kirim: pindah ke beranda admin",pg.title()=="beranda-admin",pg.title()); ctx.close()
+    ctx=b.new_context(viewport={"width":360,"height":780}); pg=siap(ctx)
+    pg.click("a.batal"); pg.wait_for_timeout(1900)
+    cek("tombol 'Tetap di sini': batal pindah, pesan jadi tetap",pg.url.endswith("/draf-artis.html") and "Setujui di panel admin" in pg.inner_text("#aksi") and pg.locator("a.batal").count()==0)
     ctx.close()
     b.close()
 print(f"\nTOTAL: {sum(res)}/{len(res)}", "semua lulus" if all(res) else "ADA YANG GAGAL")

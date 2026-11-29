@@ -68,7 +68,7 @@ test("halaman: bar kirim ada, tombol mulai nonaktif, hasil kirim tampil di bar (
   assert.match(h, /id="send" disabled/);
   assert.match(h, /#bar\{position:sticky;bottom:0/);
   assert.match(h, /min-width:900px/);
-  assert.match(j, /sayAksi\(\(ok \?/);
+  assert.match(j, /setelahKirim\(ok, gagal\)/);
   assert.doesNotMatch(j, /say\(ok \+/);
 });
 
@@ -88,7 +88,25 @@ test("halaman: mulai di mode awal (form tengah), hormati kurangi-animasi", () =>
 
 test("anti basi: skrip draf diberi versi (cache HP), teks tidak diperbesar otomatis browser", () => {
   const h = readFileSync(new URL("../draf-artis.html", import.meta.url), "utf8");
-  assert.match(h, /src="js\/draf-saring\.js\?v=\d+"/);
-  assert.match(h, /src="js\/draf-artis\.js\?v=\d+"/);
+  assert.match(h, /src="js\/draf-saring\.js\?v=[0-9a-z]+"/);
+  assert.match(h, /src="js\/draf-artis\.js\?v=[0-9a-z]+"/);
   assert.match(h, /text-size-adjust:100%/);
+});
+
+test("setelah kirim: semua berhasil -> pindah ke beranda admin; gagal/nol -> tetap", () => {
+  const { setelahKirim } = globalThis.DrafArtis;
+  assert.equal(setelahKirim(3, "").pindah, true);
+  assert.match(setelahKirim(3, "").pesan, /^3 usulan masuk antrean\. Mengalihkan/);
+  assert.equal(setelahKirim(2, "Batas 20 usulan per jam tercapai.").pindah, false);
+  assert.match(setelahKirim(2, "Batas 20 usulan per jam tercapai.").pesan, /Berhenti: Batas 20/);
+  assert.equal(setelahKirim(0, "x").pindah, false);
+  assert.equal(setelahKirim(0, "").pindah, false);
+  assert.equal(setelahKirim(0, "").pesan, "Belum ada yang terkirim.");
+});
+test("pindah ke beranda admin lewat ./ dan ada tombol batal; skrip diberi versi baru", () => {
+  const j = readFileSync(new URL("../js/draf-artis.js", import.meta.url), "utf8");
+  const h = readFileSync(new URL("../draf-artis.html", import.meta.url), "utf8");
+  assert.match(j, /location\.assign\("\.\/"\)/);
+  assert.match(j, /clearTimeout\(id\)/);
+  assert.match(h, /draf-artis\.js\?v=20261129b/);
 });
