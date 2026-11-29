@@ -64,7 +64,23 @@
   }
   function counts(){
     $("arNE").textContent=S.edits.length;$("arNF").textContent=S.photos.length;$("arNL").textContent=S.reps.length;
-    var n=S.edits.length+S.photos.length+S.reps.length,d=$("sdArtis");if(d){d.textContent=n;d.hidden=!n}
+    paint(S.edits.length,S.photos.length,S.reps.length);
+  }
+  /* Penanda antrean di Beranda (kartu "Usulan artis menunggu") dan titik di menu Artis. */
+  function paint(e,f,l){
+    var n=e+f+l,d=$("sdArtis");if(d){d.textContent=n;d.hidden=!n}
+    var c=$("artCta");if(c){c.hidden=!n;$("nArt").textContent=n;
+      $("artDet").textContent=[e&&e+" edit teks",f&&f+" foto",l&&l+" laporan"].filter(Boolean).join(", ")}
+    window.ADM_ARTIS_N=n;
+  }
+  /* Hitung ringan (tanpa memuat isi) supaya Beranda langsung menunjukkan antrean tanpa membuka menu Artis. Hanya Pemilik. */
+  function peek(){
+    if(S.busy||(!box.hidden))return;
+    var q=function(t,st){return sb.from(t).select("id",{count:"exact",head:true}).eq("status",st)};
+    return Promise.all([q("artist_edits","pending"),q("artist_photo_queue","pending"),q("artist_reports","open")]).then(function(r){
+      if(r.some(function(x){return x.error}))return;
+      paint(r[0].count||0,r[1].count||0,r[2].count||0);
+    },function(){});
   }
   function draw(){
     counts();
@@ -157,5 +173,10 @@
     }
   });
   $("arRefresh").addEventListener("click",function(){if(!S.busy)load()});
-  new MutationObserver(function(){if(!box.hidden&&window.IB_ADMIN&&IB_ADMIN.owner)load()}).observe(box,{attributes:true,attributeFilter:["hidden"]});
+  new MutationObserver(function(){if(!box.hidden&&window.IB_ADMIN&&IB_ADMIN.owner)load();else if(box.hidden)peek()}).observe(box,{attributes:true,attributeFilter:["hidden"]});
+  (window.IB_ADMIN_P||Promise.resolve(null)).then(function(x){
+    if(!x||!x.a||!x.a.owner)return;
+    peek();setInterval(function(){if(document.visibilityState==="visible")peek()},90000);
+    document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")peek()});
+  });
 })();

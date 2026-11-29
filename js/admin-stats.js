@@ -148,8 +148,8 @@ function sync(){var p=+($("nPend2")||{}).textContent||0,f=+($("nFrep")||{}).text
   if(d){d.hidden=!t;d.textContent=t}
   [].forEach.call(document.querySelectorAll("#tgRev,.tgR"),function(x){x.textContent=p});[].forEach.call(document.querySelectorAll("#tgFor,.tgF"),function(x){x.textContent=f});
   /* "Semua beres" baru tampil setelah data sempat dimuat, supaya tidak berkedip */
-  if($("allClear"))$("allClear").hidden=!(settled&&!t)}
-["nPend2","nFrep"].forEach(function(id){var el=$(id);if(el&&window.MutationObserver)new MutationObserver(sync).observe(el,{childList:true,characterData:true,subtree:true})});
+  if($("allClear"))$("allClear").hidden=!(settled&&!t&&!(+($("nArt")||{}).textContent||0))}
+["nPend2","nFrep","nArt"].forEach(function(id){var el=$(id);if(el&&window.MutationObserver)new MutationObserver(sync).observe(el,{childList:true,characterData:true,subtree:true})});
 sync();
 
 document.addEventListener("click",async function(ev){var b=ev.target.closest("button");if(!b)return;
