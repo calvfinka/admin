@@ -95,7 +95,7 @@
   function copyToPublic(from,to){
     var src=sb.storage.from(QB);
     return src.copy(from,to,{destinationBucket:PB}).then(function(r){
-      if(!r.error)return;
+      if(!r.error||/already exists/i.test(r.error.message))return;
       return src.download(from).then(function(d){if(d.error)throw d.error;
         return sb.storage.from(PB).upload(to,d.data,{upsert:false,contentType:d.data.type||"image/jpeg"}).then(need)});
     });
