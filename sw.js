@@ -1,7 +1,7 @@
 /* Service worker panel admin. Tujuan: panel bisa dipasang (PWA) dan cangkangnya tetap terbuka saat sinyal buruk.
    Data (Supabase, login, API) TIDAK pernah di-cache: hanya berkas milik situs ini (HTML/CSS/JS/ikon).
    Naikkan VERSI bila ingin memaksa semua perangkat membuang cache lama. */
-var VERSI = "dme-admin-v2";
+var VERSI = "dme-admin-v3";
 var SHELL = ["./", "index.html", "manifest.json", "assets/favicon.svg", "assets/icon-192.png"];
 
 self.addEventListener("install", function (e) {
