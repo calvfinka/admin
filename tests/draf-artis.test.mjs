@@ -25,3 +25,13 @@ test("nama biasa jadi slug", () => {
   const { keSlug } = globalThis.DrafArtis;
   for (const [a, b] of [["For Revenge", "for-revenge"], [" .Feast ", "feast"], ["reality-club", "reality-club"], ["Maliq & D'Essentials", "maliq-d-essentials"]]) assert.equal(keSlug(a), b);
 });
+
+test("menu: tab Artis di panel menaut ke halaman draf Dea, dan halaman itu menaut balik", () => {
+  const idx = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const sec = idx.slice(idx.indexOf('<section id="v_artis"'), idx.indexOf('<section id="v_sponsor"'));
+  assert.ok(sec.length > 100);
+  assert.match(sec, /<a [^>]*href="draf-artis\.html"[^>]*>[^<]*Draf[^<]*<\/a>/);
+  assert.match(sec, /Pemilik/);
+  const h = readFileSync(new URL("../draf-artis.html", import.meta.url), "utf8");
+  assert.match(h, /href="\.\/?(index\.html)?(#[^"]*)?"|href="index\.html/);
+});
