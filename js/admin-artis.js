@@ -83,7 +83,7 @@
     return'<div class="ar-item"><h3>'+link(a.slug,a.nama)+' <span class="badge">'+esc(FIELD[r.field]||r.field)+"</span></h3>"+meta(["oleh "+who(r.dibuat_oleh),dt(r.created_at)])+
       '<div class="ar-diff"><div class="ar-box"><small>Sekarang (saat diajukan)</small>'+fmt(r.field,r.nilai_lama)+'</div><div class="ar-box ar-new"><small>Usulan</small>'+fmt(r.field,r.nilai_baru)+"</div></div>"+
       (g.length?'<p class="meta" style="color:var(--err)"><b>Awas, usulan ini MENGHAPUS:</b> '+g.map(esc).join("; ")+". Persetujuan menggantikan seluruh daftar; pengaju mungkin hanya ingin menambah.</p>":"")+
-      (r.alasan?'<p class="meta">Alasan: '+esc(r.alasan)+"</p>":"")+bukti(r.bukti_link)+
+      (r.alasan?'<p class="meta"'+(/^\[Otomatis\]/.test(r.alasan)?' style="color:var(--err)"':"")+'>Alasan: '+esc(r.alasan)+"</p>":"")+bukti(r.bukti_link)+
       '<div class="row"><button class="btn pri sm" data-a="eok" data-id="'+esc(r.id)+'" type="button">Setujui</button><button class="btn ghost sm" data-a="eno" data-id="'+esc(r.id)+'" type="button">Tolak</button></div></div>'}
   function photoCard(r){var a=art(r),u=S.urls[r.storage_path_private];
     return'<div class="ar-item"><h3>'+link(a.slug,a.nama)+' <span class="badge">Foto</span></h3>'+meta(["oleh "+who(r.uploaded_by),dt(r.created_at)])+
