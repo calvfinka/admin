@@ -1,0 +1,14 @@
+/* Panel Admin > Artis (memakai token tema panel) */
+#v_artis .btn{border-radius:999px}
+.ar-tabs small{display:inline-block;min-width:18px;margin-left:4px;padding:1px 6px;border-radius:99px;background:var(--s2);color:var(--mute);font-weight:700;font-size:11px}
+.ar-tabs button.on small{background:var(--sel)}
+.ar-item{background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:10px}
+.ar-item h3{margin:0 0 2px;font-size:16px;overflow-wrap:anywhere}
+.ar-item p{margin:6px 0;overflow-wrap:anywhere;white-space:pre-line}
+.ar-diff{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:8px 0}
+.ar-box{border:1px solid var(--line);border-radius:12px;padding:8px 10px;white-space:pre-line;overflow-wrap:anywhere;font-size:14px}
+.ar-box small{display:block;color:var(--mute);font-weight:700;margin-bottom:2px}
+.ar-new{background:color-mix(in srgb,var(--accent) 8%,var(--s1))}
+.ar-photo{display:block;width:100%;max-height:340px;object-fit:contain;background:var(--s2);border-radius:12px;margin:8px 0}
+.ar-item .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.ar-item a{overflow-wrap:anywhere}
