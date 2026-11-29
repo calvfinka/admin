@@ -19,6 +19,15 @@ Setiap `git push` ke `main` memperbarui situs lewat GitHub Pages (tunggu sekitar
 - Aturan render tulisan di `js/admin-blog.js` harus tetap sama dengan `tools/blog.py` di repo situs utama.
 - Halaman ini tidak diindeks (`noindex`, `robots.txt`).
 
+## Pasang sebagai aplikasi (PWA)
+
+Panel bisa dipasang di layar utama HP/PC tanpa membuka browser.
+- Android (Chrome/Samsung Internet): buka https://admin.gowithdme.com, ketuk tombol **Pasang** yang muncul di bawah, atau menu ⋮ > **Tambahkan ke layar utama / Instal aplikasi**.
+- iPhone (Safari): tombol Bagikan > **Tambah ke Layar Utama**.
+- Berkas: `manifest.json`, `sw.js`, `js/pwa.js`, `assets/icon-*.png`. Service worker hanya menyimpan berkas situs ini (jaringan dulu, cache cadangan). Data Supabase dan login tidak pernah di-cache.
+- Setelah mengubah banyak berkas, naikkan `VERSI` di `sw.js` agar cache lama dibuang.
+- Uji: `node tests/pwa.test.js`
+
 ## SQL yang dibutuhkan (Supabase > SQL Editor)
 
 Semua aman dijalankan ulang. Sebelum SQL-nya dijalankan, menu terkait menampilkan petunjuk pemasangan, bagian lain tetap jalan.
