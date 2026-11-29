@@ -1,0 +1,73 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+await import("../js/draf-artis.js");
+const { pecahAlasan, ringkasLink, labelKirim, aman } = globalThis.DrafArtis;
+
+const KAPAN = "https://musik.kapanlagi.com/berita/fakta-fakta-perjalanan-karir-for-revenge-band-dengan-narasi-patah-hati-paling-berpengaruh-di-indonesia-4eeaba.html";
+const INI = "https://inimusik.com/profil-lengkap-band-for-revenge-dari-awal-pembentukan-hingga-karya-terkini";
+
+test("alasan Anggota For Revenge dipisah: peringatan, sumber lain, basa-basi dibuang", () => {
+  const t = "Draf Dea dari pencarian internet. Peran yang sama disebut untuk Arief Ismail (gitar) dan Hagie Juliandri (gitar): bisa pergantian personel, cek siapa yang aktif. Periksa peran tiap anggota. Sumber lain: " + KAPAN + " " + INI;
+  const o = pecahAlasan(t);
+  assert.equal(o.peringatan.length, 2);
+  assert.match(o.peringatan[0], /Peran yang sama.*Hagie Juliandri \(gitar\)/);
+  assert.equal(o.peringatan[1], "Periksa peran tiap anggota.");
+  assert.deepEqual(o.sumber, [KAPAN, INI]);
+  assert.deepEqual(o.catatan, []);
+  assert.equal(o.baru, false);
+});
+test("biografi: peringatan WAJIB dibandingkan; sumber kosong", () => {
+  const o = pecahAlasan("Draf Dea dari pencarian internet. Biografi diringkas AI: WAJIB dibandingkan dengan sumber.");
+  assert.equal(o.peringatan.length, 1);
+  assert.match(o.peringatan[0], /WAJIB/);
+  assert.deepEqual(o.sumber, []);
+});
+test("isian biasa tanpa catatan: tidak ada peringatan sama sekali", () => {
+  const o = pecahAlasan("Draf Dea dari pencarian internet.");
+  assert.deepEqual([o.peringatan, o.catatan, o.sumber, o.baru], [[], [], [], false]);
+});
+test("tautan: peringatan 'buka satu per satu'; judul 'Draf Dea: tautan dari hasil pencarian' dibuang", () => {
+  const o = pecahAlasan("Draf Dea: tautan dari hasil pencarian. Buka satu per satu, pastikan akun resmi.");
+  assert.equal(o.peringatan.length, 1);
+  assert.deepEqual(o.catatan, []);
+});
+test("mode Perbaikan: penanda sumber baru, catatan anggota baru, peringatan pergantian", () => {
+  const o = pecahAlasan("Sumber baru, lebih kuat dari yang pernah ditolak. Perbaikan: gabungan dengan data profil, isi lama tetap. Anggota baru: Abie Nugraha. Peran yang sama dengan Izha (bass): cek apakah pergantian personel. Draf Dea dari pencarian internet.");
+  assert.equal(o.baru, true);
+  assert.deepEqual(o.catatan, ["Anggota baru: Abie Nugraha."]);
+  assert.equal(o.peringatan.length, 1);
+});
+test("tautan ganda tidak diulang; titik di ujung tautan dibuang; teks kosong aman", () => {
+  assert.deepEqual(pecahAlasan("Sumber lain: https://a.id/x. https://a.id/x").sumber, ["https://a.id/x"]);
+  assert.deepEqual(pecahAlasan(undefined), { baru: false, peringatan: [], catatan: [], sumber: [] });
+});
+test("ringkasLink: satu baris, tanpa www, dipotong dengan …", () => {
+  const r = ringkasLink(KAPAN);
+  assert.equal(r.host, "musik.kapanlagi.com");
+  assert.ok(r.teks.length <= "musik.kapanlagi.com".length + 34);
+  assert.ok(r.teks.endsWith("…"));
+  assert.equal(ringkasLink("https://www.sonymusic.id/artist/for-revenge").teks, "sonymusic.id/artist/for-revenge");
+  assert.equal(ringkasLink("https://www.sonymusic.id/").teks, "sonymusic.id");
+  assert.equal(ringkasLink("bukan url").teks, "bukan url");
+  assert.equal(ringkasLink("").teks, "");
+});
+test("hanya http(s) yang dijadikan tautan (javascript: ditolak)", () => {
+  assert.ok(aman("https://a.id") && aman("http://a.id"));
+  assert.ok(!aman("javascript:alert(1)") && !aman("data:text/html,x") && !aman("") && !aman(null));
+});
+test("label tombol kirim mengikuti jumlah centang", () => {
+  assert.equal(labelKirim(0, 0), "Tidak ada isian yang bisa dikirim");
+  assert.equal(labelKirim(0, 3), "Centang isian dulu");
+  assert.equal(labelKirim(2, 3), "Kirim 2 isian ke antrean");
+});
+test("halaman: bar kirim ada, tombol mulai nonaktif, hasil kirim tampil di bar (bukan di atas halaman)", () => {
+  const h = readFileSync(new URL("../draf-artis.html", import.meta.url), "utf8");
+  const j = readFileSync(new URL("../js/draf-artis.js", import.meta.url), "utf8");
+  assert.match(h, /id="bar"[^>]*hidden/);
+  assert.match(h, /id="send" disabled/);
+  assert.match(h, /#bar\{position:sticky;bottom:0/);
+  assert.match(h, /min-width:900px/);
+  assert.match(j, /sayAksi\(\(ok \?/);
+  assert.doesNotMatch(j, /say\(ok \+/);
+});

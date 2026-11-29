@@ -16,43 +16,102 @@
   }
   /* Nama biasa diubah jadi slug (sama dengan _aslug di build.py): "For Revenge" -> "for-revenge". */
   function keSlug(s) { return String(s).normalize("NFKD").replace(/[^\x00-\x7f]/g, "").toLowerCase().replace(/[^0-9a-z]+/g, "-").replace(/^-+|-+$/g, ""); }
-  root.DrafArtis = { alasanTahan: alasanTahan, tampil: tampil, keSlug: keSlug };
+
+  /* ---- Fungsi bantu tampilan (murni, diuji di tests/draf-tampilan.test.mjs) ---- */
+  function aman(u) { return /^https?:\/\//i.test(String(u || "")); }
+  /* Tautan panjang -> satu baris: "musik.kapanlagi.com/berita/fakta-fakta-perj…" */
+  function ringkasLink(u, maks) {
+    maks = maks || 34; var t = String(u || "");
+    try {
+      var x = new URL(t), host = x.hostname.replace(/^www\./, ""), p = (x.pathname + x.search).replace(/\/+$/, "");
+      if (p.length > maks) p = p.slice(0, maks - 1) + "…";
+      return { host: host, path: p, teks: host + p };
+    } catch (e) { var c = t.length > maks ? t.slice(0, maks - 1) + "…" : t; return { host: c, path: "", teks: c }; }
+  }
+  /* Pisahkan teks alasan jadi: peringatan (perlu dicek), catatan, sumber lain, dan penanda sumber baru. Kalimat basa-basi dibuang. */
+  function pecahAlasan(t) {
+    var s = String(t || ""), urls = [];
+    s = s.replace(/https?:\/\/[^\s)]+/g, function (u) { u = u.replace(/[.,;]+$/, ""); if (urls.indexOf(u) < 0) urls.push(u); return " "; });
+    s = s.replace(/Sumber lain:/gi, " ").replace(/\s+/g, " ").trim();
+    var o = { baru: false, peringatan: [], catatan: [], sumber: urls };
+    (s.match(/[^.!?]+[.!?]*/g) || []).forEach(function (k) {
+      k = k.trim(); if (!k) return;
+      if (/^Sumber baru, lebih kuat/i.test(k)) { o.baru = true; return; }
+      if (/^Draf Dea\b.{0,40}(pencarian)/i.test(k) || /^Perbaikan: gabungan/i.test(k)) return;
+      if (/WAJIB|Peran yang sama|pergantian personel|konfirmasi|^Periksa|^Buka satu|pastikan|cek (apakah|siapa)/i.test(k)) o.peringatan.push(k); else o.catatan.push(k);
+    });
+    return o;
+  }
+  function labelKirim(n, bisa) { return !bisa ? "Tidak ada isian yang bisa dikirim" : n < 1 ? "Centang isian dulu" : "Kirim " + n + " isian ke antrean"; }
+  root.DrafArtis = { aman: aman, ringkasLink: ringkasLink, pecahAlasan: pecahAlasan, labelKirim: labelKirim, alasanTahan: alasanTahan, tampil: tampil, keSlug: keSlug };
   if (typeof document === "undefined") return;
 
   var $id = function (i) { return document.getElementById(i); };
-  var status = $id("status"), list = $id("list"), send = $id("send"), artist = null, items = [];
+  var status = $id("status"), list = $id("list"), send = $id("send"), bar = $id("bar"), aksi = $id("aksi"), hitung = $id("hitung"), artist = null, items = [], sibuk = false;
   function say(t, warn) { status.textContent = t; status.className = warn ? "w" : ""; }
-  function el(tag, text) { var e = document.createElement(tag); if (text) e.textContent = text; return e; }
+  function sayAksi(t, warn) { aksi.textContent = t; aksi.className = warn ? "w" : ""; }
+  function el(tag, text, cls) { var e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; }
   function must(r) { if (r.error) throw r.error; return r.data; }
+  function ringkas(h) {
+    var p = $id("hid"); if (!p) { p = el("small"); p.id = "hid"; status.insertAdjacentElement("afterend", p); }
+    p.textContent = h.length ? "Disembunyikan: " + h.map(function (x) { return (LABEL[x.field] || x.field) + " (" + x.alasan.toLowerCase() + ")"; }).join("; ") : "";
+  }
+  function segar() {
+    var bisa = items.filter(function (x) { return !x.box.disabled; }), n = bisa.filter(function (x) { return x.box.checked; }).length;
+    hitung.textContent = bisa.length ? n + " dari " + bisa.length + " dicentang" : "";
+    send.textContent = labelKirim(n, bisa.length); send.disabled = sibuk || n < 1;
+  }
 
   async function load(slug) {
     var a = must(await sb.from("artists").select("id,name,nama_panggung,genre,kota_asal,label,tahun_aktif_mulai,bio_singkat").eq("slug", slug).maybeSingle());
     if (!a) throw new Error("Artis \"" + slug + "\" tidak ditemukan. Cek ejaannya di alamat halaman artis.");
-    var tabel = { members: "artist_members", songs: "artist_songs", links: "artist_links" };
-    for (var f in tabel) a[f] = must(await sb.from(tabel[f]).select("artist_id").eq("artist_id", a.id));
+    /* Baris lengkap (bukan hanya hitungan): mode Perbaikan membawa isi lama utuh ke usulan daftar yang baru. */
+    a.members = must(await sb.from("artist_members").select("nama,peran,tahun_masuk,tahun_keluar,status").eq("artist_id", a.id));
+    a.songs = must(await sb.from("artist_songs").select("urutan,judul").eq("artist_id", a.id).order("urutan"));
+    a.links = must(await sb.from("artist_links").select("platform,url,is_primary").eq("artist_id", a.id));
     a.pending = must(await sb.from("artist_edits").select("field").eq("artist_id", a.id).eq("status", "pending")).map(function (x) { return x.field; });
+    /* Riwayat setuju/tolak: isian yang sudah ditangani tidak diusulkan ulang (lihat js/draf-saring.js). */
+    a.edits = must(await sb.from("artist_edits").select("field,nilai_baru,bukti_link,status").eq("artist_id", a.id).in("status", ["approved", "rejected"]).limit(500));
     return a;
+  }
+
+  function tautan(u, cls) {
+    var r = ringkasLink(u);
+    if (!aman(u)) return el("span", r.teks, cls);
+    var a = el("a", r.teks, cls); a.href = u; a.title = u; a.target = "_blank"; a.rel = "noopener noreferrer"; return a;
   }
 
   function render(draft) {
     list.textContent = ""; items = [];
-    draft.forEach(function (d) {
-      var tahan = alasanTahan(d.field, artist, artist.pending);
-      var li = el("li"), lab = el("label"), box = el("input"), body = el("span");
+    var rows = draft.map(function (d) { return { d: d, tahan: d.perbaikan ? "" : alasanTahan(d.field, artist, artist.pending) }; });
+    rows = rows.filter(function (r) { return !r.tahan; }).concat(rows.filter(function (r) { return r.tahan; })); /* yang bisa dicentang di atas */
+    rows.forEach(function (r) {
+      var d = r.d, tahan = r.tahan, p = pecahAlasan(d.alasan);
+      var li = el("li", "", tahan ? "kartu kunci" : "kartu"), lab = el("label"), box = el("input"), body = el("div", "", "isi");
       box.type = "checkbox"; box.disabled = !!tahan;
-      var val = el("span", tampil(d.field, d.nilai_baru)); val.style.whiteSpace = "pre-line";
-      var a = el("a", d.bukti_link); a.href = d.bukti_link; a.target = "_blank"; a.rel = "noopener noreferrer";
-      body.append(el("b", LABEL[d.field] || d.field), val, el("small", d.alasan));
-      if (tahan) { var w = el("small", tahan); w.className = "w"; body.append(w); }
-      lab.append(box, body); li.append(lab, a); list.append(li);
-      items.push({ d: d, box: box, li: li });
+      var kepala = el("div", "", "kepala");
+      kepala.append(el("b", LABEL[d.field] || d.field));
+      if (d.perbaikan) kepala.append(el("span", "Perbaikan", "chip pb"));
+      if (p.baru) kepala.append(el("span", "Sumber baru, lebih kuat dari yang pernah ditolak", "chip ok"));
+      if (tahan) kepala.append(el("span", tahan, "chip lock"));
+      body.append(kepala);
+      if (d.perbaikan) { body.append(el("small", "Sekarang di profil:")); body.append(el("span", d.lama, "lm")); body.append(el("small", "Menjadi:")); }
+      body.append(el("span", tampil(d.field, d.nilai_baru), "nilai"));
+      if (p.peringatan.length) { var c = el("div", "", "cek"); c.append(el("strong", "Perlu dicek")); p.peringatan.forEach(function (k) { c.append(el("span", k)); }); body.append(c); }
+      if (p.catatan.length) body.append(el("small", p.catatan.join(" ")));
+      lab.append(box, body); li.append(lab);
+      var sm = el("div", "", "sumber"); sm.append(el("small", "Sumber"), tautan(d.bukti_link, "src"));
+      p.sumber.filter(function (u) { return u !== d.bukti_link; }).forEach(function (u) { sm.append(tautan(u, "src alt")); });
+      li.append(sm); list.append(li);
+      items.push({ d: d, box: box, li: li, kepala: kepala });
     });
-    send.hidden = !items.length;
+    bar.hidden = !items.length; sayAksi(""); segar();
   }
+  list.addEventListener("change", segar);
 
   $id("f").addEventListener("submit", async function (ev) {
     ev.preventDefault();
-    var go = $id("go"); go.disabled = true; list.textContent = ""; send.hidden = true;
+    var go = $id("go"); go.disabled = true; list.textContent = ""; bar.hidden = true; items = [];
     try {
       if (!window.sb) throw new Error("Supabase gagal dimuat.");
       var session = (await sb.auth.getSession()).data.session;
@@ -64,25 +123,28 @@
         body: JSON.stringify({ name: artist.nama_panggung || artist.name, hint: $id("hint").value.trim() }) });
       var j = await res.json();
       if (!res.ok) throw new Error(j.message || ("HTTP " + res.status));
+      var s = DrafSaring.saring(j.draft, artist, artist.edits, artist.nama_panggung || artist.name);
       if (j.ragu) say("Dea ragu: sumbernya sepertinya membahas nama lain. Coba isi kolom petunjuk.", true);
-      else say(j.draft.length + " isian punya bukti, " + j.dropped.length + " dibuang karena tidak terbukti.");
-      render(j.draft);
+      else say(j.draft.length + " isian punya bukti, " + j.dropped.length + " dibuang karena tidak terbukti. " + s.tampil.length + " ditampilkan, " + s.sembunyi.length + " disembunyikan karena sudah ditangani.");
+      render(s.tampil);
+      ringkas(s.sembunyi);
     } catch (e) { say(e.message || String(e), true); }
     go.disabled = false;
   });
 
   send.addEventListener("click", async function () {
-    var pick = items.filter(function (x) { return x.box.checked; });
-    if (!pick.length) return say("Belum ada yang dicentang.", true);
-    send.disabled = true;
+    var pick = items.filter(function (x) { return x.box.checked && !x.box.disabled; });
+    if (!pick.length || sibuk) return;
+    sibuk = true; segar(); sayAksi("Mengirim " + pick.length + " usulan...");
     var ok = 0, gagal = "";
     for (var x of pick) {
-      var d = x.d;
-      var r = await sb.from("artist_edits").insert({ artist_id: artist.id, field: d.field, nilai_baru: d.nilai_baru, alasan: d.alasan.slice(0, 500), bukti_link: d.bukti_link });
-      if (r.error) { gagal = /terlalu_banyak/.test(r.error.message) ? "Batas 20 usulan per jam tercapai." : r.error.message; break; }
-      ok++; x.box.checked = false; x.box.disabled = true; x.li.style.opacity = ".5";
+      var d = x.d, r;
+      try { r = await sb.from("artist_edits").insert({ artist_id: artist.id, field: d.field, nilai_baru: d.nilai_baru, alasan: d.alasan.slice(0, 500), bukti_link: d.bukti_link }); }
+      catch (e) { r = { error: e }; }
+      if (r.error) { gagal = /terlalu_banyak/.test(r.error.message || "") ? "Batas 20 usulan per jam tercapai." : (r.error.message || "gagal mengirim"); break; }
+      ok++; x.box.checked = false; x.box.disabled = true; x.li.classList.add("kunci", "terkirim"); x.kepala.append(el("span", "✓ Masuk antrean", "chip ok"));
     }
-    say(ok + " usulan masuk antrean. Setujui di panel admin." + (gagal ? " Berhenti: " + gagal : ""), !!gagal);
-    send.disabled = false;
+    sibuk = false; segar();
+    sayAksi((ok ? ok + " usulan masuk antrean. Setujui di panel admin." : "Belum ada yang terkirim.") + (gagal ? " Berhenti: " + gagal : ""), !!gagal);
   });
 })(typeof window !== "undefined" ? window : globalThis);
