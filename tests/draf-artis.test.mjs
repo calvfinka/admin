@@ -1,0 +1,23 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+await import("../js/draf-artis.js");
+const { alasanTahan, tampil } = globalThis.DrafArtis;
+
+test("isian yang sudah ada atau antre ditahan", () => {
+  assert.equal(alasanTahan("genre", { genre: null }, []), "");
+  assert.equal(alasanTahan("members", { members: [] }, []), "");
+  assert.ok(alasanTahan("members", { members: [{}] }, []));
+  assert.ok(alasanTahan("genre", { genre: "Rock" }, []));
+  assert.ok(alasanTahan("genre", {}, ["genre"]));
+});
+test("daftar ditampilkan terbaca", () => {
+  assert.equal(tampil("members", '[{"nama":"A","peran":"vokal"},{"nama":"B"}]'), "A (vokal)\nB");
+});
+test("halaman noindex, tanpa kunci rahasia, hanya menulis ke antrean", () => {
+  const h = readFileSync(new URL("../draf-artis.html", import.meta.url), "utf8");
+  const j = readFileSync(new URL("../js/draf-artis.js", import.meta.url), "utf8");
+  assert.match(h, /name="robots" content="noindex, nofollow/);
+  assert.doesNotMatch(h + j, /service_role|sb_secret_/);
+  assert.deepEqual([...j.matchAll(/from\("(\w+)"\)\s*\.(insert|update|delete|upsert)/g)].map((m) => m[1]), ["artist_edits"]);
+});
