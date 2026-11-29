@@ -6,18 +6,18 @@
   if(!box||!window.sb)return;
   var $=function(i){return document.getElementById(i)},esc=window.esc;
   var SITE="https://artis.gowithdme.com/id/",QB="artist-photos-queue",PB="artist-photos";
-  var S={tab:"edit",busy:false,edits:[],photos:[],reps:[],names:{},urls:{}};
+  var S={tab:"edit",busy:false,edits:[],photos:[],reps:[],hist:[],names:{},urls:{}};
   var FIELD={nama_panggung:"Nama panggung",nama_asli:"Nama asli",genre:"Genre",kota_asal:"Kota asal",tahun_aktif_mulai:"Tahun aktif (mulai)",
     tahun_aktif_selesai:"Tahun aktif (selesai)",bio_singkat:"Bio singkat",label:"Label",links:"Link resmi",members:"Anggota",alias:"Nama lain",songs:"Lagu terpopuler"};
   var LISTS=["links","members","alias","songs"];
   var JENIS={data_salah:"Data salah",foto_salah:"Foto salah",spam:"Spam"};
-  var ERR={sudah_diproses:"Sudah diproses. Muat ulang daftar.",edit_not_found:"Pengajuan tidak ditemukan.",foto_tidak_ditemukan:"Foto tidak ditemukan.",
+  var ERR={sudah_berubah:"Bagian ini sudah diubah lagi setelahnya.",tidak_bisa_dikembalikan:"Perubahan ini tidak bisa dikembalikan.",riwayat_tidak_ditemukan:"Riwayat tidak ditemukan.",sudah_diproses:"Sudah diproses. Muat ulang daftar.",edit_not_found:"Pengajuan tidak ditemukan.",foto_tidak_ditemukan:"Foto tidak ditemukan.",
     laporan_tidak_ditemukan:"Laporan tidak ditemukan.",artist_not_found:"Artis tidak ditemukan.",file_not_found:"File foto tidak ditemukan di penyimpanan.",
     path_sudah_dipakai:"Nama file tujuan sudah dipakai.",path_tidak_valid:"Nama file tujuan tidak valid.","Hanya admin.":"Ditolak. Hanya Pemilik yang boleh memproses antrean."};
   function say(t,bad){var e=$("arMsg");e.textContent=t||"";e.style.color=bad?"var(--err)":""}
   function need(r){if(r.error)throw r.error;return r.data}
   function why(e){var m=e&&e.message||String(e);
-    if(/artist_edits|artist_photo_queue|artist_reports|artist_review|artist_resolve|schema cache/i.test(m)&&/exist|find|cache/i.test(m))return"Jalankan supabase/schema_artis.sql di SQL Editor dulu.";
+    if(/artist_edits|artist_photo_queue|artist_reports|artist_review|artist_resolve|artist_restore|schema cache/i.test(m)&&/exist|find|cache/i.test(m))return"Jalankan schema_artis.sql dan patch_artis_riwayat.sql di SQL Editor dulu.";
     if(ERR[m])return ERR[m];if(/permission denied|42501/i.test(m))return"Ditolak. Hanya Pemilik yang boleh memproses antrean.";return m}
   function dt(ts){try{return new Date(ts).toLocaleString("id-ID",{timeZone:"Asia/Jakarta",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}catch(e){return""}}
   function who(id){return id?(S.names[id]||("pengguna "+String(id).slice(0,8))):"tanpa akun"}
@@ -57,8 +57,9 @@
     return Promise.all([
       sb.from("artist_edits").select(sel).eq("status","pending").order("created_at",{ascending:true}).limit(100),
       sb.from("artist_photo_queue").select(sel).eq("status","pending").order("created_at",{ascending:true}).limit(50),
-      sb.from("artist_reports").select(sel).eq("status","open").order("created_at",{ascending:true}).limit(100)
-    ]).then(function(r){S.edits=need(r[0]);S.photos=need(r[1]);S.reps=need(r[2]);return names()}).then(sign).then(draw)
+      sb.from("artist_reports").select(sel).eq("status","open").order("created_at",{ascending:true}).limit(100),
+      sb.from("artist_history").select(sel).order("created_at",{ascending:false}).limit(50)
+    ]).then(function(r){S.edits=need(r[0]);S.photos=need(r[1]);S.reps=need(r[2]);S.hist=need(r[3]);return names()}).then(sign).then(draw)
       .catch(function(e){$("artList").innerHTML='<p class="meta">'+esc(why(e))+"</p>"});
   }
   function counts(){
@@ -71,7 +72,8 @@
     var h="";
     if(S.tab==="edit")h=S.edits.map(editCard).join("")||'<p class="meta">Tidak ada edit yang menunggu.</p>';
     else if(S.tab==="foto")h=S.photos.map(photoCard).join("")||'<p class="meta">Tidak ada foto yang menunggu.</p>';
-    else h=S.reps.map(repCard).join("")||'<p class="meta">Tidak ada laporan terbuka.</p>';
+    else if(S.tab==="lap")h=S.reps.map(repCard).join("")||'<p class="meta">Tidak ada laporan terbuka.</p>';
+    else h=S.hist.map(histCard).join("")||'<p class="meta">Belum ada riwayat.</p>';
     $("artList").innerHTML=h;
   }
   function meta(parts){return'<div class="meta">'+parts.filter(Boolean).map(esc).join(" · ")+"</div>"}
@@ -91,6 +93,16 @@
       "<p>"+esc(r.keterangan)+'</p><p class="meta">Mengubah slug, verified, atau status artis dilakukan admin langsung di database; setiap perubahan tercatat otomatis di riwayat.</p>'+
       '<div class="row"><button class="btn pri sm" data-a="rok" data-id="'+esc(r.id)+'" type="button">Tandai selesai</button><button class="btn ghost sm" data-a="rno" data-id="'+esc(r.id)+'" type="button">Abaikan</button></div></div>'}
 
+  function canRestore(r){return r.field==="foto"?!!r.nilai_baru:!!FIELD[r.field]}
+  function histCard(r){var a=art(r),foto=r.field==="foto";
+    var body=foto?'<p class="meta">'+(r.nilai_baru?"Foto ditambahkan":"Foto dicabut")+"</p>":'<div class="ar-diff"><div class="ar-box"><small>Sebelum</small>'+fmt(r.field,r.nilai_lama)+'</div><div class="ar-box ar-new"><small>Sesudah</small>'+fmt(r.field,r.nilai_baru)+"</div></div>";
+    return'<div class="ar-item"><h3>'+link(a.slug,a.nama)+' <span class="badge">'+esc(foto?"Foto":FIELD[r.field]||r.field)+"</span></h3>"+meta([r.edited_by_nama?"oleh "+r.edited_by_nama:"",dt(r.created_at),r.alasan])+body+
+      (canRestore(r)?'<div class="row"><button class="btn ghost sm" data-a="undo" data-id="'+esc(r.id)+'" type="button">'+(foto?"Cabut foto ini":"Kembalikan")+"</button></div>":"")+"</div>"}
+  function restore(h,force){
+    return sb.rpc("artist_restore",{p_history:h.id,p_force:!!force}).then(need).then(function(d){
+      var del=d&&d.hapus?sb.storage.from(PB).remove([d.hapus]).then(function(){},function(){}):Promise.resolve();
+      return del.then(function(){return done(h.field==="foto"?"Foto dicabut.":"Dikembalikan.")})});
+  }
   function find(list,id){return list.filter(function(x){return x.id===id})[0]}
   function copyToPublic(from,to){
     var src=sb.storage.from(QB);
@@ -130,6 +142,12 @@
           return sb.storage.from(QB).remove([q.storage_path_private]).then(function(){},function(){})}).then(function(){return done("Foto ditolak.")}))});
       return ask({title:a==="pmain"?"Setujui dan jadikan foto utama?":"Setujui foto?",text:art(q).nama+". Foto langsung tayang di halaman artis.",ok:"Setujui"}).then(function(ok){
         if(ok===null)return;say("Memproses foto…");run(Promise.resolve().then(function(){return approvePhoto(q,a==="pmain")}).then(function(){return done("Foto disetujui.")}))});
+    }
+    if(a==="undo"){var hs=find(S.hist,id);if(!hs)return;var f=hs.field==="foto";
+      return ask({title:f?"Cabut foto ini?":"Kembalikan perubahan?",text:art(hs).nama+(f?". Foto dihapus permanen dari halaman dan penyimpanan.":" · "+(FIELD[hs.field]||hs.field)+". Nilai kembali ke kolom Sebelum."),ok:f?"Cabut":"Kembalikan"}).then(function(ok){
+        if(ok===null)return;run(restore(hs,false).catch(function(e){
+          if(!/sudah_berubah/.test(e&&e.message))throw e;
+          return ask({title:"Timpa perubahan yang lebih baru?",text:"Bagian ini sudah diubah lagi setelahnya. Perubahan yang lebih baru akan tertimpa.",ok:"Timpa"}).then(function(y){if(y!==null)return restore(hs,true)})}))});
     }
     if(a==="rok"||a==="rno"){var rp=find(S.reps,id);if(!rp)return;var res=a==="rok";
       return ask({title:res?"Tandai selesai?":"Abaikan laporan?",text:art(rp).nama+" · "+(JENIS[rp.jenis]||rp.jenis),input:true,inputLabel:"Catatan (opsional)",ok:res?"Selesai":"Abaikan"}).then(function(n){
