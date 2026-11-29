@@ -13,7 +13,7 @@ window.IB_ADMIN_P=getMe().then(function(m){
     var a=r&&!r.error?r.data:null,legacy=false;
     if(!a&&m.profile&&m.profile.role==="admin"){a={active:true,owner:true,role:"owner",label:"Pemilik",perms:R.ALL.slice()};legacy=true}
     if(a)a.legacy=legacy;
-    return{m:m,a:a&&a.active?a:null,why:a&&!a.active?a.reason:null}
+    return{m:m,a:a&&a.active?a:null,why:a&&!a.active?a.reason:null,dbErr:r&&r.error?String(r.error.message||r.error.code||"galat"):null,empty:!a&&!(r&&r.error)}
   },function(){
     var ok=m.profile&&m.profile.role==="admin";
     return{m:m,a:ok?{active:true,owner:true,role:"owner",label:"Pemilik",perms:R.ALL.slice(),legacy:true}:null}

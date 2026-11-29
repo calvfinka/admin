@@ -180,7 +180,9 @@ $("fEv").onsubmit=function(e){e.preventDefault();var d={};saveAs=(e.submitter&&e
     load().then(function(){go("list");done(saveAs==="published"?"Tersimpan dan terbit.":"Tersimpan sebagai draft.")})})};
 (window.IB_ADMIN_P||getMe().then(function(m){return{m:m,a:m&&m.profile.role==="admin"?{active:true,owner:true,perms:[]}:null}})).then(function(x){
   var m=x.m,a=x.a;
-  if(!m||!a){$("lock").hidden=false;$("lockT").textContent=m?(x.why==="kedaluwarsa"?"Akses admin akun ini sudah berakhir.":x.why==="nonaktif"?"Akses admin akun ini dinonaktifkan.":"Akun ini bukan admin."):"Silakan masuk dahulu.";if($("lgOut"))$("lgOut").hidden=!m;return}
+  if(!m||!a){$("lock").hidden=false;$("lockT").textContent=m?(x.why==="kedaluwarsa"?"Akses admin akun ini sudah berakhir.":x.why==="nonaktif"?"Akses admin akun ini dinonaktifkan.":"Akun ini bukan admin."):"Silakan masuk dahulu.";if($("lgOut"))$("lgOut").hidden=!m;try{var d=$("lockD");if(!d){d=document.createElement("p");d.id="lockD";d.className="meta";d.style.cssText="margin-top:8px;word-break:break-word";$("lockT").parentNode.insertBefore(d,$("lockT").nextSibling)}
+    d.textContent=m?("Akun: "+(m.user.email||"-")+(x.dbErr?" · Database: "+x.dbErr+" (fungsi my_admin belum ada atau tidak punya izin; jalankan schema_rbac.sql di Supabase)":x.empty?" · Database: akun ini belum terdaftar sebagai admin.":"")):""}catch(e){}
+  return}
   $("panel").hidden=false;$("bnav").hidden=false;if(window.IB_MountainBind)IB_MountainBind($("f_mountain"),$("f_altitude_mdpl"));$("who").textContent="";/* nama pengguna sengaja tidak ditampilkan di header */setKind("konser");
   loadCities($("f_city_id"),true);loadCities($("flCity"),true).then(function(){$("flCity").options[0].text="Semua kota"});
   if(a.owner||!window.RBAC||RBAC.can(a,"events.view")){if(window.ADM_MOTION)ADM_MOTION.loading();load()}else{rows=[];draw()}
