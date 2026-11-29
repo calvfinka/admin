@@ -4,7 +4,11 @@
 var side=document.getElementById("admSide"),foot=document.getElementById("admSFoot");
 if(!side||!window.sb)return;
 var MAX=1000,LIMIT=60,POLL=20000;
-var meId=null,msgs=[],seen={},open=false,unread=0,sending=false,timer=0,chan=null,failed=false;
+var RK="adm_chat_read",online=0,meId=null,msgs=[],seen={},open=false,unread=0,sending=false,timer=0,chan=null,failed=false;
+function lastRead(){try{return+localStorage.getItem(RK)||0}catch(e){return 0}}
+function markRead(){var m=msgs.length?msgs[msgs.length-1].id:0;if(m&&m>lastRead()){try{localStorage.setItem(RK,String(m))}catch(e){}}unread=0;badge.hidden=true}
+function setBadge(){badge.textContent=unread>99?"99+":unread;badge.hidden=!unread}
+function subText(){sub.textContent=online>1?online+" admin sedang online":msgs.length?"Terakhir "+hm(msgs[msgs.length-1].created_at)+" WIB":"Ruang diskusi khusus admin"}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function one(x){return Array.isArray(x)?x[0]:x}
 function hm(s){try{return new Intl.DateTimeFormat("id-ID",{timeZone:"Asia/Jakarta",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(s)).replace(".",":")}catch(e){return""}}
@@ -47,13 +51,15 @@ function add(rows,notify){
   rows.forEach(function(m){if(seen[m.id])return;seen[m.id]=1;msgs.push(m);if(m.user_id!==meId)fresh++});
   msgs.sort(function(a,b){return a.id-b.id});
   if(msgs.length>LIMIT*3){msgs.slice(0,msgs.length-LIMIT*3).forEach(function(m){delete seen[m.id]});msgs=msgs.slice(-LIMIT*3)}
-  if(notify&&fresh&&(!open||document.hidden)){unread+=fresh;badge.textContent=unread>99?"99+":unread;badge.hidden=false}
-  sub.textContent=msgs.length?"Terakhir "+hm(msgs[msgs.length-1].created_at)+" WIB":"Ruang diskusi khusus admin"}
+  if(notify&&fresh){if(open&&!document.hidden)markRead();else{unread+=fresh;setBadge()}}
+  subText()}
 var COLS="id,user_id,body,created_at,profiles(nickname)";
 function load(first){
   return sb.from("admin_chat_messages").select(COLS).order("id",{ascending:false}).limit(LIMIT).then(function(r){
     if(r.error){failed=true;if(first)draw();return}
-    failed=false;var before=msgs.length;add((r.data||[]).reverse(),!first);if(first||msgs.length!==before)draw(first)})}
+    failed=false;var before=msgs.length;add((r.data||[]).reverse(),!first);
+    if(first){var lr=lastRead();unread=msgs.filter(function(m){return m.id>lr&&m.user_id!==meId}).length;if(!lr&&msgs.length)unread=0;if(unread)setBadge();else markRead()}
+    if(first||msgs.length!==before)draw(first)})}
 function fetchOne(id){
   return sb.from("admin_chat_messages").select(COLS).eq("id",id).single().then(function(r){if(!r.error&&r.data){add([r.data],true);draw()}})}
 function send(){
@@ -78,20 +84,20 @@ list.addEventListener("click",function(e){
   if(window.admAsk)admAsk({title:"Hapus pesan",text:"Hapus pesan ini untuk semua admin?",ok:"Hapus"}).then(function(ok){if(ok)go()});else go()});
 function setOpen(v){
   open=v;box.classList.toggle("open",v);launch.setAttribute("aria-expanded",v);launch.classList.toggle("on",v);
-  if(v){unread=0;badge.hidden=true;var sc=document.getElementById("admScrim");if(document.body.classList.contains("nav-open")&&sc)sc.click();
+  if(v){markRead();var sc=document.getElementById("admScrim");if(document.body.classList.contains("nav-open")&&sc)sc.click();
     draw(true);load(false);setTimeout(function(){try{ta.focus({preventScroll:true})}catch(e){}},60)}}
 launch.addEventListener("click",function(){setOpen(!open)});
 box.querySelector("#acClose").addEventListener("click",function(){setOpen(false);try{launch.focus({preventScroll:true})}catch(e){}});
 document.addEventListener("keydown",function(e){if(e.key==="Escape"&&open){setOpen(false)}});
-document.addEventListener("visibilitychange",function(){if(!document.hidden){if(open){unread=0;badge.hidden=true}load(false)}});
+document.addEventListener("visibilitychange",function(){if(!document.hidden){if(open)markRead();load(false)}});
 
 function start(){
   sb.auth.getSession().then(function(r){
     meId=r.data&&r.data.session&&r.data.session.user.id;if(!meId)return;
     load(true).then(function(){
       if(failed)return;
-      try{chan=sb.channel("admin-chat").on("postgres_changes",{event:"INSERT",schema:"public",table:"admin_chat_messages"},function(p){if(p.new&&!seen[p.new.id])fetchOne(p.new.id)})
-        .on("postgres_changes",{event:"DELETE",schema:"public",table:"admin_chat_messages"},function(p){var id=p.old&&p.old.id;if(id){msgs=msgs.filter(function(m){return m.id!==id});draw()}}).subscribe()}catch(e){}
+      try{chan=sb.channel("admin-chat",{config:{presence:{key:String(meId)}}});chan.on("presence",{event:"sync"},function(){try{online=Object.keys(chan.presenceState()).length}catch(e){online=0}subText()}).on("postgres_changes",{event:"INSERT",schema:"public",table:"admin_chat_messages"},function(p){if(p.new&&!seen[p.new.id])fetchOne(p.new.id)})
+        .on("postgres_changes",{event:"DELETE",schema:"public",table:"admin_chat_messages"},function(p){var id=p.old&&p.old.id;if(id){msgs=msgs.filter(function(m){return m.id!==id});draw()}}).subscribe(function(st){if(st==="SUBSCRIBED"){try{chan.track({at:Date.now()})}catch(e){}}})}catch(e){}
       timer=setInterval(function(){if(!document.hidden)load(false)},POLL)})})}
 /* mulai hanya setelah panel admin terbuka (login admin berhasil) */
 var panel=document.getElementById("panel");
