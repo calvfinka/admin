@@ -57,3 +57,33 @@ tOto("ringkasEmail: laporan sukses dan laporan masalah", () => {
   const b = D.ringkasEmail("Dewa 19", [], 2, "Batas 20 usulan per jam tercapai.");
   assertOto.match(b.judul, /^Masalah draf artis/); assertOto.match(b.isi, /2 isian gagal/); assertOto.match(b.isi, /Batas 20/);
 });
+
+tOto("pilihBerikut: lewati yang baru dicoba, batasi jumlah", () => {
+  const D = globalThis.DrafArtis, now = 1e12, rows = [{ slug: "a" }, { slug: "b" }, { slug: "c" }, { slug: "d" }];
+  const hasil = D.pilihBerikut(rows, { a: now - 1000, b: now - 8 * 864e5 }, now, 2).map((r) => r.slug);
+  assertOto.deepEqual(hasil, ["b", "c"]);
+});
+tOto("ringkasBatch: ringkasan sukses dan masalah", () => {
+  const D = globalThis.DrafArtis;
+  const a = D.ringkasBatch({ diproses: 3, tayang: 7, menunggu: 0, masalah: [], detail: ["Dewa 19: Genre, Kota asal"] });
+  assertOto.match(a.judul, /selesai: 3 artis/); assertOto.match(a.isi, /7 isian tayang/); assertOto.match(a.isi, /Dewa 19/);
+  const b = D.ringkasBatch({ diproses: 1, tayang: 0, menunggu: 2, masalah: ["x: Batas 20 usulan per jam tercapai."], detail: [] });
+  assertOto.match(b.judul, /^Masalah isi artis massal/); assertOto.match(b.isi, /2 menunggu/);
+});
+
+tOto("amanOtomatis: tautan hanya bila logika LinkCek bilang cocok", () => {
+  const D = globalThis.DrafArtis, d = { field: "links", satu: true, belum: true, baru: { platform: "applemusic", url: "u" }, bukti_link: "u", alasan: "Buka tautannya, pastikan akun resmi." };
+  assertOto.equal(D.amanOtomatis(d, "Sal Priadi", { status: "cocok" }), true);
+  assertOto.equal(D.amanOtomatis(d, "Sal Priadi", { status: "ragu" }), false);
+  assertOto.equal(D.amanOtomatis(d, "Sal Priadi", { status: "salah" }), false);
+  assertOto.equal(D.amanOtomatis(d, "Sal Priadi"), false);
+});
+tOto("sudahTerbit: cek hasil baca ulang database", () => {
+  const D = globalThis.DrafArtis, snap = { artist: { genre: "Pop", bio_singkat: "" }, links: [{ url: "https://instagram.com/salpriadi/" }], songs: [] };
+  assertOto.equal(D.sudahTerbit({ satu: true, baru: { url: "https://instagram.com/SalPriadi" } }, snap), true);
+  assertOto.equal(D.sudahTerbit({ satu: true, baru: { url: "https://instagram.com/lain" } }, snap), false);
+  assertOto.equal(D.sudahTerbit({ field: "genre" }, snap), true);
+  assertOto.equal(D.sudahTerbit({ field: "bio_singkat" }, snap), false);
+  assertOto.equal(D.sudahTerbit({ field: "songs" }, snap), false);
+  assertOto.match(D.ringkasEmail("X", ["Genre"], 0, "", 1).isi, /1 isian tidak terbaca/);
+});

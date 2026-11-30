@@ -40,7 +40,7 @@ small{display:block;color:var(--mute)}.nilai,.lm{display:block;white-space:pre-l
 #hero{width:100%;max-width:640px;margin:0 auto;text-align:center;will-change:transform}
 #hero p{font-size:13px}#hero form{text-align:left}#hero #status,#hero #hid{text-align:center}
 body.awal #stage{min-height:calc(100dvh - 16px);justify-content:center;padding-bottom:10dvh}
-#oto{display:block;font-size:13px;margin:8px 0;text-align:left}#oto input{width:auto;margin-right:6px}#slug{flex:1 1 100%}#hint{flex:1 1 0}
+#all,#stop{width:100%;margin-top:6px}#prog{font-size:13px;text-align:center;margin:6px 0 0}#oto{display:block;font-size:13px;margin:8px 0;text-align:left}#oto input{width:auto;margin-right:6px}#slug{flex:1 1 100%}#hint{flex:1 1 0}
 #status.cari{animation:napas 1.4s ease-in-out infinite}
 @keyframes napas{50%{opacity:.45}}
 @keyframes masuk{from{opacity:0;transform:translateY(14px)}}
@@ -61,12 +61,14 @@ body.awal #stage{min-height:calc(100dvh - 16px);justify-content:center;padding-b
 <button id="go">Minta draf</button>
 </form>
 <label id="oto"><input type="checkbox" id="auto" checked> Terbitkan otomatis yang aman (isian baru, sumber Wikipedia/berita/akun resmi, tanpa peringatan). Sisanya tetap dicek manual.</label>
+<button type="button" id="all">Isi artis kosong berikutnya (maks 20)</button><button type="button" id="stop" hidden>Hentikan</button>
+<p id="prog" role="status" aria-live="polite"></p>
 <p id="status" role="status"></p>
 </header>
 <ul id="list"></ul>
 <div id="bar" hidden><p id="aksi" role="status" aria-live="polite"></p><div class="baris"><span id="hitung"></span><button id="send" disabled>Centang isian dulu</button></div></div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="js/config.js"></script><script src="js/supa.js"></script><script src="js/draf-saring.js?v=20261129d"></script><script src="js/draf-artis.js?v=20261130a"></script>
+<script src="js/config.js"></script><script src="js/supa.js"></script><script src="js/draf-saring.js?v=20261129d"></script><script src="js/link-cek.js?v=1"></script><script src="js/draf-artis.js?v=20261130c"></script>
 </body>
 </html>
