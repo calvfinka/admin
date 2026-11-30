@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-11-30T10:02:24Z",
+  "judul": "Genre dan kota tayang otomatis bila dua sumber"
+ },
+ {
   "tanggal": "2026-11-30T10:00:53Z",
   "judul": "Kartu halaman artis belum lengkap"
  },
@@ -233,10 +237,6 @@
  },
  {
   "tanggal": "2026-11-27T14:44:56Z",
-  "judul": "Sesi 5: audit (target sentuh 44px, aria-label, theme-color), menu Buat baru (event/blog), esc() bersama, dialog konfirmasi sendiri"
- },
- {
-  "tanggal": "2026-11-27T14:33:16Z",
   "judul": "Sesi 5: audit (target sentuh 44px, aria-label, theme-color), menu Buat baru (event/blog), esc() bersama, dialog konfirmasi sendiri"
  }
 ]
