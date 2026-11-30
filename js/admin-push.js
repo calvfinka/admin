@@ -5,12 +5,26 @@
 var box=document.getElementById("v_push"),body=document.getElementById("pushBody");
 if(!box||!body||!window.sb)return;
 var esc=window.esc||function(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};
-var S={d:null,load:false,fail:"",note:"",busy:false,selS:{},selT:{}};
+var S={d:null,load:false,fail:"",note:"",busy:false,selS:{},selT:{},st:null,stFail:""};
 function rpc(fn,a){return window.sb.rpc(fn,a||{}).then(function(r){if(r.error)throw r.error;return r.data})}
 function dt(ts){if(!ts)return"-";try{return new Intl.DateTimeFormat("id-ID",{timeZone:"Asia/Jakarta",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}).format(new Date(ts))}catch(e){return"-"}}
 function missing(m){return/admin_push_|does not exist|Could not find the function|schema cache/i.test(m||"")}
 function kp(l,v){return'<div class="kp"><small>'+esc(l)+'</small><b>'+esc(v)+'</b></div>'}
 function sel(o){return Object.keys(o).filter(function(k){return o[k]})}
+
+function statsCard(){
+  var h='<div class="card"><h3>Pengukuran 14 hari</h3>';
+  if(S.stFail){
+    var miss=/admin_push_stats|push_log|push_tap_seen|does not exist|Could not find the function|schema cache/i.test(S.stFail);
+    return h+'<p class="meta">'+(miss?'Belum dipasang. Jalankan <code>push_pengukuran.sql</code> (situs utama), lalu <code>admin_push_stats.sql</code> (admin) di Supabase &gt; SQL Editor, dan muat ulang halaman ini.':'Gagal memuat: '+esc(S.stFail))+'</p></div>'}
+  if(!S.st||!window.GWM_PushStats)return h+'<p class="meta">Memuat…</p></div>';
+  var m=window.GWM_PushStats.summarize(S.st),t=m.total;
+  h+='<div class="st5">'+kp("Terkirim",t.sent)+kp("Diketuk",t.taps)+kp("Rasio ketuk",m.rate===null?"-":m.rate+"%")+kp("Gagal / mati",t.failed+t.dead)+'</div>';
+  if(!m.hasData)return h+'<p class="meta">Belum ada data. Pencatatan dimulai dari kiriman terjadwal berikutnya (dan ketukan notifikasi yang masuk sesudahnya).</p></div>';
+  h+='<p class="meta">Ketuk = pengguna unik per hari yang membuka situs lewat notifikasi dan sedang login. Rasio ini perkiraan, bukan hitungan pasti.'+(m.since?' Dicatat sejak '+dt(m.since)+'.':'')+'</p>';
+  h+='<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr style="text-align:left"><th>Tanggal</th><th>Kirim</th><th>Ketuk</th><th>Gagal</th></tr></thead><tbody>';
+  m.rows.forEach(function(r){h+='<tr><td>'+esc(r.day)+'</td><td>'+r.sent+'</td><td>'+r.taps+'</td><td>'+(r.failed+r.dead)+'</td></tr>'});
+  return h+'</tbody></table></div></div>'}
 
 function render(){
   if(S.load&&!S.d){body.innerHTML='<p class="meta">Memuat…</p>';return}
@@ -23,6 +37,7 @@ function render(){
   if(S.note)h+='<div class="card ok"><p>'+esc(S.note)+'</p></div>';
   h+='<div class="st5">'+kp("Langganan",d.total)+kp("Gagal / bermasalah",d.failing)+kp("Akan menerima kiriman berikut",d.due)+kp("Perangkat akunmu",d.mine)+'</div>';
 
+  h+=statsCard();
   h+='<div class="card"><h3>Tes kirim ke akunmu</h3><p class="meta">Mengirim satu notifikasi "[TEST]" hanya ke perangkat yang berlangganan dengan akun yang sedang login. Pengguna lain tidak disentuh.</p>'+
     '<p><button class="btn pri sm" data-a="test" type="button"'+(S.busy||!d.mine?" disabled":"")+'>Kirim tes ke perangkat saya</button></p>'+
     (d.mine?"":'<p class="meta">Belum ada langganan untuk akun ini. Di HP, buka situs utama &gt; Profil &gt; Notifikasi konser, lalu aktifkan.</p>')+'</div>';
@@ -52,7 +67,9 @@ function render(){
   body.innerHTML=h;
 }
 
+function loadStats(){return rpc("admin_push_stats",{p_days:14}).then(function(x){S.st=x;S.stFail=""},function(e){S.st=null;S.stFail=(e&&e.message)||"gagal"}).then(function(){if(S.d)render()})}
 function load(){S.load=true;S.fail="";render();
+  loadStats();
   return rpc("admin_push_overview").then(function(d){S.d=d;S.load=false;render()},function(e){S.load=false;S.fail=(e&&e.message)||"gagal";render()})}
 
 function ask(o){return window.admAsk?window.admAsk(o):Promise.resolve(window.confirm(o.title+"\n"+(o.text||"")))}
