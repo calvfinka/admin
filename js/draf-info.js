@@ -31,7 +31,7 @@
       item.push(li);
     });
     box.append(el("p", rows.length + " isian dari " + Object.keys(artis).length + " artis tayang otomatis. Semuanya tercatat di Riwayat.", "meta"));
-    if (salah) box.append(el("p", salah + " tautan tampak tidak cocok dengan nama artis. Buka tautannya dan pulihkan lewat Riwayat bila salah.", "meta")).style.color = "var(--err)";
+    if (salah) { var w = el("p", salah + " tautan tampak tidak cocok dengan nama artis. Buka tautannya dan pulihkan lewat Riwayat bila salah.", "meta"); w.style.color = "var(--err)"; box.append(w); }
     var ul = el("ul"); ul.style.cssText = "list-style:none;padding:0;margin:8px 0 0;display:grid;gap:8px";
     item.slice(0, 15).forEach(function (li) { ul.append(li); }); box.append(ul);
     if (item.length > 15) box.append(el("p", "dan " + (item.length - 15) + " lainnya.", "meta"));
