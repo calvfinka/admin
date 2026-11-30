@@ -6,7 +6,7 @@ window.IB_ARRIVAL={hash:location.hash,search:location.search};
 window.IB_ARRIVAL={hash:location.hash,search:location.search};
 (function(){
   var C=window.IB_CONFIG||{};
-  window.sb=(window.supabase&&C.SUPABASE_URL&&C.SUPABASE_ANON_KEY)?window.supabase.createClient(C.SUPABASE_URL,C.SUPABASE_ANON_KEY):null;
+  window.sb=(window.supabase&&C.SUPABASE_URL&&C.SUPABASE_ANON_KEY)?window.supabase.createClient(C.SUPABASE_URL,C.SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
   var DUM=document.createElement("div");
   window.$=function(i){return document.getElementById(i)||DUM};
   window.esc=function(s){

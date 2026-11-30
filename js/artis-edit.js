@@ -312,7 +312,7 @@
   function loadSb() {
     if (SB) return Promise.resolve(SB);
     return new Promise(function (res, rej) {
-      function ok() { SB = window.supabase.createClient(CFG.url, CFG.key); res(SB); }
+      function ok() { SB = window.sb || window.supabase.createClient(CFG.url, CFG.key); res(SB); }  /* pakai klien bersama bila ada: dua klien dengan kunci sesi sama saling menimpa token */
       if (window.supabase && window.supabase.createClient) return ok();
       var s = D.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js";
       s.onload = ok; s.onerror = function () { rej(new Error("cdn")); }; D.head.appendChild(s);

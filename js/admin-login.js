@@ -1,4 +1,5 @@
-/* Form masuk khusus panel admin. Sesi login situs utama (gowithdme.com) tidak ikut ke domain ini, jadi panel punya form sendiri.
+/* CATATAN: keluar memakai scope "local" supaya hanya perangkat ini yang keluar. Bawaan Supabase ("global") mencabut SEMUA sesi akun yang sama, sehingga admin lain ikut terlempar.
+   Form masuk khusus panel admin. Sesi login situs utama (gowithdme.com) tidak ikut ke domain ini, jadi panel punya form sendiri.
    Hanya akun berperan admin yang bisa membuka panel; aturannya dijaga oleh admin.js dan Row Level Security di Supabase. */
 (function(){
 var $=function(i){return document.getElementById(i)};
@@ -103,7 +104,7 @@ function pkAct(btn,busy,job,done){
   job().then(function(r){btn.disabled=false;btn.textContent=t0;done(r,btn)},function(e){
     btn.disabled=false;btn.textContent=t0;
     pkSay(P.friendly(e),e&&e.code==="cancelled"?"":"bad");
-    if(e&&e.code==="session")setTimeout(function(){P.forget();sb.auth.signOut().then(function(){location.reload()},function(){location.reload()})},1800)})
+    if(e&&e.code==="session")setTimeout(function(){P.forget();sb.auth.signOut({scope:"local"}).then(function(){location.reload()},function(){location.reload()})},1800)})
 }
 if(P&&$("pkCard")){
   $("pkVerify").addEventListener("click",function(){
@@ -115,7 +116,7 @@ if(P&&$("pkCard")){
     pkAct(this,"Mendaftarkan…",function(){return P.register($("pkName").value)},function(){
       pkSet("verify");pkSay("Passkey terdaftar. Sekarang verifikasi sekali untuk masuk.","ok")})});
   $("pkSkip").addEventListener("click",function(){P.skip().then(function(){location.reload()})});
-  $("pkOut").addEventListener("click",function(){P.forget();sb.auth.signOut().then(function(){location.reload()},function(){location.reload()})});
+  $("pkOut").addEventListener("click",function(){P.forget();sb.auth.signOut({scope:"local"}).then(function(){location.reload()},function(){location.reload()})});
   /* Saat halaman dibuka: sembunyikan panel dulu, lalu putuskan. Lewati saat mode reset kata sandi. */
   if(window.sb&&!document.body.classList.contains("recovering")){
     document.body.classList.add("pk-pending");
@@ -125,11 +126,11 @@ if(P&&$("pkCard")){
     }).catch(release)
   }
 }
-$("lgOut").addEventListener("click",function(){if(!window.sb)return;sb.auth.signOut().then(function(){location.reload()},function(){location.reload()})});
+$("lgOut").addEventListener("click",function(){if(!window.sb)return;sb.auth.signOut({scope:"local"}).then(function(){location.reload()},function(){location.reload()})});
 /* Tombol Keluar di dalam panel (header untuk desktop, menu samping untuk HP) */
 function doOut(){if(!window.sb)return;try{if(P&&P.forget)P.forget()}catch(e){}
   try{sessionStorage.clear()}catch(e){}
-  sb.auth.signOut().then(function(){location.reload()},function(){location.reload()})}
+  sb.auth.signOut({scope:"local"}).then(function(){location.reload()},function(){location.reload()})}
 ["admOut","admOutM"].forEach(function(id){var b=$(id);if(b)b.addEventListener("click",doOut)});
 if(window.sb)sb.auth.getSession().then(function(r){if(r&&r.data&&r.data.session)$("lgOut").hidden=false},function(){});
 })();
