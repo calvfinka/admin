@@ -12,11 +12,21 @@ f.addEventListener("submit",function(e){e.preventDefault();
   var go=$("lgGo"),t0=go.textContent;go.disabled=true;go.textContent="Memeriksa…";say("");
   var back=function(){go.disabled=false;go.textContent=t0};
   sb.auth.signInWithPassword({email:em,password:pw}).then(function(r){
-    if(r.error){back();return say("Email atau kata sandi salah.",true)}
+    if(r.error){back();return say(loginErr(r.error),true)}
     /* Password benar. Cek dulu apakah akun ini butuh langkah kedua (passkey) sebelum panel dibuka. */
     go.textContent="Memeriksa keamanan…";
-    return gate(true).then(back)
+    return gate(true).then(back,function(x){back();say("Langkah keamanan gagal ("+String(x&&(x.message||x.code)||x||"tidak diketahui").slice(0,80)+"). Muat ulang halaman lalu coba lagi.",true)})
   },function(){back();say("Tidak bisa terhubung. Coba lagi.",true)})});
+/* Pesan masuk yang jujur: dulu semua galat tampil sebagai "salah", sehingga batas percobaan atau koneksi putus tersamar. */
+function loginErr(e){
+  var c=String(e&&e.code||""),st=e&&e.status,m=String(e&&e.message||"").toLowerCase();
+  if(c==="invalid_credentials"||/invalid login|invalid credentials/.test(m))return"Email atau kata sandi salah.";
+  if(c==="email_not_confirmed"||/not confirmed/.test(m))return"Email belum dikonfirmasi. Cek kotak masuk.";
+  if(st===429||/rate limit|too many/.test(c+" "+m))return"Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.";
+  if(c==="user_banned"||/banned/.test(m))return"Akun ini dinonaktifkan.";
+  if(st===0||(e&&e.name==="AuthRetryableFetchError")||/fetch|network/.test(m))return"Tidak bisa terhubung ke server. Periksa internet lalu coba lagi.";
+  return"Gagal masuk ("+(c||st||m||"tidak diketahui").toString().slice(0,60)+").";
+}
 /* Tampilkan/sembunyikan kata sandi */
 $("lgEye").addEventListener("click",function(){
   var p=$("lgPass"),show=p.type==="password";p.type=show?"text":"password";

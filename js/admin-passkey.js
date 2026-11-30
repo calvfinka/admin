@@ -13,7 +13,7 @@
   var ALLOW_SKIP = false;
 
   /* DEBUG: true = tampilkan pesan asli dari server di bawah pesan galat (untuk mencari masalah). Ubah ke false bila sudah beres. */
-  var DEBUG = false;
+  var DEBUG = true; /* SEMENTARA untuk mencari masalah masuk: tampilkan pesan asli server. Kembalikan ke false bila sudah beres. */
 
   var OK_KEY = "adm_pk_ok";     // sesi ini sudah lolos passkey (hanya cache tampilan, per tab)
   var SKIP_KEY = "adm_pk_skip"; // sesi ini memilih lewati (hanya saat ALLOW_SKIP)
