@@ -1,0 +1,242 @@
+[
+ {
+  "tanggal": "2026-11-30T09:58:10Z",
+  "judul": "Riwayat pembaruan otomatis di Beranda admin"
+ },
+ {
+  "tanggal": "2026-11-30T09:44:44Z",
+  "judul": "Draf Dea pakai cek tautan server"
+ },
+ {
+  "tanggal": "2026-11-30T09:31:35Z",
+  "judul": "Draf artis: validasi tautan dan kabar penerbitan"
+ },
+ {
+  "tanggal": "2026-11-30T09:19:10Z",
+  "judul": "Perbaiki tampilan AI Dea di PWA"
+ },
+ {
+  "tanggal": "2026-11-30T09:11:47Z",
+  "judul": "Draf artis: terbit otomatis dan email laporan"
+ },
+ {
+  "tanggal": "2026-11-30T06:34:43Z",
+  "judul": "Admin: kartu pengukuran notifikasi"
+ },
+ {
+  "tanggal": "2026-11-30T03:16:30Z",
+  "judul": "Tampilkan alasan galat login"
+ },
+ {
+  "tanggal": "2026-11-30T03:09:57Z",
+  "judul": "Tampilkan alasan galat login"
+ },
+ {
+  "tanggal": "2026-11-30T03:05:01Z",
+  "judul": "Keluarkan skrip pemasangan dari repo"
+ },
+ {
+  "tanggal": "2026-11-30T02:56:38Z",
+  "judul": "Perbaiki sesi admin: logout lokal, satu klien Supabase"
+ },
+ {
+  "tanggal": "2026-11-30T00:18:41Z",
+  "judul": "Menu Email untuk Pemilik"
+ },
+ {
+  "tanggal": "2026-11-29T23:35:43Z",
+  "judul": "Notifikasi email untuk Pemilik"
+ },
+ {
+  "tanggal": "2026-11-29T20:30:45Z",
+  "judul": "Menu Notifikasi: naikkan versi cache"
+ },
+ {
+  "tanggal": "2026-11-29T20:07:00Z",
+  "judul": "Menu Notifikasi"
+ },
+ {
+  "tanggal": "2026-11-29T16:31:47Z",
+  "judul": "Obrolan admin kiri + diagnosa login"
+ },
+ {
+  "tanggal": "2026-11-29T16:28:38Z",
+  "judul": "Obrolan admin kiri + diagnosa login"
+ },
+ {
+  "tanggal": "2026-11-29T16:21:38Z",
+  "judul": "Obrolan admin kiri + diagnosa login"
+ },
+ {
+  "tanggal": "2026-11-29T16:16:31Z",
+  "judul": "Obrolan admin kiri + diagnosa login"
+ },
+ {
+  "tanggal": "2026-11-29T16:07:56Z",
+  "judul": "Panel obrolan admin"
+ },
+ {
+  "tanggal": "2026-11-29T16:02:32Z",
+  "judul": "Beranda adaptif tanpa nama pengguna"
+ },
+ {
+  "tanggal": "2026-11-29T10:43:29Z",
+  "judul": "Draf artis: kartu per tautan, isian baru"
+ },
+ {
+  "tanggal": "2026-11-29T10:33:09Z",
+  "judul": "Draf artis: kartu per tautan, isian baru"
+ },
+ {
+  "tanggal": "2026-11-29T10:21:00Z",
+  "judul": "Artis: Setujui semua + selisih ringkas"
+ },
+ {
+  "tanggal": "2026-11-29T10:07:11Z",
+  "judul": "Draf Dea: kembali ke beranda admin setelah kirim, UI lebih ringan"
+ },
+ {
+  "tanggal": "2026-11-29T10:00:07Z",
+  "judul": "Hapus zip patch lama dari repo"
+ },
+ {
+  "tanggal": "2026-11-29T09:57:11Z",
+  "judul": "Draf Dea final: penyaring, form tengah + animasi, bar kirim, anti cache basi"
+ },
+ {
+  "tanggal": "2026-11-29T09:48:24Z",
+  "judul": "Draf Dea: penyaring, bar kirim, peringatan dipisah, dua kolom desktop"
+ },
+ {
+  "tanggal": "2026-11-29T09:06:12Z",
+  "judul": "Admin: menu ke Draf Dea di tab Artis"
+ },
+ {
+  "tanggal": "2026-11-29T08:36:56Z",
+  "judul": "Draf artis: terima nama biasa"
+ },
+ {
+  "tanggal": "2026-11-29T08:29:57Z",
+  "judul": "Halaman draf profil artis"
+ },
+ {
+  "tanggal": "2026-11-29T07:06:23Z",
+  "judul": "feat: panel admin bisa dipasang sebagai PWA (manifest, service worker, ikon)"
+ },
+ {
+  "tanggal": "2026-11-29T05:08:03Z",
+  "judul": "artis-edit.js dan tes alur: pratinjau link"
+ },
+ {
+  "tanggal": "2026-11-29T04:53:17Z",
+  "judul": "artis-edit.js samakan dengan repo artis; tes alur versi baru"
+ },
+ {
+  "tanggal": "2026-11-29T04:35:54Z",
+  "judul": "Notice usulan artis di Beranda admin"
+ },
+ {
+  "tanggal": "2026-11-29T04:03:48Z",
+  "judul": "Admin Artis: catatan baris dilewati berwarna merah"
+ },
+ {
+  "tanggal": "2026-11-29T04:02:56Z",
+  "judul": "Link resmi: judul dilewati tanpa peringatan, shortener ditolak"
+ },
+ {
+  "tanggal": "2026-11-29T04:02:12Z",
+  "judul": "Hapus berkas artis yang salah masuk repo admin"
+ },
+ {
+  "tanggal": "2026-11-29T04:01:42Z",
+  "judul": "Link resmi: judul dilewati tanpa peringatan, shortener ditolak"
+ },
+ {
+  "tanggal": "2026-11-29T03:34:47Z",
+  "judul": "Admin Artis: peringatan bila usulan menghapus item daftar"
+ },
+ {
+  "tanggal": "2026-11-29T02:20:43Z",
+  "judul": "Artis: tab Riwayat dan Kembalikan"
+ },
+ {
+  "tanggal": "2026-11-29T02:12:36Z",
+  "judul": "Artis: lanjutkan ACC bila salinan foto sudah ada"
+ },
+ {
+  "tanggal": "2026-11-29T02:03:18Z",
+  "judul": "Artis: segarkan cache admin-artis"
+ },
+ {
+  "tanggal": "2026-11-29T01:52:23Z",
+  "judul": "Revert \"Artis: jadwal di atas, foto dan link di header\""
+ },
+ {
+  "tanggal": "2026-11-29T01:50:07Z",
+  "judul": "Artis: jadwal di atas, foto dan link di header"
+ },
+ {
+  "tanggal": "2026-11-29T01:43:01Z",
+  "judul": "Artis: perbaiki ID ganda arList"
+ },
+ {
+  "tanggal": "2026-11-29T01:13:55Z",
+  "judul": "Panel ACC artis"
+ },
+ {
+  "tanggal": "2026-11-28T11:54:50Z",
+  "judul": "Tambah modul Kelola Template"
+ },
+ {
+  "tanggal": "2026-11-27T20:19:47Z",
+  "judul": "tombol keluar panel admin"
+ },
+ {
+  "tanggal": "2026-11-27T20:12:38Z",
+  "judul": "passkey situs utama"
+ },
+ {
+  "tanggal": "2026-11-27T20:11:44Z",
+  "judul": "Revert \"passkey situs utama\""
+ },
+ {
+  "tanggal": "2026-11-27T20:08:37Z",
+  "judul": "matikan mode uji passkey"
+ },
+ {
+  "tanggal": "2026-11-27T20:08:30Z",
+  "judul": "passkey situs utama"
+ },
+ {
+  "tanggal": "2026-11-27T19:44:19Z",
+  "judul": "Matikan mode uji passkey"
+ },
+ {
+  "tanggal": "2026-11-27T19:40:53Z",
+  "judul": "Cache-bust CSS/JS passkey"
+ },
+ {
+  "tanggal": "2026-11-27T19:36:32Z",
+  "judul": "Rapikan UI langkah 2"
+ },
+ {
+  "tanggal": "2026-11-27T19:22:53Z",
+  "judul": "Debug passkey"
+ },
+ {
+  "tanggal": "2026-11-27T19:07:22Z",
+  "judul": "Frontend passkey langkah kedua"
+ },
+ {
+  "tanggal": "2026-11-27T14:44:56Z",
+  "judul": "Sesi 5: audit (target sentuh 44px, aria-label, theme-color), menu Buat baru (event/blog), esc() bersama, dialog konfirmasi sendiri"
+ },
+ {
+  "tanggal": "2026-11-27T14:33:16Z",
+  "judul": "Sesi 5: audit (target sentuh 44px, aria-label, theme-color), menu Buat baru (event/blog), esc() bersama, dialog konfirmasi sendiri"
+ },
+ {
+  "tanggal": "2026-11-27T14:20:54Z",
+  "judul": "Tahap 4: Foto dipaneladmin"
+ }
+]
