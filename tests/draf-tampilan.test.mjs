@@ -68,7 +68,7 @@ test("halaman: bar kirim ada, tombol mulai nonaktif, hasil kirim tampil di bar (
   assert.match(h, /id="send" disabled/);
   assert.match(h, /#bar\{position:sticky;bottom:0/);
   assert.match(h, /min-width:900px/);
-  assert.match(j, /setelahKirim\(ok, gagal\)/);
+  assert.match(j, /setelahKirim\(ok, gagal/);
   assert.doesNotMatch(j, /say\(ok \+/);
 });
 
@@ -108,5 +108,5 @@ test("pindah ke beranda admin lewat ./ dan ada tombol batal; skrip diberi versi 
   const h = readFileSync(new URL("../draf-artis.html", import.meta.url), "utf8");
   assert.match(j, /location\.assign\("\.\/"\)/);
   assert.match(j, /clearTimeout\(id\)/);
-  assert.match(h, /draf-artis\.js\?v=20261129d/);
+  assert.match(h, /draf-artis\.js\?v=20261130a/);
 });

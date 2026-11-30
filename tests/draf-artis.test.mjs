@@ -35,3 +35,25 @@ test("menu: tab Artis di panel menaut ke halaman draf Dea, dan halaman itu menau
   const h = readFileSync(new URL("../draf-artis.html", import.meta.url), "utf8");
   assert.match(h, /href="\.\/?(index\.html)?(#[^"]*)?"|href="index\.html/);
 });
+
+/* ---- Terbit otomatis: hanya isian baru, pasti, bersumber kuat, tanpa peringatan ---- */
+import { test as tOto } from "node:test";
+import assertOto from "node:assert/strict";
+tOto("amanOtomatis: hanya isian baru bersumber kuat tanpa peringatan", async () => {
+  await import("../js/draf-saring.js");
+  const D = globalThis.DrafArtis, wiki = "https://id.wikipedia.org/wiki/Dewa_19", blog = "https://blograndom.example/x";
+  assertOto.equal(D.amanOtomatis({ field: "genre", nilai_baru: "Rock", bukti_link: wiki, alasan: "Draf Dea." }, "Dewa 19"), true);
+  assertOto.equal(D.amanOtomatis({ field: "genre", nilai_baru: "Rock", bukti_link: blog, alasan: "" }, "Dewa 19"), false);
+  assertOto.equal(D.amanOtomatis({ field: "genre", bukti_link: wiki, perbaikan: true, alasan: "" }, "Dewa 19"), false);
+  assertOto.equal(D.amanOtomatis({ field: "links", satu: true, belum: true, bukti_link: wiki, alasan: "" }, "Dewa 19"), false);
+  assertOto.equal(D.amanOtomatis({ field: "members", bukti_link: wiki, alasan: "WAJIB cek pergantian personel." }, "Dewa 19"), false);
+  assertOto.equal(D.setelahKirim(3, "", true, 1).pindah, false);
+});
+
+tOto("ringkasEmail: laporan sukses dan laporan masalah", () => {
+  const D = globalThis.DrafArtis;
+  const a = D.ringkasEmail("Dewa 19", ["Genre", "Tautan Instagram"], 0, "");
+  assertOto.match(a.judul, /tayang otomatis: Dewa 19/); assertOto.match(a.isi, /Genre, Tautan Instagram/);
+  const b = D.ringkasEmail("Dewa 19", [], 2, "Batas 20 usulan per jam tercapai.");
+  assertOto.match(b.judul, /^Masalah draf artis/); assertOto.match(b.isi, /2 isian gagal/); assertOto.match(b.isi, /Batas 20/);
+});

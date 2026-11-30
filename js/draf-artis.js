@@ -83,12 +83,28 @@
   function selisihY(awal, akhir) { var d = Math.round(awal - akhir); return Math.abs(d) < 2 ? 0 : d; }
   /* Setelah kirim: semua berhasil -> pindah ke beranda panel admin; sebagian gagal/nol -> tetap di halaman agar bisa dicoba lagi. */
   var JEDA_PINDAH = 1400;
-  function setelahKirim(ok, gagal) {
+  function setelahKirim(ok, gagal, terbit, menunggu) {
+    if (terbit) { var tay = ok - (menunggu || 0); return { pindah: false, pesan: (tay > 0 ? tay + " isian tayang di halaman artis." : "Belum ada yang tayang.") + (menunggu ? " " + menunggu + " masuk antrean, setujui di panel admin." : "") + (gagal ? " Berhenti: " + gagal : "") }; }
     if (ok > 0 && !gagal) return { pindah: true, pesan: ok + " usulan masuk antrean. Mengalihkan ke beranda admin..." };
     return { pindah: false, pesan: (ok ? ok + " usulan masuk antrean. Setujui di panel admin." : "Belum ada yang terkirim.") + (gagal ? " Berhenti: " + gagal : "") };
   }
-  function labelKirim(n, bisa) { return !bisa ? "Tidak ada isian yang bisa dikirim" : n < 1 ? "Centang isian dulu" : "Kirim " + n + " isian ke antrean"; }
-  root.DrafArtis = { pecahTautan: pecahTautan, kartuKandidat: kartuKandidat, susunTautan: susunTautan, urut: urut, setelahKirim: setelahKirim, selisihY: selisihY, aman: aman, ringkasLink: ringkasLink, pecahAlasan: pecahAlasan, labelKirim: labelKirim, alasanTahan: alasanTahan, tampil: tampil, keSlug: keSlug };
+  function labelKirim(n, bisa, terbit) { return !bisa ? "Tidak ada isian yang bisa dikirim" : n < 1 ? "Centang isian dulu" : terbit ? "Terbitkan " + n + " isian sekarang" : "Kirim " + n + " isian ke antrean"; }
+  /* Isi email laporan setelah terbit otomatis. Ada masalah (menunggu/gagal) -> judul "Masalah", selain itu "tayang otomatis". */
+  function ringkasEmail(nama, tayang, menunggu, gagal) {
+    var masalah = !!(menunggu || gagal), baris = [];
+    if (tayang.length) baris.push("Tayang: " + tayang.join(", ") + ".");
+    if (menunggu) baris.push(menunggu + " isian gagal diterbitkan dan menunggu di antrean admin.");
+    if (gagal) baris.push("Berhenti: " + gagal);
+    return { judul: (masalah ? "Masalah draf artis: " : "Draf artis tayang otomatis: ") + nama, isi: baris.join("\n") };
+  }
+  /* Aman tayang tanpa tinjau manual: isian BARU (bukan perbaikan isi lama), pasti (bukan kandidat "belum pasti"), tanpa peringatan,
+     dan bersumber kuat (Wikipedia/MusicBrainz, berita, atau akun resmi). Selain itu tetap menunggu mata Pemilik. */
+  function amanOtomatis(d, nama) {
+    if (!d || d.perbaikan || d.belum || !aman(d.bukti_link)) return false;
+    if (pecahAlasan(d.alasan).peringatan.length) return false;
+    var S = root.DrafSaring; return !!S && S.peringkat(d.bukti_link, nama) <= 1;
+  }
+  root.DrafArtis = { ringkasEmail: ringkasEmail, amanOtomatis: amanOtomatis, pecahTautan: pecahTautan, kartuKandidat: kartuKandidat, susunTautan: susunTautan, urut: urut, setelahKirim: setelahKirim, selisihY: selisihY, aman: aman, ringkasLink: ringkasLink, pecahAlasan: pecahAlasan, labelKirim: labelKirim, alasanTahan: alasanTahan, tampil: tampil, keSlug: keSlug };
   if (typeof document === "undefined") return;
 
   var $id = function (i) { return document.getElementById(i); };
@@ -112,7 +128,7 @@
   function segar() {
     var bisa = items.filter(function (x) { return !x.box.disabled; }), n = bisa.filter(function (x) { return x.box.checked; }).length;
     hitung.textContent = bisa.length ? n + " dari " + bisa.length + " dicentang" : "";
-    send.textContent = labelKirim(n, bisa.length); send.disabled = sibuk || n < 1;
+    send.textContent = labelKirim(n, bisa.length, !!($id("auto") && $id("auto").checked)); send.disabled = sibuk || n < 1;
   }
 
   async function load(slug) {
@@ -187,30 +203,56 @@
       keHasil();
       render(s.tampil, ekstra);
       ringkas(s.sembunyi);
-    } catch (e) { say(e.message || String(e), true); }
+      if ($id("auto") && $id("auto").checked && items.length) await otomatis();
+    } catch (e) {
+      say(e.message || String(e), true);
+      if ($id("auto").checked && !/tidak ditemukan|Belum masuk/.test(e.message || "")) await kabar({ judul: "Masalah draf artis: Dea gagal", isi: String(e.message || e).slice(0, 300) });
+    }
     go.disabled = false;
   });
 
-  send.addEventListener("click", async function () {
+  $id("auto").addEventListener("change", segar);
+  /* Kirim ke antrean; bila terbit=true, tiap usulan langsung disetujui lewat RPC artist_review_edit yang sama dengan tombol Setujui
+     (validasi, riwayat artist_history, dan Pulihkan tetap berlaku). Gagal terbit -> usulan tetap di antrean, tidak hilang. */
+  /* Email laporan ke Pemilik lewat RPC (mengikuti saklar Notifikasi Email). Gagal kirim tidak boleh mengganggu apa pun. */
+  async function kabar(m) { try { await sb.rpc("email_notif_artis_otomatis", { p_judul: m.judul, p_isi: m.isi }); } catch (e) {} }
+  async function otomatis() {
+    var nama = artist.nama_panggung || artist.name;
+    var pick = items.filter(function (x) { return !x.box.disabled && amanOtomatis(x.d, nama); });
+    if (!pick.length) { sayAksi("Tidak ada isian yang cukup aman untuk tayang otomatis. Periksa kartu di bawah satu per satu."); return; }
+    pick.forEach(function (x) { x.box.checked = true; }); segar();
+    await proses(pick, true);
+  }
+  send.addEventListener("click", function () {
     var pick = items.filter(function (x) { return x.box.checked && !x.box.disabled; });
+    proses(pick, !!$id("auto").checked);
+  });
+  async function proses(pick, terbit) {
     if (!pick.length || sibuk) return;
     sibuk = true; segar(); sayAksi("Mengirim " + pick.length + " usulan...");
-    var ok = 0, gagal = "", tautanPick = pick.filter(function (x) { return x.d.satu; });
+    var ok = 0, menunggu = 0, tayangLabel = [], gagal = "", tautanPick = pick.filter(function (x) { return x.d.satu; });
     /* Semua tautan yang dicentang jadi satu usulan; sisanya satu usulan per isian. */
     var kirim = pick.filter(function (x) { return !x.d.satu; }).map(function (x) { return { d: x.d, kartu: [x] }; });
     if (tautanPick.length) kirim.push({ d: susunTautan(artist.links, tautanPick.map(function (x) { return x.d; })), kartu: tautanPick });
     for (var g of kirim) {
       var d = g.d, r;
-      try { r = await sb.from("artist_edits").insert({ artist_id: artist.id, field: d.field, nilai_baru: d.nilai_baru, alasan: d.alasan.slice(0, 500), bukti_link: d.bukti_link }); }
+      try { r = await sb.from("artist_edits").insert({ artist_id: artist.id, field: d.field, nilai_baru: d.nilai_baru, alasan: d.alasan.slice(0, 500), bukti_link: d.bukti_link }).select("id").single(); }
       catch (e) { r = { error: e }; }
       if (r.error) { gagal = /terlalu_banyak/.test(r.error.message || "") ? "Batas 20 usulan per jam tercapai." : (r.error.message || "gagal mengirim"); break; }
-      ok += g.kartu.length; g.kartu.forEach(function (x) { x.box.checked = false; x.box.disabled = true; x.li.classList.add("kunci", "terkirim"); x.kepala.append(el("span", "✓ Masuk antrean", "chip ok")); });
+      var tayang = false;
+      if (terbit && r.data && r.data.id) {
+        try { var rv = await sb.rpc("artist_review_edit", { p_id: r.data.id, p_approve: true, p_catatan: "Terbit otomatis dari draf Dea" }); tayang = !rv.error; } catch (e) { tayang = false; }
+      }
+      if (terbit && !tayang) menunggu += g.kartu.length;
+      if (tayang) g.kartu.forEach(function (x) { tayangLabel.push(x.d.satu ? "Tautan " + (PLAT[x.d.baru.platform] || x.d.baru.platform) : (LABEL[x.d.field] || x.d.field)); });
+      ok += g.kartu.length; g.kartu.forEach(function (x) { x.box.checked = false; x.box.disabled = true; x.li.classList.add("kunci", "terkirim"); x.kepala.append(el("span", tayang ? "✓ Tayang" : "✓ Masuk antrean", "chip ok")); });
     }
     sibuk = false; segar();
-    var t = setelahKirim(ok, gagal); sayAksi(t.pesan, !!gagal);
+    var t = setelahKirim(ok, gagal, terbit, menunggu); sayAksi(t.pesan, !!gagal || menunggu > 0);
+    if (terbit && (ok || gagal)) await kabar(ringkasEmail(artist.nama_panggung || artist.name, tayangLabel, menunggu, gagal));
     if (!t.pindah) return;
     var batal = el("a", "Tetap di sini", "batal"); batal.href = "#"; aksi.append(" ", batal);
     var id = setTimeout(function () { location.assign("./"); }, JEDA_PINDAH);
     batal.addEventListener("click", function (e) { e.preventDefault(); clearTimeout(id); sayAksi(ok + " usulan masuk antrean. Setujui di panel admin."); });
-  });
+  }
 })(typeof window !== "undefined" ? window : globalThis);
