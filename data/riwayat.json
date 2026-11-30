@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-11-30T12:54:47Z",
+  "judul": "Izin push: push.view/test/manage dan peran Pengelola Notifikasi"
+ },
+ {
   "tanggal": "2026-11-30T10:27:17Z",
   "judul": "Lengkapi fitur artis di panel admin"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-11-27T19:22:53Z",
   "judul": "Debug passkey"
- },
- {
-  "tanggal": "2026-11-27T19:07:22Z",
-  "judul": "Frontend passkey langkah kedua"
  }
 ]
