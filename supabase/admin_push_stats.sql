@@ -1,12 +1,12 @@
 -- Panel Admin > Notifikasi: statistik kirim dan ketuk (Sesi 2). Aman dijalankan ulang.
 -- Jalankan di Supabase > SQL Editor SETELAH push_pengukuran.sql (repo situs utama) dan admin_push.sql.
--- Hanya Pemilik (is_owner()), ditolak di database, bukan cuma disembunyikan di tampilan. Hari dihitung menurut WIB.
+-- Pemilik atau staf dengan izin push.view (has_perm), ditolak di database, bukan cuma disembunyikan di tampilan. Hari dihitung menurut WIB.
 
 create or replace function admin_push_stats(p_days int default 14) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare d int := greatest(1, least(coalesce(p_days, 14), 90)); today date := (now() at time zone 'Asia/Jakarta')::date; r jsonb;
 begin
-  if not is_owner() then raise exception 'Hanya pemilik.' using errcode = '42501'; end if;
+  if not has_perm('push.view') then raise exception 'Tidak punya izin push.view.' using errcode = '42501'; end if;
   with g as (
     select gs::date as day from generate_series((today - (d - 1))::timestamp, today::timestamp, interval '1 day') gs
   ), l as (

@@ -57,11 +57,14 @@ if(!sqlPath){console.log("(SQL tidak ditemukan; pemeriksaan silang dilewati)")}e
     rows.forEach((r,i)=>{const p=R.PRESETS[i];assert.strictEqual(r[2],p.label,p.key);assert.strictEqual(r[3],p.desc,p.key);
       assert.deepStrictEqual(R.expand(arr(r[4]||"")),R.expand(p.perms),p.key)})});
   const used=new Set([...sql.matchAll(/has_perm\('([a-z_.]+)'\)/g)].map(m=>m[1]));
+  /* RPC push (repo admin) juga ikut dihitung sebagai penegakan izin */
+  ["admin_push.sql","admin_push_stats.sql"].forEach(f=>{const fp=path.join(__dirname,"..","supabase",f);
+    if(fs.existsSync(fp))fs.readFileSync(fp,"utf8").split("\n").filter(l=>!/^\s*--/.test(l)).join("\n").replace(/has_perm\('([a-z_.]+)'\)/g,(_,p)=>{used.add(p);return _})});
   [...sql.matchAll(/\('(?:public|storage)','[a-z_]+','(?:SELECT|INSERT|UPDATE|DELETE|ALL)','([a-z_.]+)'\)/g)].forEach(m=>used.add(m[1]));
   [...sql.matchAll(/\('(?:admin|arsip)_[a-z_]+','([a-z_.]+)'\)/g)].forEach(m=>used.add(m[1]));
   t("semua izin yang dipakai di SQL ada di katalog",()=>{used.forEach(p=>assert(R.ALL.includes(p),"tidak ada di katalog: "+p))});
   t("setiap izin di katalog dipakai/ditegakkan di SQL (kecuali yang tertegak lewat trigger)",()=>{
-    const trig=new Set(["events.publish","events.feature"]);
+    const trig=new Set(["events.publish","events.feature","push.test"]); /* push.test ditegakkan di Edge Function push-digest lewat admin_push_can */
     const enforced=new Set([...used,...trig]);const unused=R.ALL.filter(p=>!enforced.has(p));assert.deepStrictEqual(unused,[],"izin tak ditegakkan: "+unused)});
   t("is_admin() didefinisikan hanya-pemilik (gagal-aman)",()=>assert(/function is_admin\(\)[\s\S]*?select is_owner\(\)/.test(sql)));
   t("tabel staff/audit tertutup untuk tulis langsung dari klien",()=>{assert(/revoke all on admin_roles, admin_staff, admin_audit from anon, authenticated/.test(sql));assert(!/grant (insert|update|delete)[^;]*admin_(staff|audit|roles)/i.test(sql))});
@@ -87,5 +90,19 @@ if(!sqlPath){console.log("(SQL tidak ditemukan; pemeriksaan silang dilewati)")}e
     const b=sql.match(/function admin_staff_set[\s\S]*?end \$\$;/)[0];
     ["sudah pemilik","akun sendiri","Izin tidak dikenal","di masa depan"].forEach(s=>assert(b.includes(s),s))});
 }
+t("push: Pengelola Notifikasi boleh push.*, tidak bocor ke hal lain",()=>{const a=mk("notifikasi");
+  ["push.view","push.test","push.manage"].forEach(p=>assert(R.can(a,p),p));
+  assert(R.canView(a,"push")&&!R.canView(a,"admins")&&!R.canView(a,"ai")&&!R.canView(a,"email")&&!R.canView(a,"forum")&&!R.canView(a,"form")&&!R.canView(a,"stats"));
+  assert(!R.can(a,"events.edit")&&!R.can(a,"users.view")&&!R.can(a,"stats.view"))});
+t("push: izin push tidak ikut preset lain; tidak ada preset selain notifikasi yang bisa buka menu Notifikasi",()=>{
+  R.PRESETS.filter(p=>p.key!=="notifikasi").forEach(p=>{const a=mk(p.key);assert(!R.canView(a,"push"),p.key);R.ALL.filter(x=>x.startsWith("push.")).forEach(x=>assert(!R.can(a,x),p.key+" "+x))})});
+t("push: push.test dan push.manage otomatis membawa push.view; push.view saja hanya melihat",()=>{
+  assert.deepStrictEqual(R.expand(["push.test"]),["push.view","push.test"]);assert.deepStrictEqual(R.expand(["push.manage"]),["push.view","push.manage"]);
+  const v={active:true,owner:false,perms:R.expand(["push.view"])};assert(R.canView(v,"push")&&!R.can(v,"push.test")&&!R.can(v,"push.manage"))});
+t("push: menu Notifikasi tertutup untuk akun nonaktif",()=>assert(!R.canView({active:false,owner:false,perms:R.ALL},"push")));
+t("push.test ditegakkan di Edge Function (admin_push_can) bila berkasnya tersedia",()=>{
+  const fp=[path.join(__dirname,"..","..","..","site","gowithdme-main","supabase","functions","push-digest","index.ts")].find(fs.existsSync);
+  if(!fp){console.log("    (index.ts push-digest tidak ditemukan; dilewati)");return}
+  const ts=fs.readFileSync(fp,"utf8");assert(/rpc\("admin_push_can",\s*\{[^}]*p_perm:\s*"push\.test"/.test(ts));assert(!/admin_push_is_owner/.test(ts.replace(/^\s*\/\/.*$/gm,"")))});
 t("menu AI khusus pemilik (tidak bocor ke peran mana pun)",()=>{assert(R.canView(owner,"ai"));R.PRESETS.forEach(p=>assert(!R.canView(mk(p.key),"ai"),"ai bocor ke "+p.key))});
 console.log("\n"+n+" uji lulus"+(process.exitCode?" (ADA YANG GAGAL)":""));

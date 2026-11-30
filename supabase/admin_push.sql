@@ -1,6 +1,9 @@
--- Panel Admin > Notifikasi (khusus Pemilik). Aman dijalankan ulang.
--- Jalankan di Supabase > SQL Editor. Butuh schema_rbac.sql (is_owner) dan schema_push.sql (situs utama) sudah terpasang.
--- Semua fungsi menolak non-pemilik di database (is_owner()), bukan cuma disembunyikan di tampilan.
+-- Panel Admin > Notifikasi (Pemilik, atau staf dengan izin push.*). Aman dijalankan ulang.
+-- Jalankan di Supabase > SQL Editor. Butuh schema_rbac.sql TERBARU (izin push.view / push.test / push.manage) dan schema_push.sql (situs utama).
+-- Semua fungsi menolak akun tanpa izin di database (has_perm), bukan cuma disembunyikan di tampilan. Pemilik selalu lolos.
+--   push.view   : lihat ringkasan, langganan (email disamarkan), statistik
+--   push.test   : kirim tes ke perangkat akun sendiri (diperiksa Edge Function lewat admin_push_can)
+--   push.manage : hapus langganan, hapus event uji, kunci kiriman ulang
 
 -- Dipakai Edge Function (service role) untuk memeriksa pemilik dari token login. Tidak bisa dipanggil dari browser.
 create or replace function admin_push_is_owner(p_uid uuid) returns boolean
@@ -10,12 +13,22 @@ $$;
 revoke all on function admin_push_is_owner(uuid) from public, anon, authenticated;
 grant execute on function admin_push_is_owner(uuid) to service_role;
 
+-- Dipakai Edge Function (service role): apakah akun ini Pemilik, atau staf aktif (belum kedaluwarsa) dengan izin tersebut.
+create or replace function admin_push_can(p_uid uuid, p_perm text) returns boolean
+language sql security definer stable set search_path = public as $$
+  select p_uid is not null and (
+    exists (select 1 from profiles where id = p_uid and role = 'admin')
+    or coalesce(p_perm = any(_staff_perms(p_uid)), false))
+$$;
+revoke all on function admin_push_can(uuid, text) from public, anon, authenticated;
+grant execute on function admin_push_can(uuid, text) to service_role;
+
 -- Ringkasan + daftar langganan (email disamarkan, endpoint hanya nama host) + event bertanda uji
 create or replace function admin_push_overview() returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare r jsonb;
 begin
-  if not is_owner() then raise exception 'Hanya pemilik.' using errcode = '42501'; end if;
+  if not has_perm('push.view') then raise exception 'Tidak punya izin push.view.' using errcode = '42501'; end if;
   select jsonb_build_object(
     'total',   (select count(*) from push_subscriptions),
     'failing', (select count(*) from push_subscriptions where fail_count > 0),
@@ -43,7 +56,7 @@ create or replace function admin_push_delete_subs(p_ids bigint[]) returns int
 language plpgsql security definer set search_path = public as $$
 declare n int;
 begin
-  if not is_owner() then raise exception 'Hanya pemilik.' using errcode = '42501'; end if;
+  if not has_perm('push.manage') then raise exception 'Tidak punya izin push.manage.' using errcode = '42501'; end if;
   delete from push_subscriptions where id = any(coalesce(p_ids, '{}'));
   get diagnostics n = row_count;
   return n;
@@ -54,7 +67,7 @@ create or replace function admin_push_delete_tests(p_slugs text[]) returns int
 language plpgsql security definer set search_path = public as $$
 declare n int;
 begin
-  if not is_owner() then raise exception 'Hanya pemilik.' using errcode = '42501'; end if;
+  if not has_perm('push.manage') then raise exception 'Tidak punya izin push.manage.' using errcode = '42501'; end if;
   delete from events
    where slug = any(coalesce(p_slugs, '{}'))
      and (slug ilike 'test-%' or title ilike '[TEST]%');
@@ -67,7 +80,7 @@ create or replace function admin_push_lock() returns int
 language plpgsql security definer set search_path = public as $$
 declare n int;
 begin
-  if not is_owner() then raise exception 'Hanya pemilik.' using errcode = '42501'; end if;
+  if not has_perm('push.manage') then raise exception 'Tidak punya izin push.manage.' using errcode = '42501'; end if;
   update push_subscriptions set last_sent_at = now() where true;
   get diagnostics n = row_count;
   return n;
