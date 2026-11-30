@@ -93,5 +93,13 @@
     } catch (e) { return { status: "ragu", alasan: "Tidak bisa dicek otomatis dari browser, perlu dicek manual." }; }
     finally { if (t) clearTimeout(t); }
   }
-  root.LinkCek = { cek: cek, cekAsync: cekAsync, mirip: mirip, kunci: kunci };
+  /* Gabungkan hasil HP dengan hasil Worker. "salah" dari mana pun menang. Hanya API resmi (Spotify, Apple Music) boleh menaikkan jadi
+     "cocok"; platform lain hanya boleh diturunkan. Server tidak bisa membaca halaman -> hasil HP dipakai. */
+  function gabung(platform, lokal, server) {
+    if (lokal.status === "salah" || !server || !server.dibaca || ["cocok", "ragu", "salah"].indexOf(server.status) < 0) return lokal;
+    var r = { status: server.status, alasan: server.alasan };
+    if (platform === "spotify" || platform === "applemusic" || server.status === "salah") return r;
+    return server.status === "ragu" ? r : lokal;
+  }
+  root.LinkCek = { gabung: gabung, cek: cek, cekAsync: cekAsync, mirip: mirip, kunci: kunci };
 })(typeof window !== "undefined" ? window : globalThis);

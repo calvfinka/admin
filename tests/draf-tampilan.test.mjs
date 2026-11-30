@@ -108,5 +108,5 @@ test("pindah ke beranda admin lewat ./ dan ada tombol batal; skrip diberi versi 
   const h = readFileSync(new URL("../draf-artis.html", import.meta.url), "utf8");
   assert.match(j, /location\.assign\("\.\/"\)/);
   assert.match(j, /clearTimeout\(id\)/);
-  assert.match(h, /draf-artis\.js\?v=20261130c/);
+  assert.match(h, /draf-artis\.js\?v=20261130d/);
 });

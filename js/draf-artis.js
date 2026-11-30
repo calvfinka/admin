@@ -205,10 +205,24 @@
   list.addEventListener("change", segar);
 
   var batch = null, cekUrl = {};
+  /* Minta Worker membuka halamannya. Gagal apa pun -> kosong, penilaian di HP tetap jalan. */
+  async function cekServer(kartu, nama) {
+    var peta = {};
+    if (!kartu.length) return peta;
+    var c = new AbortController(), t = setTimeout(function () { c.abort(); }, 15000);
+    try {
+      var session = (await sb.auth.getSession()).data.session;
+      var res = await fetch(WORKER.replace("artis-draft", "artis-cek"), { method: "POST", signal: c.signal, headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token },
+        body: JSON.stringify({ name: nama, links: kartu.slice(0, 10).map(function (d) { return { platform: d.baru.platform, url: d.baru.url }; }) }) });
+      if (res.ok) ((await res.json()).hasil || []).forEach(function (h) { peta[h.url] = h; });
+    } catch (e) { /* Worker tidak terjangkau */ } finally { clearTimeout(t); }
+    return peta;
+  }
   /* Nilai tiap tautan baru dengan logika LinkCek (Spotify lewat oEmbed). Hasil disimpan per URL untuk kartu dan penerbitan otomatis. */
   async function cekSemua(kartu, nama) {
     if (!root.LinkCek) return;
-    await Promise.all(kartu.map(function (d) { return root.LinkCek.cekAsync(d.baru.platform, d.baru.url, nama, fetch.bind(root)).then(function (r) { cekUrl[d.baru.url] = r; }); }));
+    var server = await cekServer(kartu, nama);
+    await Promise.all(kartu.map(function (d) { var p = d.baru.platform, u = d.baru.url; return root.LinkCek.cekAsync(p, u, nama, fetch.bind(root)).then(function (r) { cekUrl[u] = root.LinkCek.gabung(p, r, server[u]); }); }));
   }
   async function ambilSnap() {
     var snap = { artist: must(await sb.from("artists").select("nama_panggung,nama_asli,genre,kota_asal,label,tahun_aktif_mulai,tahun_aktif_selesai,bio_singkat").eq("id", artist.id).maybeSingle()) };

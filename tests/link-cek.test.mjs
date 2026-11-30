@@ -32,3 +32,19 @@ test("Spotify lewat oEmbed: cocok, salah, tidak ditemukan, gagal jaringan", asyn
   assert.equal((await L.cekAsync("spotify", u, N, async () => { throw new Error("cors"); })).status, "ragu");
   assert.equal((await L.cekAsync("spotify", "https://open.spotify.com/track/xyz", N, resp(200, {}))).status, "salah");
 });
+
+{
+  const { default: t } = await import("node:test"); const { default: as } = await import("node:assert/strict");
+  await import("../js/link-cek.js");
+  t("gabung: server hanya menaikkan untuk Spotify/Apple, salah selalu menang", () => {
+    const g = globalThis.LinkCek.gabung, s = (status, dibaca = true) => ({ status, dibaca, alasan: "s" });
+    const ragu = { status: "ragu" }, cocok = { status: "cocok" }, salah = { status: "salah" };
+    as.equal(g("spotify", ragu, s("cocok")).status, "cocok");
+    as.equal(g("instagram", ragu, s("cocok")).status, "ragu");
+    as.equal(g("instagram", cocok, s("ragu")).status, "ragu");
+    as.equal(g("instagram", cocok, s("ragu", false)).status, "cocok");
+    as.equal(g("instagram", cocok, s("salah")).status, "salah");
+    as.equal(g("applemusic", salah, s("cocok")).status, "salah");
+    as.equal(g("x", cocok, undefined).status, "cocok");
+  });
+}
