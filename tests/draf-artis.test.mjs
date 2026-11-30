@@ -42,7 +42,8 @@ import assertOto from "node:assert/strict";
 tOto("amanOtomatis: hanya isian baru bersumber kuat tanpa peringatan", async () => {
   await import("../js/draf-saring.js");
   const D = globalThis.DrafArtis, wiki = "https://id.wikipedia.org/wiki/Dewa_19", blog = "https://blograndom.example/x";
-  assertOto.equal(D.amanOtomatis({ field: "genre", nilai_baru: "Rock", bukti_link: wiki, alasan: "Draf Dea." }, "Dewa 19"), true);
+  assertOto.equal(D.amanOtomatis({ field: "genre", nilai_baru: "Rock", bukti_link: wiki, dukungan: 2, alasan: "Draf Dea." }, "Dewa 19"), true);
+  assertOto.equal(D.amanOtomatis({ field: "genre", bukti_link: wiki, dukungan: 1, alasan: "" }, "Dewa 19"), false);
   assertOto.equal(D.amanOtomatis({ field: "genre", nilai_baru: "Rock", bukti_link: blog, alasan: "" }, "Dewa 19"), false);
   assertOto.equal(D.amanOtomatis({ field: "genre", bukti_link: wiki, perbaikan: true, alasan: "" }, "Dewa 19"), false);
   assertOto.equal(D.amanOtomatis({ field: "links", satu: true, belum: true, bukti_link: wiki, alasan: "" }, "Dewa 19"), false);
@@ -86,4 +87,10 @@ tOto("sudahTerbit: cek hasil baca ulang database", () => {
   assertOto.equal(D.sudahTerbit({ field: "bio_singkat" }, snap), false);
   assertOto.equal(D.sudahTerbit({ field: "songs" }, snap), false);
   assertOto.match(D.ringkasEmail("X", ["Genre"], 0, "", 1).isi, /1 isian tidak terbaca/);
+});
+
+tOto("pisahTautan: hanya cocok yang boleh terbit", () => {
+  const x = (url) => ({ d: { baru: { url } } });
+  const r = globalThis.DrafArtis.pisahTautan([x("a"), x("b"), x("c")], { a: { status: "cocok" }, b: { status: "ragu" } });
+  assertOto.deepEqual([r.pasti.length, r.ragu.length], [1, 2]);
 });

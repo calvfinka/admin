@@ -51,6 +51,12 @@
     var nama = picks.map(function (p) { return PLAT[p.baru.platform] || p.baru.platform; });
     return { field: "links", nilai_baru: JSON.stringify(merged), bukti_link: picks[0].baru.url, alasan: ("Draf Dea: tambah tautan " + nama.join(", ") + ". Isi lama tetap. Tiap tautan dibuka dan dicentang satu per satu.").slice(0, 500) };
   }
+  /* Tautan yang tidak berstatus "cocok" tidak pernah langsung terbit, walau dicentang manual. */
+  function pisahTautan(picks, cek) {
+    var pasti = [], ragu = [];
+    picks.forEach(function (x) { var c = cek[x.d.baru.url]; (c && c.status === "cocok" ? pasti : ragu).push(x); });
+    return { pasti: pasti, ragu: ragu };
+  }
   /* Nama biasa diubah jadi slug (sama dengan _aslug di build.py): "For Revenge" -> "for-revenge". */
   function keSlug(s) { return String(s).normalize("NFKD").replace(/[^\x00-\x7f]/g, "").toLowerCase().replace(/[^0-9a-z]+/g, "-").replace(/^-+|-+$/g, ""); }
 
@@ -124,9 +130,10 @@
     if (d && d.satu) return !d.perbaikan && !!cek && cek.status === "cocok";   /* tautan dinilai logika LinkCek, bukan teks peringatan */
     if (!d || d.perbaikan || d.belum || !aman(d.bukti_link)) return false;
     if (pecahAlasan(d.alasan).peringatan.length) return false;
+    if ((d.field === "genre" || d.field === "kota_asal") && !(d.dukungan >= 2)) return false;   /* dua situs independen */
     var S = root.DrafSaring; return !!S && S.peringkat(d.bukti_link, nama) <= 1;
   }
-  root.DrafArtis = { sudahTerbit: sudahTerbit, pilihBerikut: pilihBerikut, ringkasBatch: ringkasBatch, ringkasEmail: ringkasEmail, amanOtomatis: amanOtomatis, pecahTautan: pecahTautan, kartuKandidat: kartuKandidat, susunTautan: susunTautan, urut: urut, setelahKirim: setelahKirim, selisihY: selisihY, aman: aman, ringkasLink: ringkasLink, pecahAlasan: pecahAlasan, labelKirim: labelKirim, alasanTahan: alasanTahan, tampil: tampil, keSlug: keSlug };
+  root.DrafArtis = { pisahTautan: pisahTautan, sudahTerbit: sudahTerbit, pilihBerikut: pilihBerikut, ringkasBatch: ringkasBatch, ringkasEmail: ringkasEmail, amanOtomatis: amanOtomatis, pecahTautan: pecahTautan, kartuKandidat: kartuKandidat, susunTautan: susunTautan, urut: urut, setelahKirim: setelahKirim, selisihY: selisihY, aman: aman, ringkasLink: ringkasLink, pecahAlasan: pecahAlasan, labelKirim: labelKirim, alasanTahan: alasanTahan, tampil: tampil, keSlug: keSlug };
   if (typeof document === "undefined") return;
 
   var $id = function (i) { return document.getElementById(i); };
@@ -192,8 +199,10 @@
       if (d.perbaikan) { body.append(el("small", "Sekarang di profil:")); body.append(el("span", d.lama, "lm")); body.append(el("small", "Menjadi:")); }
       if (d.satu) body.append(tautan(d.baru.url, "nilai")); else body.append(el("span", tampil(d.field, d.nilai_baru), "nilai"));
       if (p.peringatan.length && !(ck && ck.status === "cocok")) { var c = el("div", "", "cek"); c.append(el("strong", "Perlu dicek")); p.peringatan.forEach(function (k) { c.append(el("span", k)); }); body.append(c); }
+      if (d.dukungan != null) body.append(el("small", d.dukungan >= 2 ? "Disebut " + d.dukungan + " situs berbeda." : "Baru satu situs: tidak tayang otomatis."));
       if (p.catatan.length) body.append(el("small", p.catatan.join(" ")));
       if (ck) body.append(el("small", "Pemeriksaan: " + ck.alasan));
+      if (ck && ck.status !== "cocok" && !tahan) body.append(el("small", "Bila dikirim, masuk antrean dulu (tidak langsung tayang)."));
       lab.append(box, body); li.append(lab);
       var sm = el("div", "", "sumber"); sm.append(tautan(d.bukti_link, "src"));
       p.sumber.filter(function (u) { return u !== d.bukti_link; }).forEach(function (u) { sm.append(tautan(u, "src alt")); });
@@ -263,6 +272,7 @@
     }
     go.disabled = false; return lancar;
   }
+  var awalSlug = new URLSearchParams(location.search).get("slug"); if (awalSlug) $id("slug").value = awalSlug.slice(0, 80);
   $id("f").addEventListener("submit", async function (ev) { ev.preventDefault(); await satu($id("slug").value, $id("hint").value.trim()); });
 
   /* ---- Isi semua artis yang masih kosong (maks 20 per putaran, berurutan, halaman harus tetap terbuka) ---- */
@@ -320,14 +330,17 @@
     var ok = 0, menunggu = 0, tayangLabel = [], tayangKartu = [], gagal = "", tautanPick = pick.filter(function (x) { return x.d.satu; });
     /* Semua tautan yang dicentang jadi satu usulan; sisanya satu usulan per isian. */
     var kirim = pick.filter(function (x) { return !x.d.satu; }).map(function (x) { return { d: x.d, kartu: [x] }; });
-    if (tautanPick.length) kirim.push({ d: susunTautan(artist.links, tautanPick.map(function (x) { return x.d; })), kartu: tautanPick });
+    /* Yang cocok dikirim dulu; yang ragu menyusul sebagai usulan antrean (berisi juga tautan cocok, karena daftar diganti utuh). */
+    var pt = pisahTautan(tautanPick, cekUrl), ambil = function (x) { return x.d; };
+    if (pt.pasti.length) kirim.push({ d: susunTautan(artist.links, pt.pasti.map(ambil)), kartu: pt.pasti });
+    if (pt.ragu.length) { var du = susunTautan(artist.links, pt.pasti.concat(pt.ragu).map(ambil)); du.bukti_link = pt.ragu[0].d.baru.url; du.alasan = ("Tautan ragu, buka dan cek sebelum disetujui. " + du.alasan).slice(0, 500); kirim.push({ d: du, kartu: pt.ragu, tahan: true }); }
     for (var g of kirim) {
       var d = g.d, r;
       try { r = await sb.from("artist_edits").insert({ artist_id: artist.id, field: d.field, nilai_baru: d.nilai_baru, alasan: d.alasan.slice(0, 500), bukti_link: d.bukti_link }).select("id").single(); }
       catch (e) { r = { error: e }; }
       if (r.error) { gagal = /terlalu_banyak/.test(r.error.message || "") ? "Batas 20 usulan per jam tercapai." : (r.error.message || "gagal mengirim"); break; }
       var tayang = false;
-      if (terbit && r.data && r.data.id) {
+      if (terbit && !g.tahan && r.data && r.data.id) {
         try { var rv = await sb.rpc("artist_review_edit", { p_id: r.data.id, p_approve: true, p_catatan: "Terbit otomatis dari draf Dea" }); tayang = !rv.error; } catch (e) { tayang = false; }
       }
       if (terbit && !tayang) menunggu += g.kartu.length;
