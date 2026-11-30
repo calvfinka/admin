@@ -85,6 +85,11 @@
 
   /* ---------- Galat dari browser (prompt biometrik) ---------- */
   function fromBrowser(e) {
+    var r = fromBrowser2(e);
+    r.detail = String((e && e.name) || "") + (e && e.code ? " / " + e.code : "") + ": " + String((e && e.message) || "").slice(0, 160);
+    return r;
+  }
+  function fromBrowser2(e) {
     var name = e && e.name, code = e && e.code;
     if (name === "NotAllowedError" || name === "AbortError" || code === "ERROR_CEREMONY_ABORTED")
       return new PkError("cancelled", "Verifikasi dibatalkan atau waktunya habis. Ketuk tombol untuk mencoba lagi.");
@@ -154,7 +159,12 @@
     var options = await call("options-login"); // challenge selalu baru (berlaku 5 menit)
     var assertion;
     try { assertion = await lib().startAuthentication({ optionsJSON: options }); }
-    catch (e) { throw fromBrowser(e); }
+    catch (e) {
+      var pe = fromBrowser(e);
+      /* Untuk diagnosis: alamat halaman vs domain passkey (rp) dan jumlah kunci yang diminta. */
+      pe.detail += " | host=" + location.hostname + " rp=" + (options && options.rpId) + " kunci=" + ((options && options.allowCredentials) || []).length;
+      throw pe;
+    }
     var r = await call("verify-login", { response: assertion });
     var s = await session();
     if (s) remember(s.sid, r.expires_in || 43200);
