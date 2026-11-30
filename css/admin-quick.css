@@ -34,3 +34,9 @@
   .fab svg{width:24px;height:24px}
   .adm-main{padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
 }
+
+/* AI (Dea): lima tab tidak boleh melebarkan halaman di HP/PWA; geser mendatar di dalam wadahnya */
+#aiTabs{display:flex;overflow-x:auto;max-width:100%;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}
+#aiTabs::-webkit-scrollbar{display:none}
+#aiTabs button{flex:1 0 auto;white-space:nowrap;min-height:44px;scroll-snap-align:start}
+.ch.ai svg text{font-size:13px}

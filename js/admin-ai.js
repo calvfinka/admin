@@ -23,15 +23,17 @@ function card(t,body,sub){return'<div class="card sc"><h3>'+esc(t)+"</h3>"+(sub?
 function hbars(rows){var mx=Math.max.apply(null,rows.map(function(r){return r.n}).concat([1]));
   return rows.length?'<div class="hb">'+rows.map(function(r){return'<div class="hr"><span class="hl">'+esc(r.label)+'</span><span class="hv"><i style="width:'+Math.max(2,Math.round(r.n/mx*100))+'%"></i></span><b>'+n(r.n)+' <small>'+r.pct+"%</small></b></div>"}).join("")+"</div>":'<p class="meta">Belum ada data.</p>'}
 /* diagram batang harian (SVG): terang = permintaan, gelap = chat baru */
-function daily(rows){var W=640,H=150,pl=34,pb=20,pt=8,w=W-pl,h=H-pb-pt,mx=Math.max.apply(null,rows.map(function(r){return r.req}).concat([1])),bw=w/Math.max(rows.length,1),g=rows.length>45?0:1,o="";
+function daily(rows){var W=640,H=150,pl=34,pb=26,pt=8,w=W-pl,h=H-pb-pt,mx=Math.max.apply(null,rows.map(function(r){return r.req}).concat([1])),bw=w/Math.max(rows.length,1),g=rows.length>45?0:1,o="";
   [0,.5,1].forEach(function(f){var y=pt+h-h*f;o+='<line x1="'+pl+'" x2="'+W+'" y1="'+y+'" y2="'+y+'" class="gl"/><text x="'+(pl-6)+'" y="'+(y+4)+'" text-anchor="end">'+n(Math.round(mx*f))+"</text>"});
   rows.forEach(function(r,i){var x=pl+i*bw,a=r.req/mx*h,b=r.chats/mx*h;
     o+='<g><title>'+dm(r.d)+': '+n(r.req)+' permintaan, '+n(r.chats)+' chat baru, '+n(r.devices)+' perangkat</title>'+
       '<rect x="'+(x+g/2)+'" y="'+(pt+h-a)+'" width="'+Math.max(1,bw-g)+'" height="'+Math.max(0,a)+'" class="b1"/>'+
       '<rect x="'+(x+g/2)+'" y="'+(pt+h-b)+'" width="'+Math.max(1,bw-g)+'" height="'+Math.max(0,b)+'" class="b2"/></g>'});
   var step=rows.length>45?15:rows.length>14?7:1;
-  rows.forEach(function(r,i){if(i%step===0||i===rows.length-1)o+='<text x="'+(pl+i*bw+bw/2)+'" y="'+(H-5)+'" text-anchor="middle">'+dm(r.d)+"</text>"});
-  return'<div class="ch"><svg viewBox="0 0 '+W+" "+H+'" role="img" aria-label="Permintaan per hari">'+o+'</svg></div><p class="lg"><i class="b1"></i>permintaan <i class="b2"></i>chat baru</p>'}
+  /* label terakhir hanya bila cukup jauh dari label sebelumnya (hindari "29 Nov" menimpa "30 Nov") */
+  var akhir=rows.length-1,gap=akhir-Math.floor(akhir/step)*step;
+  rows.forEach(function(r,i){if(i%step===0||(i===akhir&&gap>=Math.ceil(step/2)))o+='<text x="'+(pl+i*bw+bw/2)+'" y="'+(H-8)+'" text-anchor="middle">'+dm(r.d)+"</text>"});
+  return'<div class="ch ai"><svg viewBox="0 0 '+W+" "+H+'" role="img" aria-label="Permintaan per hari">'+o+'</svg></div><p class="lg"><i class="b1"></i>permintaan <i class="b2"></i>chat baru</p>'}
 function hours(a){var v=a.map(function(x){return x.n}),mx=Math.max.apply(null,v.concat([1])),best=v.indexOf(Math.max.apply(null,v));
   return'<div class="hrs">'+v.map(function(x,i){return'<span title="Jam '+i+": "+n(x)+' permintaan"><i class="'+(i===best&&x?"top":"")+'" style="height:'+Math.max(3,Math.round(x/mx*100))+'%"></i></span>'}).join("")+'</div><div class="hrl"><span>00</span><span>06</span><span>12</span><span>18</span><span>23</span></div>'}
 
