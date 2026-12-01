@@ -1,5 +1,13 @@
 [
  {
+  "tanggal": "2026-12-01T14:05:28Z",
+  "judul": "Abaikan file zip"
+ },
+ {
+  "tanggal": "2026-12-01T14:05:19Z",
+  "judul": "Sesi 1: penilai foto Dea"
+ },
+ {
   "tanggal": "2026-12-01T13:45:39Z",
   "judul": "event dari poster"
  },
@@ -230,13 +238,5 @@
  {
   "tanggal": "2026-11-29T01:13:55Z",
   "judul": "Panel ACC artis"
- },
- {
-  "tanggal": "2026-11-28T11:54:50Z",
-  "judul": "Tambah modul Kelola Template"
- },
- {
-  "tanggal": "2026-11-27T20:19:47Z",
-  "judul": "tombol keluar panel admin"
  }
 ]
