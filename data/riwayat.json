@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-01T13:45:39Z",
+  "judul": "event dari poster"
+ },
+ {
   "tanggal": "2026-12-01T12:59:23Z",
   "judul": "Isi artis di latar belakang"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-11-27T20:19:47Z",
   "judul": "tombol keluar panel admin"
- },
- {
-  "tanggal": "2026-11-27T20:12:38Z",
-  "judul": "passkey situs utama"
  }
 ]
