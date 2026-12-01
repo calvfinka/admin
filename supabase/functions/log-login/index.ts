@@ -48,7 +48,7 @@ function clientIp(req: Request): string | null {
   return v4.test(raw) || (raw.includes(":") && v6.test(raw)) ? raw : null;
 }
 
-Deno.serve(async (req: Request) => {
+async function handle(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
   if (req.method !== "POST") return json({ error: "Metode tidak diizinkan." }, 405);
 
@@ -113,4 +113,15 @@ Deno.serve(async (req: Request) => {
   if (error) return json({ error: "Gagal mencatat." }, 500);
 
   return json({ ok: true, flagged });
+}
+
+// Semua respons (termasuk preflight) memakai header CORS yang meminta browser.
+// Header yang diminta browser dipantulkan, supaya tidak ada yang ditolak.
+Deno.serve(async (req: Request) => {
+  const res = await handle(req);
+  const h = new Headers(res.headers);
+  for (const [k, v] of Object.entries(CORS)) h.set(k, v);
+  const asked = req.headers.get("access-control-request-headers");
+  if (asked) h.set("Access-Control-Allow-Headers", asked);
+  return new Response(res.body, { status: res.status, headers: h });
 });
