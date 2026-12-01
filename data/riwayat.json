@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-01T12:20:03Z",
+  "judul": "AI: jadwal hapus 90 hari tercatat, tambah cek_ai.sql"
+ },
+ {
   "tanggal": "2026-12-01T09:52:23Z",
   "judul": "Tambah edge function log-login"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-11-27T20:11:44Z",
   "judul": "Revert \"passkey situs utama\""
- },
- {
-  "tanggal": "2026-11-27T20:08:37Z",
-  "judul": "matikan mode uji passkey"
  }
 ]
