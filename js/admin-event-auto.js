@@ -42,6 +42,8 @@ function simpanPoster(ev,tok){
       .catch(next)}
   return next()}
 
+window.EVT_AUTO_UI={allEvents:allEvents,token:token,simpanPoster:simpanPoster,blobToBoth:blobToBoth,WORKER:WORKER,tdy:tdy,say:say};
+
 function run(){
   if(busy)return;busy=true;btn.disabled=true;btn.textContent="Sedang bekerja…";
   var L=[],tok,cities,rows;

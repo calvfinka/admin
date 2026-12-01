@@ -33,7 +33,7 @@
     opts=opts||{};var pub=ev.status==="published"&&!opts.semuaDraft&&!!ev.organizer&&!!posterUrl;
     var d={title:ev.title,city_id:+ev.city_id,event_date:ev.event_date,end_date:ev.end_date||null,price_label:ev.price_label||null,venue:ev.venue||null,
       genre:ev.category==="pameran"?null:(ev.genre||null),lineup:ev.category==="pameran"?null:(ev.lineup||null),organizer:ev.organizer||null,description:ev.description||null,
-      poster_url:posterUrl||null,ticket_url:ev.ticket_url||null,extra_posters:[],category:ev.category,status:pub?"published":"draft"};
+      poster_url:posterUrl||null,ticket_url:ev.ticket_url||null,source_ig:ev.source_ig?String(ev.source_ig).replace(/^@/,""):null,extra_posters:[],category:ev.category,status:pub?"published":"draft"};
     d.slug=slug(d.title+" "+(ev.city||""),d.event_date);return d}
   return{norm:norm,sameEvent:sameEvent,cariDuplikat:cariDuplikat,slug:slug,pilihGaya:pilihGaya,buatBaris:buatBaris,simTitle:simTitle}
 });

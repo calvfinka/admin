@@ -39,7 +39,7 @@ t("pilihGaya: contoh dari postingan terbit terbaru, bukan pendakian/komunitas", 
 t("buatBaris: kolom sama dengan form event; pameran tanpa genre/line-up", () => {
   const ev = { title: "Pameran Batik", city_id: "2", city: "Yogyakarta", event_date: "2026-12-20", category: "pameran", genre: "x", lineup: "y", organizer: "DKD", status: "published", price_label: "Gratis", venue: "JEC", description: "d", ticket_url: null };
   const d = C.buatBaris(ev, "https://p/x.jpg");
-  assert.equal(d.status, "published"); assert.equal(d.city_id, 2); assert.equal(d.genre, null); assert.equal(d.lineup, null);
+  assert.equal(d.status, "published"); assert.equal(d.city_id, 2); assert.equal(C.buatBaris({ ...ev, source_ig: "@akun" }, "").source_ig, "akun"); assert.equal(d.genre, null); assert.equal(d.lineup, null);
   assert.deepEqual(d.extra_posters, []); assert.equal(d.slug, "pameran-batik-yogyakarta-2026-12-20");
   const src = fs.readFileSync(path.join(__dirname, "../js/admin.js"), "utf8"), keys = /var KEYS=\[([^\]]+)\]/.exec(src)[1].replace(/"/g, "").split(",");
   const dipakai = keys.filter((k) => k in d), liar = Object.keys(d).filter((k) => !keys.includes(k) && !["category", "status", "slug", "extra_posters"].includes(k));
@@ -58,5 +58,6 @@ t("integrasi: titik pasang ada di panel (index.html, admin.js)", () => {
   assert.ok(/id="v_list"/.test(html) && /<div class="adm-hd">[\s\S]*?class="row"/.test(html.slice(html.indexOf('id="v_list"'))), "daftar event berubah");
   assert.ok(/event-auto-core\.js/.test(html) && /admin-event-auto\.js/.test(html), "skrip belum dipasang di index.html");
   assert.ok(html.indexOf("event-auto-core.js") < html.indexOf("admin-event-auto.js"));
+  assert.ok(/admin-event-poster\.js/.test(html) && html.indexOf("admin-event-auto.js") < html.indexOf("admin-event-poster.js"), "skrip poster belum dipasang");
 });
 console.log(bad ? "\n" + bad + " GAGAL" : "\nSemua lolos."); process.exit(bad ? 1 : 0);
