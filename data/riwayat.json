@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-01T06:23:19Z",
+  "judul": "event otomatis"
+ },
+ {
   "tanggal": "2026-12-01T04:59:39Z",
   "judul": "admin: penjelasan notifikasi dan pemantauan siapa yang aktif"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-11-27T19:40:53Z",
   "judul": "Cache-bust CSS/JS passkey"
- },
- {
-  "tanggal": "2026-11-27T19:36:32Z",
-  "judul": "Rapikan UI langkah 2"
  }
 ]
