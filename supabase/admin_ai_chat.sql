@@ -133,4 +133,5 @@ revoke all on function admin_ai_people(text,int,int), admin_ai_sessions(uuid,tex
 grant execute on function admin_ai_people(text,int,int), admin_ai_sessions(uuid,text,text,int,timestamptz), admin_ai_person(uuid,text,int,bigint,uuid), admin_ai_person_delete(uuid,text) to authenticated;
 
 -- Hapus otomatis tiap hari 03.00 WIB (20.00 UTC). Aktifkan pg_cron dulu: Database > Extensions > pg_cron.
--- select cron.schedule('ai-chat-purge','0 20 * * *','select ai_chat_purge(90)');
+-- Sudah dipasang di proyek produksi pada 1 Des 2026 dengan nama 'ai_chat_purge'. Memakai nama yang sama aman diulang (tidak membuat pekerjaan ganda):
+-- select cron.schedule('ai_chat_purge','0 20 * * *','select public.ai_chat_purge(90)');

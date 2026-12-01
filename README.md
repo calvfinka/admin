@@ -103,7 +103,7 @@ Pemasangan:
 Privasi dan kontrol:
 
 - Setiap membuka daftar atau riwayat tercatat di `admin_audit` (`ai.people.list`, `ai.sessions.list`, `ai.chat.view`, `ai.chat.delete`) dan log itu tidak bisa diubah.
-- Masa simpan 90 hari (`ai_chat_purge`). Jadwalkan lewat pg_cron; baris perintahnya ada di akhir `admin_ai_chat.sql` (aktifkan dulu Database > Extensions > pg_cron).
+- Masa simpan 90 hari (`ai_chat_purge`). Jadwalkan lewat pg_cron; baris perintahnya ada di akhir `admin_ai_chat.sql` (aktifkan dulu Database > Extensions > pg_cron). Di produksi pekerjaan `ai_chat_purge` sudah terpasang (tiap hari 03.00 WIB). Untuk memeriksa kesehatan semua bagian tab AI (fungsi, jadwal, data, kegagalan model) jalankan `supabase/cek_ai.sql` (hanya membaca, tidak membuka isi chat).
 - Tabel tertutup untuk browser; hanya Worker (service key) yang menulis dan hanya fungsi khusus Pemilik yang membaca.
 - Sebelum dipakai: perbarui halaman Privasi di gowithdme.com. Permintaan hapus data lewat `personal@gowithdme.com` dilayani dengan tombol **Hapus riwayat orang ini**.
 - Tombol X di bilah samping Dea hanya menghapus obrolan dari tampilan pengguna. Salinan di panel ini tetap ada sampai masa simpan habis atau dihapus lewat tombol di atas.
