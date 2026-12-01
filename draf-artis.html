@@ -46,6 +46,15 @@ body.awal #stage{min-height:calc(100dvh - 16px);justify-content:center;padding-b
 @keyframes masuk{from{opacity:0;transform:translateY(14px)}}
 #list li.kartu,#list li.kunci{animation:masuk .45s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i,0)*70ms)}
 #bar:not([hidden]){animation:masuk .45s cubic-bezier(.2,.8,.2,1) .2s backwards}
+#foto{margin:14px 0 8px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--card)}#foto[hidden]{display:none}
+#foto h2{font-size:15px;font-weight:600;margin:0 0 2px}#foto p{margin:2px 0 8px;font-size:13px}#foto label.f{display:block;margin:8px 0 0;font-size:13px;color:var(--mute)}
+#foto input[type=text],#foto input[type=file]{display:block;width:100%;margin-top:4px;color:var(--ink)}#foto label.m{display:flex;gap:10px;align-items:flex-start;margin:10px 0;font-size:13px;color:var(--ink)}
+#ft-pv{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:8px 0}#ft-pv:empty{display:none}
+#ft-pv li{position:relative;padding:0;border-radius:12px;overflow:hidden}#ft-pv img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
+#ft-pv .ft-x{position:absolute;top:4px;right:4px;width:26px;height:26px;padding:0;border-radius:99px;background:rgba(0,0,0,.65);color:#fff;line-height:1}
+#ft-pv .ft-info{padding:6px 8px 0;display:flex;flex-wrap:wrap;gap:4px}#ft-pv .ft-info small{flex:1 1 100%;font-size:12px}#ft-pv .ft-pilih{padding:4px 8px 8px;font-size:13px;align-items:center}
+.chip.bad{color:var(--warn);border-color:var(--warn)}
+#ft-kirim{width:100%}#ft-st{margin:8px 0 0;min-height:1.2em}
 @media(prefers-reduced-motion:reduce){#list li,#bar,#status{animation:none!important}}
 @media(min-width:900px){ul{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:12px}form{flex-wrap:nowrap}#slug{flex:2 1 0}#hint{flex:2 1 0}button{white-space:nowrap}}
 </style>
@@ -69,9 +78,20 @@ body.awal #stage{min-height:calc(100dvh - 16px);justify-content:center;padding-b
 <ul id="antrean"></ul>
 </header>
 <ul id="list"></ul>
+<section id="foto" hidden aria-labelledby="ft-judul">
+<h2 id="ft-judul">Foto artis</h2>
+<p>Dea menilai mutu tiap foto di HP Anda (ketajaman, resolusi, cahaya, bentuk, foto kembar). Yang layak tercentang otomatis, yang ragu perlu dicek, yang buruk diblokir. Dea tidak mengenali wajah: pastikan sendiri itu benar artisnya. Foto masuk antrean dulu, lalu disetujui di Admin &gt; Artis &gt; Foto. JPG/PNG/WebP, maks 5 MB, sampai 5 foto.</p>
+<label class="f">Berkas foto<input type="file" id="ft-file" accept="image/jpeg,image/png,image/webp" multiple></label>
+<ul id="ft-pv" aria-label="Pratinjau foto"></ul>
+<label class="f">Sumber / kredit fotografer<input type="text" id="ft-sumber" maxlength="300" autocomplete="off" placeholder="mis. Instagram @namaartis, foto oleh Budi"></label>
+<label class="f">Keterangan (opsional)<input type="text" id="ft-ket" maxlength="200" autocomplete="off"></label>
+<label class="m"><input type="checkbox" id="ft-milik"> Saya pemilik foto ini atau punya izin memakainya.</label>
+<button type="button" id="ft-kirim" disabled>Pilih foto dulu</button>
+<p id="ft-st" role="status" aria-live="polite"></p>
+</section>
 <div id="bar" hidden><p id="aksi" role="status" aria-live="polite"></p><div class="baris"><span id="hitung"></span><button id="send" disabled>Centang isian dulu</button></div></div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="js/config.js"></script><script src="js/supa.js"></script><script src="js/draf-saring.js?v=20261129d"></script><script src="js/link-cek.js?v=2"></script><script src="js/draf-artis.js?v=20261201b"></script>
+<script src="js/config.js"></script><script src="js/supa.js"></script><script src="js/draf-saring.js?v=20261129d"></script><script src="js/link-cek.js?v=2"></script><script src="js/draf-artis.js?v=20261201c"></script><script src="js/draf-foto.js?v=20261201b"></script>
 </body>
 </html>

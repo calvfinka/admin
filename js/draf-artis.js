@@ -247,6 +247,7 @@
       if (!session) throw new Error("Belum masuk. Buka panel admin, masuk, lalu kembali ke sini.");
       say("Mengambil profil...", false, true);
       artist = await load(keSlug(slugTeks));
+      document.dispatchEvent(new CustomEvent("draf:artis", { detail: { id: artist.id, nama: artist.nama_panggung || artist.name } }));
       say("Dea sedang mencari, bisa sampai semenit...", false, true);
       var res = await fetch(WORKER, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token },
         body: JSON.stringify({ name: artist.nama_panggung || artist.name, hint: hint }) });
