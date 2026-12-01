@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-01T09:52:23Z",
+  "judul": "Tambah edge function log-login"
+ },
+ {
   "tanggal": "2026-12-01T09:41:54Z",
   "judul": "Tambah edge function log-login"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-11-27T20:08:37Z",
   "judul": "matikan mode uji passkey"
- },
- {
-  "tanggal": "2026-11-27T20:08:30Z",
-  "judul": "passkey situs utama"
  }
 ]
