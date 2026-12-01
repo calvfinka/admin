@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-01T09:37:12Z",
+  "judul": "Perbaiki: panel kata terlarang tidak lagi membaca kolom active"
+ },
+ {
   "tanggal": "2026-12-01T06:23:19Z",
   "judul": "event otomatis"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-11-27T19:44:19Z",
   "judul": "Matikan mode uji passkey"
- },
- {
-  "tanggal": "2026-11-27T19:40:53Z",
-  "judul": "Cache-bust CSS/JS passkey"
  }
 ]
