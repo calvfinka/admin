@@ -275,38 +275,33 @@
   var awalSlug = new URLSearchParams(location.search).get("slug"); if (awalSlug) $id("slug").value = awalSlug.slice(0, 80);
   $id("f").addEventListener("submit", async function (ev) { ev.preventDefault(); await satu($id("slug").value, $id("hint").value.trim()); });
 
-  /* ---- Isi semua artis yang masih kosong (maks 20 per putaran, berurutan, halaman harus tetap terbuka) ---- */
-  var COBA = "draf_coba_v1";
-  function bacaCoba() { try { return JSON.parse(localStorage.getItem(COBA) || "{}") || {}; } catch (e) { return {}; } }
-  function simpanCoba(o) { try { localStorage.setItem(COBA, JSON.stringify(o)); } catch (e) {} }
-  async function semua() {
-    if (batch || sibuk) return;
-    var prog = $id("prog"), tombol = $id("all"), henti = $id("stop"), wl = null, coba = bacaCoba();
-    tombol.disabled = true; henti.hidden = false; $id("auto").checked = true; segar();
-    batch = { tayang: 0, menunggu: 0, diproses: 0, masalah: [], detail: [], henti: false };
-    var beruntun = 0;
-    try {
-      if (!window.sb) throw new Error("Supabase gagal dimuat.");
-      if (!(await sb.auth.getSession()).data.session) throw new Error("Belum masuk. Buka panel admin, masuk, lalu kembali ke sini.");
-      try { if (navigator.wakeLock) wl = await navigator.wakeLock.request("screen"); } catch (e) {}
-      var rows = must(await sb.from("artists").select("slug,name,nama_panggung").or("bio_singkat.is.null,genre.is.null,kota_asal.is.null,bio_singkat.eq.,genre.eq.,kota_asal.eq.").order("name").limit(300));
-      var daftar = pilihBerikut(rows, coba, Date.now(), 20);
-      if (!daftar.length) { prog.textContent = "Tidak ada artis kosong yang perlu diisi (yang sudah dicoba dalam 7 hari terakhir dilewati)."; return; }
-      for (var i = 0; i < daftar.length && !batch.henti; i++) {
-        var r = daftar[i], nm = r.nama_panggung || r.name, t0 = batch.tayang;
-        prog.textContent = "Artis " + (i + 1) + " dari " + daftar.length + ": " + nm;
-        if (await satu(r.slug, "")) { coba[r.slug] = Date.now(); beruntun = 0; batch.diproses++; } else if (++beruntun >= 3) { batch.henti = true; batch.masalah.push("Berhenti: 3 kegagalan berturut-turut."); }
-        simpanCoba(coba);
-      }
-    } catch (e) { batch.masalah.push(String(e.message || e).slice(0, 150)); prog.textContent = e.message || String(e); }
-    var b = batch; batch = null;
-    try { if (wl) await wl.release(); } catch (e) {}
-    tombol.disabled = false; henti.hidden = true;
-    if (b.diproses || b.masalah.length) { prog.textContent = "Selesai: " + b.diproses + " artis, " + b.tayang + " isian tayang" + (b.menunggu ? ", " + b.menunggu + " menunggu di antrean" : "") + (b.masalah.length ? ". Ada masalah, cek email." : "."); await kabar(ringkasBatch(b)); }
-    segar();
+  /* ---- Antrean latar belakang: dikerjakan Worker Dea, jadi halaman boleh ditutup (supabase/artist_draft_queue.sql). ---- */
+  var STATUS = { queued: "Menunggu", running: "Diproses", done: "Selesai", failed: "Gagal", skipped: "Dilewati" };
+  async function muatAntrean() {
+    if (!window.sb) return;
+    var r = await sb.from("artist_draft_queue").select("status,pesan,created_at,artists(nama_panggung)").order("created_at", { ascending: false }).limit(20);
+    var box = $id("antrean"); box.textContent = "";
+    if (r.error) return;
+    (r.data || []).forEach(function (q) {
+      box.append(el("li", ((q.artists && q.artists.nama_panggung) || "?") + " — " + (STATUS[q.status] || q.status) + (q.pesan ? ": " + q.pesan : "")));
+    });
+    $id("stop").hidden = !(r.data || []).some(function (q) { return q.status === "queued"; });
   }
-  $id("all").addEventListener("click", semua);
-  $id("stop").addEventListener("click", function () { if (batch) { batch.henti = true; $id("prog").textContent = "Berhenti setelah artis ini selesai..."; } });
+  $id("all").addEventListener("click", async function () {
+    var prog = $id("prog"), t = this; t.disabled = true;
+    try {
+      var n = must(await sb.rpc("artist_draft_enqueue", { p_jumlah: Number($id("jumlah").value) }));
+      prog.textContent = n ? n + " artis masuk antrean. Halaman boleh ditutup." : "Tidak ada artis kosong yang bisa dimasukkan.";
+    } catch (e) { prog.textContent = e.message || String(e); }
+    t.disabled = false; muatAntrean();
+  });
+  $id("stop").addEventListener("click", async function () {
+    try { $id("prog").textContent = must(await sb.rpc("artist_draft_cancel")) + " antrean dibatalkan."; } catch (e) { $id("prog").textContent = e.message || String(e); }
+    muatAntrean();
+  });
+  muatAntrean();
+  setInterval(function () { if (!document.hidden) muatAntrean(); }, 30000);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) muatAntrean(); });
 
   $id("auto").addEventListener("change", segar);
   /* Kirim ke antrean; bila terbit=true, tiap usulan langsung disetujui lewat RPC artist_review_edit yang sama dengan tombol Setujui
