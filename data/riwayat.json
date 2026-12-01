@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-01T12:59:23Z",
+  "judul": "Isi artis di latar belakang"
+ },
+ {
   "tanggal": "2026-12-01T12:20:03Z",
   "judul": "AI: jadwal hapus 90 hari tercatat, tambah cek_ai.sql"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-11-27T20:12:38Z",
   "judul": "passkey situs utama"
- },
- {
-  "tanggal": "2026-11-27T20:11:44Z",
-  "judul": "Revert \"passkey situs utama\""
  }
 ]
