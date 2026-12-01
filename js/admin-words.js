@@ -98,7 +98,7 @@
   function loadRemote(){
     if (!window.sb || loadedRemote) return Promise.resolve();
     loadedRemote = true;
-    var pWords = sb.from("prohibited_words").select("word,category,active,created_at").eq("active", true).order("created_at", { ascending: false }).limit(500);
+    var pWords = sb.from("prohibited_words").select("word,category,created_at").order("created_at", { ascending: false }).limit(500);
     var pLogs = sb.from("word_violations").select("id,user_id,context,category,matched_words,excerpt,created_at,profiles(nickname)").order("created_at", { ascending: false }).limit(100);
     return Promise.all([pWords, pLogs]).then(function(res){
       if (!res[0].error && Array.isArray(res[0].data)) {
