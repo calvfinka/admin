@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-01T09:41:54Z",
+  "judul": "Tambah edge function log-login"
+ },
+ {
   "tanggal": "2026-12-01T09:37:12Z",
   "judul": "Perbaiki: panel kata terlarang tidak lagi membaca kolom active"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-11-27T20:08:30Z",
   "judul": "passkey situs utama"
- },
- {
-  "tanggal": "2026-11-27T19:44:19Z",
-  "judul": "Matikan mode uji passkey"
  }
 ]
