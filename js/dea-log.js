@@ -36,7 +36,7 @@
   function waktu(t) { var d = new Date(t); return isNaN(d) ? "" : d.toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "medium", timeZone: "Asia/Jakarta" }) + " WIB"; }
   function lama(ms) { return !ms ? "" : ms < 1000 ? ms + " md" : (ms / 1000).toFixed(1) + " dtk"; }
   function semua() { return S.lokal.concat(S.rows); }
-  function html() {
+  function htmlLog() {
     var h = '<div class="card sc"><h3>Log kerja Dea</h3><p class="meta">Catatan tiap tindakan Dea di panel ini: tahap yang dikerjakan, hasilnya, dan penyebab bila gagal. Hanya Pemilik yang bisa melihat.</p>' +
       '<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn ' + (S.filter ? "ghost" : "pri") + ' sm" data-lg="f" data-v2="" type="button">Semua</button><button class="btn ' + (S.filter === "gagal" ? "pri" : "ghost") + ' sm" data-lg="f" data-v2="gagal" type="button">Gagal</button><button class="btn ' + (S.filter === "sebagian" ? "pri" : "ghost") + ' sm" data-lg="f" data-v2="sebagian" type="button">Sebagian</button>' +
       '<button class="btn ghost sm" data-lg="muat" type="button">Muat ulang</button><button class="btn ghost sm" data-lg="salin" type="button">Salin laporan galat</button><button class="btn ghost sm" data-lg="bersih" type="button">Hapus log &gt; 30 hari</button></div></div>';
@@ -53,7 +53,9 @@
     if (S.rows.length < S.total) h += '<div class="row"><button class="btn ghost sm" data-lg="lagi" type="button">Tampilkan lebih banyak</button></div>';
     return h;
   }
+  function html() { return (root.DEA_BELAJAR ? root.DEA_BELAJAR.html() : "") + htmlLog(); }
   function muat(render, lagi) {
+    if (!lagi && root.DEA_BELAJAR) root.DEA_BELAJAR.muat(render);
     if (S.load) return; var sb = root.sb; S.lokal = bacaLokal(); S.fail = "";
     if (!sb) { S.fail = "Supabase belum siap."; return render(); }
     if (!lagi) { S.rows = []; S.off = 0; }
@@ -69,6 +71,7 @@
   }
   function klik(b, render) {
     var k = b.getAttribute("data-lg");
+    if (root.DEA_BELAJAR && root.DEA_BELAJAR.klik(b, render)) return;
     if (k === "f") { S.filter = b.getAttribute("data-v2") || ""; return muat(render); }
     if (k === "muat") return muat(render);
     if (k === "lagi") return muat(render, true);

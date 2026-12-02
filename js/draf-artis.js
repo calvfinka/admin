@@ -258,8 +258,9 @@
       artist = await load(keSlug(slugTeks));
       document.dispatchEvent(new CustomEvent("draf:artis", { detail: { id: artist.id, nama: artist.nama_panggung || artist.name } }));
       tahapS = "Dea mencari"; say("Dea sedang mencari, bisa sampai semenit...", false, true);
+      var bel = root.DEA_BELAJAR ? await root.DEA_BELAJAR.kirim() : undefined;
       var res = await fetch(WORKER, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token },
-        body: JSON.stringify({ name: artist.nama_panggung || artist.name, hint: hint }) });
+        body: JSON.stringify({ name: artist.nama_panggung || artist.name, hint: hint, belajar: bel }) });
       var j = await res.json().catch(function () { return {}; });
       if (!res.ok) throw new Error((j.message || "Worker Dea menolak") + " (HTTP " + res.status + ")");
       var s = DrafSaring.saring(j.draft, artist, artist.edits, artist.nama_panggung || artist.name);

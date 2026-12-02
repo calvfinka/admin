@@ -46,18 +46,18 @@ window.EVT_AUTO_UI={allEvents:allEvents,token:token,simpanPoster:simpanPoster,bl
 
 function run(){
   if(busy)return;busy=true;btn.disabled=true;btn.textContent="Sedang bekerja…";
-  var L=[],tok,cities,rows,t0=Date.now(),tahap="mulai";
+  var L=[],tok,cities,rows,bel,t0=Date.now(),tahap="mulai";
   function step(t){tahap=t;L.push(esc(t));log(L)}
   step("Membaca postingan yang sudah ada…");
-  return token().then(function(t){tok=t;return Promise.all([allEvents(),sbc.from("cities").select("id,name").order("name")])}).then(function(r){
-    rows=r[0];if(r[1].error)throw r[1].error;cities=r[1].data||[];
+  return token().then(function(t){tok=t;return Promise.all([allEvents(),sbc.from("cities").select("id,name").order("name"),window.DEA_BELAJAR?DEA_BELAJAR.kirim():Promise.resolve()])}).then(function(r){
+    rows=r[0];if(r[1].error)throw r[1].error;cities=r[1].data||[];bel=r[2];
     step("Dea mencari event, festival, dan pameran terbaru di seluruh Indonesia (sekitar 1 menit)…");
     var ctl=new AbortController(),to=setTimeout(function(){ctl.abort()},170000);
     return fetch(WORKER,{method:"POST",signal:ctl.signal,headers:{"Content-Type":"application/json",Authorization:"Bearer "+tok},
-      body:JSON.stringify({today:tdy(),max:8,cities:cities,existing:rows.map(function(e){return{title:e.title,city_id:e.city_id,event_date:e.event_date,end_date:e.end_date}}),style:C.pilihGaya(rows,6)})})
+      body:JSON.stringify({today:tdy(),max:8,belajar:bel,cities:cities,existing:rows.map(function(e){return{title:e.title,city_id:e.city_id,event_date:e.event_date,end_date:e.end_date}}),style:C.pilihGaya(rows,6)})})
       .then(function(res){clearTimeout(to);return res.json().catch(function(){return{}}).then(function(j){if(!res.ok||!j.ok)throw new Error(j.message||("Worker menolak (HTTP "+res.status+")"));return j})},function(e){clearTimeout(to);throw new Error(e&&e.name==="AbortError"?"Pencarian terlalu lama. Coba lagi.":"Worker tidak terjangkau. Cek koneksi.")})
   }).then(function(j){
-    step("Ditemukan "+j.events.length+" event yang terverifikasi dari "+j.sumber+" sumber. Mengecek duplikat dan menyimpan…");
+    step("Ditemukan "+j.events.length+" event yang terverifikasi dari "+j.sumber+" sumber"+(j.sumberDilewati?" ("+j.sumberDilewati+" sumber dilewati karena domainnya sering kamu tolak)":"")+". Mengecek duplikat dan menyimpan…");
     return allEvents().then(function(fresh){
       var pool=fresh.slice(),saved=[],dups=(j.skipped||[]).slice(),semuaDraft=!!(chk&&chk.checked);
       return j.events.reduce(function(p,ev){return p.then(function(){

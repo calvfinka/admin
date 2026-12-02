@@ -40,6 +40,8 @@ Semua aman dijalankan ulang. Sebelum SQL-nya dijalankan, menu terkait menampilka
 | Iklan & Lencana | `schema_iklan.sql` | situs utama |
 | AI (Dea) > Ringkasan, Tinjau jawaban, Pelatihan | `admin_ai.sql` (setelah `schema.sql` dan `learning.sql`) | Dea |
 | AI (Dea) > Percakapan | `supabase/admin_ai_chat.sql` (setelah `schema_rbac.sql` dan `admin_ai.sql`) | repo ini |
+| AI (Dea) > Log Dea | `supabase/dea_log.sql` | repo ini |
+| AI (Dea) > Log Dea > Yang sudah dipelajari Dea | `supabase/dea_belajar.sql` (Dea mencatat centang/buang usulan dan menghindari sumber yang sering ditolak; membaca `artist_edits` bila ada) | repo ini |
 
 ## Admin tambahan & batas akses
 

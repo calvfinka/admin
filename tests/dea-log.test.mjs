@@ -31,7 +31,7 @@ test("RPC ditolak -> catatan disimpan lokal dan tetap tampil di tab", async () =
 });
 test("tab Log terpasang di panel dan skrip diberi versi", () => {
   const idx = readFileSync(new URL("../index.html", import.meta.url), "utf8"), ai = readFileSync(new URL("../js/admin-ai.js", import.meta.url), "utf8");
-  assert.match(idx, /data-t="log"[^>]*>Log Dea/); assert.match(idx, /js\/dea-log\.js\?v=1/);
+  assert.match(idx, /data-t="log"[^>]*>Log Dea/); assert.match(idx, /js\/dea-log\.js\?v=2/);
   assert.match(ai, /DEA_LOG\.klik/); assert.match(readFileSync(new URL("../draf-artis.html", import.meta.url), "utf8"), /dea-log\.js/);
 });
 test("SQL: tabel tertutup, RPC khusus Pemilik", () => {

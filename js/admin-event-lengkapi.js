@@ -6,7 +6,7 @@
 (function(){
 var C=window.EVT_AUTO,sbc=window.sb;if(!C||!sbc)return;
 var $=function(i){return document.getElementById(i)},esc=window.esc||function(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};
-var BATCH=4,MAXDAY=40,busy=false,box=null,cities=[],rows=[],hasil={};
+var BATCH=4,MAXDAY=40,busy=false,box=null,cities=[],rows=[],hasil={},bel,sudahCatat={};
 function U(){return window.EVT_AUTO_UI}
 function say(t,k){if(window.msg)window.msg(t,k)}
 var LBL={organizer:"Penyelenggara",price_label:"Harga",lineup:"Line-up",genre:"Genre",description:"Deskripsi",ticket_url:"Link tiket",source_ig:"Akun IG",end_date:"Tanggal selesai"};
@@ -62,17 +62,18 @@ function intro(msg){
 function jalan(list){
   if(busy)return;busy=true;hasil={};var t0=Date.now(),tahap="mulai";
   var batches=[],i;for(i=0;i<list.length;i+=BATCH)batches.push(list.slice(i,i+BATCH));
-  var done=0,tok,gagal=null,style=C.pilihGaya(rows,5);
+  var done=0,tok,gagal=null,style=C.pilihGaya(rows,5);bel=undefined;
   function prog(){show('<h3>Lengkapi dengan Dea</h3><p class="meta">Dea mencari sumber… '+done+" dari "+list.length+' event selesai. Jangan tutup halaman ini.</p><progress max="'+list.length+'" value="'+done+'" style="width:100%"></progress>')}
   function kirim(b){
     var ctl=new AbortController(),to=setTimeout(function(){ctl.abort()},120000);
     return fetch(U().WORKER.replace(/event-auto$/,"event-lengkapi"),{method:"POST",signal:ctl.signal,headers:{"Content-Type":"application/json",Authorization:"Bearer "+tok},
-      body:JSON.stringify({today:U().tdy(),style:style,events:b.map(function(e){return{id:e.id,title:e.title,city:cityName(e.city_id),category:e.category,event_date:e.event_date,end_date:e.end_date,organizer:e.organizer,price_label:e.price_label,lineup:e.lineup,genre:e.genre,description:e.description,ticket_url:e.ticket_url,source_ig:e.source_ig}})})})
+      body:JSON.stringify({today:U().tdy(),style:style,belajar:bel,events:b.map(function(e){return{id:e.id,title:e.title,city:cityName(e.city_id),category:e.category,event_date:e.event_date,end_date:e.end_date,organizer:e.organizer,price_label:e.price_label,lineup:e.lineup,genre:e.genre,description:e.description,ticket_url:e.ticket_url,source_ig:e.source_ig}})})})
     .then(function(res){clearTimeout(to);return res.json().catch(function(){return{}}).then(function(j){if(!res.ok||!j.ok)throw new Error(j.message||("Worker menolak (HTTP "+res.status+")"));return j})},function(er){clearTimeout(to);throw new Error(er&&er.name==="AbortError"?"Pencarian terlalu lama.":"Worker tidak terjangkau.")})}
   prog();
   U().token().then(function(t){tok=t;tahap="cari sumber";
+    return (window.DEA_BELAJAR?DEA_BELAJAR.kirim():Promise.resolve()).then(function(b){bel=b;
     return batches.reduce(function(p,b){return p.then(function(){if(gagal)return;
-      return kirim(b).then(function(j){(j.hasil||[]).forEach(function(h){if(h.fields&&h.fields.ticket_url&&h.fields.ticket_url.value)h.fields.ticket_url.value=bersihUrl(h.fields.ticket_url.value);hasil[h.id]=h;markTried(h.id)});quota(b.length);done+=b.length;prog()},function(er){gagal=er.message})})},Promise.resolve())
+      return kirim(b).then(function(j){(j.hasil||[]).forEach(function(h){if(h.fields&&h.fields.ticket_url&&h.fields.ticket_url.value)h.fields.ticket_url.value=bersihUrl(h.fields.ticket_url.value);hasil[h.id]=h;markTried(h.id)});quota(b.length);done+=b.length;prog()},function(er){gagal=er.message})})},Promise.resolve())})
   }).then(hasilUi).catch(function(er){gagal=gagal||(er&&er.message)||"Gagal.";hasilUi()}).then(function(){busy=false;if(gagal)say(gagal,"err");
     var ids=Object.keys(hasil),isi=0,gs=[];ids.forEach(function(id){isi+=Object.keys(hasil[id].fields||{}).length;if(hasil[id].gagal)gs.push(id+":"+hasil[id].gagal)});
     if(window.DEA_LOG)DEA_LOG.tulis({aksi:"lengkapi_cari",status:gagal?(ids.length?"sebagian":"gagal"):(gs.length?"sebagian":"ok"),ringkas:(gagal?"Berhenti di tahap "+tahap+": "+gagal+". ":"")+ids.length+" dari "+list.length+" event diperiksa, "+isi+" isian diusulkan.",ms:Date.now()-t0,detail:{diminta:list.length,diperiksa:ids.length,isian:isi,tahap:tahap,galat:gagal,gagalPerEvent:gs}})});
@@ -86,7 +87,7 @@ function tampil(gagal){
     var h=hasil[id],e=rows.filter(function(x){return String(x.id)===String(id)})[0];if(!e)return;
     var ks=Object.keys(h.fields||{});adaIsi+=ks.length;
     cards.push('<div class="card" style="margin:8px 0;padding:10px" data-id="'+esc(id)+'"><b>'+esc(e.title)+'</b> <span class="meta">· '+esc(cityName(e.city_id))+" · "+esc(e.event_date)+" · "+(e.status==="published"?"Terbit":"Draft")+(pct(e)!=null?" · lengkap "+pct(e)+"%":"")+'</span>'+
-      (ks.length?ks.map(function(k){var f=h.fields[k];return'<label style="display:flex;gap:8px;align-items:flex-start;margin:6px 0"><input type="checkbox" class="lkC" data-k="'+k+'" checked><span><b>'+esc(LBL[k]||k)+'</b><br><span class="meta">Baru: '+esc(ringkas(f.value))+'</span><br><a class="meta" href="'+esc(f.source)+'" target="_blank" rel="noopener noreferrer">sumber: '+esc((function(){try{return new URL(f.source).hostname.replace(/^www\./,"")}catch(x){return f.source}})())+'</a></span></label>'}).join("")+'<div class="row"><button class="btn pri sm lkApply" type="button">Isi yang dicentang</button></div>':'<p class="meta">Belum ada yang terbukti di sumber.</p>')+
+      (ks.length?ks.map(function(k){var f=h.fields[k];return'<label style="display:flex;gap:8px;align-items:flex-start;margin:6px 0"><input type="checkbox" class="lkC" data-k="'+k+'"'+(window.DEA_BELAJAR&&DEA_BELAJAR.ragu(k)?"":" checked")+'><span><b>'+esc(LBL[k]||k)+'</b>'+(window.DEA_BELAJAR&&DEA_BELAJAR.ragu(k)?' <span class="meta">(tidak dicentang: kolom ini sering kamu buang)</span>':"")+'<br><span class="meta">Baru: '+esc(ringkas(f.value))+'</span><br><a class="meta" href="'+esc(f.source)+'" target="_blank" rel="noopener noreferrer">sumber: '+esc((function(){try{return new URL(f.source).hostname.replace(/^www\./,"")}catch(x){return f.source}})())+'</a></span></label>'}).join("")+'<div class="row"><button class="btn pri sm lkApply" type="button">Isi yang dicentang</button></div>':'<p class="meta">Belum ada yang terbukti di sumber.</p>')+
       ((h.catatan||[]).length?'<p class="meta">'+esc(h.catatan.join("; "))+"</p>":"")+(h.gagal?'<p class="meta" style="color:var(--err)">'+(h.gagal==="search"?"Pencarian gagal.":"Model gagal membaca sumber.")+"</p>":"")+"</div>")});
   show('<h3>Lengkapi dengan Dea</h3>'+(gagal?'<p class="meta" style="color:var(--err)">Berhenti di tengah: '+esc(gagal)+'. Hasil yang sudah ada tetap ditampilkan.</p>':"")+
     '<p class="meta">'+ids.length+" event diperiksa, "+adaIsi+" isian bisa diusulkan. Tidak ada yang tersimpan sampai kamu menekan <b>Isi yang dicentang</b>; kolom yang sudah terisi tidak akan diubah.</p>"+cards.join("")+
@@ -99,7 +100,8 @@ function tampil(gagal){
 function simpanSatu(card){
   var id=card.getAttribute("data-id"),h=hasil[id],pilih=[].slice.call(card.querySelectorAll(".lkC:checked")).map(function(x){return x.getAttribute("data-k")});
   var titleDefault=(rows.filter(function(x){return String(x.id)===String(id)})[0]||{}).title||("#"+id);
-  if(!pilih.length)return Promise.resolve({id:id,title:titleDefault,diisi:[],lewat:[],tolak:[],err:""});
+  var buang=[].slice.call(card.querySelectorAll(".lkC:not(:checked)")).map(function(x){return x.getAttribute("data-k")});
+  if(!pilih.length)return Promise.resolve({id:id,title:titleDefault,diisi:[],lewat:[],tolak:[],err:"",diisiK:[],buang:buang});
   return sbc.from("events").select(COLS).eq("id",id).maybeSingle().then(function(r){
     if(r.error)throw r.error;
     if(!r.data)throw new Error("Event tidak ditemukan di database (mungkin sudah dihapus).");
@@ -114,7 +116,7 @@ function simpanSatu(card){
       if(k==="ticket_url"){v=bersihUrl(v);if(!/^https:\/\//.test(v)){tolak.push(LBL[k]+": harus diawali https://");return}}
       p[k]=v});
     var ks=Object.keys(p);
-    if(!ks.length)return{id:id,title:row.title,diisi:[],lewat:lewat,tolak:tolak,err:""};
+    if(!ks.length)return{id:id,title:row.title,diisi:[],lewat:lewat,tolak:tolak,err:"",diisiK:[],buang:buang};
     return sbc.from("events").update(p).eq("id",id).select("id,"+ks.join(",")).then(function(u){
       if(u.error)throw u.error;
       if(!u.data||!u.data.length)throw new Error("Database tidak mengubah baris apa pun (0 baris). Biasanya karena izin/RLS atau sesi login habis. Masuk ulang lalu coba lagi.");
@@ -122,7 +124,7 @@ function simpanSatu(card){
       if(tdk.length)throw new Error("Tersimpan tetapi nilainya tidak cocok setelah dibaca ulang: "+tdk.map(function(k){return LBL[k]}).join(", "));
       /* perbarui salinan lokal agar daftar tidak basi */
       rows.forEach(function(x){if(String(x.id)===String(id))ks.forEach(function(k){x[k]=p[k]})});
-      return{id:id,title:row.title,diisi:ks.map(function(k){return LBL[k]}),lewat:lewat,tolak:tolak,err:""}})})}
+      return{id:id,title:row.title,diisi:ks.map(function(k){return LBL[k]}),lewat:lewat,tolak:tolak,err:"",diisiK:ks,buang:buang}})})}
 function ringkasHasil(rs){
   var tot=0,adaErr=0,adaLewat=0,h='';
   rs.forEach(function(r){tot+=r.diisi.length;if(r.err)adaErr++;if(r.lewat.length||r.tolak.length)adaLewat++;
@@ -132,6 +134,12 @@ function ringkasHasil(rs){
       (r.tolak.length?'. Ditolak: '+esc(r.tolak.join("; ")):''))+'</li>'});
   return{tot:tot,adaErr:adaErr,html:h,
     judul:adaErr?(tot?"Sebagian berhasil, "+adaErr+" event gagal":"Gagal, tidak ada yang tersimpan"):(tot?tot+" isian berhasil disimpan":"Tidak ada yang berubah")}}
+/* Dea belajar: kolom yang tersimpan = diterima; kolom yang tidak dicentang = dibuang. Yang gagal/dilewati tidak dihitung. Tiap pasangan dicatat sekali. */
+function catatKeputusan(rs){
+  if(!window.DEA_BELAJAR)return;var dk=[];
+  rs.forEach(function(r){var h=hasil[r.id];if(!h||!h.fields||r.err)return;
+    [[r.diisiK,true],[r.buang,false]].forEach(function(p){(p[0]||[]).forEach(function(k){var f=h.fields[k],kk=r.id+":"+k;if(!f||sudahCatat[kk])return;sudahCatat[kk]=1;dk.push({aksi:"event_lengkapi",kolom:k,sumber:f.source,diterima:p[1],ref:r.id})})})});
+  if(dk.length)DEA_BELAJAR.catat(dk)}
 function terapkan(cards){
   if(busy)return;
   var pub=cards.filter(function(c){var e=rows.filter(function(x){return String(x.id)===c.getAttribute("data-id")})[0];return e&&e.status==="published"&&c.querySelector(".lkC:checked")}).length;
@@ -146,6 +154,7 @@ function terapkan(cards){
       else if(r.lewat.length&&!r.tolak.length){var k2=c.querySelector(".lkApply");if(k2)k2.textContent="Sudah terisi"}},
     function(er){rs.push({id:c.getAttribute("data-id"),title:(rows.filter(function(x){return String(x.id)===c.getAttribute("data-id")})[0]||{}).title||"Event",diisi:[],lewat:[],tolak:[],err:errTeks(er)})})})},Promise.resolve()).then(function(){
     busy=false;[].forEach.call(box.querySelectorAll("button"),function(b){b.disabled=false});
+    catatKeputusan(rs);
     var R=ringkasHasil(rs),old=$("lkSt");if(old)old.remove();var oh=$("lkRes");if(oh)oh.remove();
     var d=document.createElement("div");d.id="lkRes";d.setAttribute("role","status");d.style.cssText="margin:8px 0;padding:10px;border-radius:10px;border:1px solid "+(R.adaErr?"var(--err)":"var(--ok,currentColor)");
     d.innerHTML='<b style="color:'+(R.adaErr?"var(--err)":"var(--ok,inherit)")+'">'+esc(R.judul)+'</b><ul style="margin:6px 0 0 18px;padding:0">'+R.html+'</ul>';
