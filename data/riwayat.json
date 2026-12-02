@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-02T06:23:47Z",
+  "judul": "Perbaiki izin menu Notifikasi dan perbarui tes"
+ },
+ {
   "tanggal": "2026-12-02T05:55:38Z",
   "judul": "Tambah mode Perbarui pada Event dari Poster"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-11-29T02:12:36Z",
   "judul": "Artis: lanjutkan ACC bila salinan foto sudah ada"
- },
- {
-  "tanggal": "2026-11-29T02:03:18Z",
-  "judul": "Artis: segarkan cache admin-artis"
  }
 ]
