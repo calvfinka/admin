@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-02T06:36:31Z",
+  "judul": "admin: lengkapi dengan Dea"
+ },
+ {
   "tanggal": "2026-12-02T06:23:47Z",
   "judul": "Perbaiki izin menu Notifikasi dan perbarui tes"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-11-29T02:20:43Z",
   "judul": "Artis: tab Riwayat dan Kembalikan"
- },
- {
-  "tanggal": "2026-11-29T02:12:36Z",
-  "judul": "Artis: lanjutkan ACC bila salinan foto sudah ada"
  }
 ]
