@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-02T07:46:25Z",
+  "judul": "Admin: kolom rundown event"
+ },
+ {
   "tanggal": "2026-12-02T07:31:33Z",
   "judul": "Tes draf artis: ikuti alur terbit otomatis"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-11-29T04:03:48Z",
   "judul": "Admin Artis: catatan baris dilewati berwarna merah"
- },
- {
-  "tanggal": "2026-11-29T04:02:56Z",
-  "judul": "Link resmi: judul dilewati tanpa peringatan, shortener ditolak"
  }
 ]
