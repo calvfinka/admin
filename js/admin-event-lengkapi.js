@@ -9,8 +9,8 @@ var $=function(i){return document.getElementById(i)},esc=window.esc||function(s)
 var BATCH=4,MAXDAY=40,busy=false,box=null,cities=[],rows=[],hasil={},bel,sudahCatat={};
 function U(){return window.EVT_AUTO_UI}
 function say(t,k){if(window.msg)window.msg(t,k)}
-var LBL={organizer:"Penyelenggara",price_label:"Harga",lineup:"Line-up",genre:"Genre",description:"Deskripsi",ticket_url:"Link tiket",source_ig:"Akun IG",end_date:"Tanggal selesai"};
-var KOL=["organizer","price_label","lineup","genre","description","ticket_url","source_ig","end_date"];
+var LBL={organizer:"Penyelenggara",price_label:"Harga",lineup:"Line-up",genre:"Genre",description:"Deskripsi",ticket_url:"Link tiket",source_ig:"Akun IG",end_date:"Tanggal selesai",poster_url:"Poster"};
+var KOL=["organizer","price_label","lineup","genre","description","ticket_url","source_ig","end_date","poster_url"];
 var COLS="id,title,city_id,event_date,end_date,status,category,description,price_label,venue,organizer,lineup,genre,ticket_url,source_ig,poster_url,extra_posters";
 function T(v){return String(v==null?"":v).trim()}
 /* buang parameter pelacak (utm_*, fbclid, gclid, igshid, dll.) dari link tiket; link inti tetap sama */
@@ -51,7 +51,7 @@ function intro(msg){
     var k=kandidat(),all=rows.filter(function(e){return e.event_date>=U().tdy()&&e.category!=="naikgunung"&&kosong(e).length}).length,sisa=Math.max(0,MAXDAY-quota());
     var pilih=[4,8,12].filter(function(n){return n<=Math.max(4,Math.min(k.length,sisa))});
     if(!pilih.length)pilih=[4];
-    show('<h3>Lengkapi dengan Dea</h3><p class="meta">Dea mencari sumber tiap event di internet, lalu mengusulkan isian untuk <b>kolom yang kosong saja</b> (penyelenggara, harga, line-up, genre, deskripsi, link tiket, akun IG, tanggal selesai). Hanya yang tertulis di sumbernya yang diusulkan, dan kamu yang menyetujui. Judul, tanggal mulai, kota, dan status tidak diubah.</p>'+
+    show('<h3>Lengkapi dengan Dea</h3><p class="meta">Dea mencari sumber tiap event di internet, lalu mengusulkan isian untuk <b>kolom yang kosong saja</b> (penyelenggara, harga, line-up, genre, deskripsi, link tiket, akun IG, tanggal selesai, poster). Hanya yang tertulis di sumbernya yang diusulkan, dan kamu yang menyetujui. Judul, tanggal mulai, kota, dan status tidak diubah.</p>'+
      '<p class="meta"><b>'+all+'</b> event mendatang punya kolom kosong'+(all>k.length?" ("+(all-k.length)+" baru dicoba dalam 3 hari terakhir, dilewati)":"")+'. Sisa jatah pencarian hari ini: <b>'+sisa+'</b> event.</p>'+
      (msg?'<p class="meta" style="color:var(--err)">'+esc(msg)+'</p>':'')+
      (k.length&&sisa?'<label class="f">Berapa event diproses sekarang<select id="lkN">'+pilih.map(function(n){return'<option value="'+n+'">'+n+' event (sekitar '+Math.ceil(n/BATCH)*40+' detik)</option>'}).join("")+'</select></label>':'<p class="meta">'+(k.length?"Jatah hari ini habis. Lanjutkan besok.":"Tidak ada event mendatang yang perlu dilengkapi.")+'</p>')+
@@ -67,13 +67,13 @@ function jalan(list){
   function kirim(b){
     var ctl=new AbortController(),to=setTimeout(function(){ctl.abort()},120000);
     return fetch(U().WORKER.replace(/event-auto$/,"event-lengkapi"),{method:"POST",signal:ctl.signal,headers:{"Content-Type":"application/json",Authorization:"Bearer "+tok},
-      body:JSON.stringify({today:U().tdy(),style:style,belajar:bel,events:b.map(function(e){return{id:e.id,title:e.title,city:cityName(e.city_id),category:e.category,event_date:e.event_date,end_date:e.end_date,organizer:e.organizer,price_label:e.price_label,lineup:e.lineup,genre:e.genre,description:e.description,ticket_url:e.ticket_url,source_ig:e.source_ig}})})})
+      body:JSON.stringify({today:U().tdy(),style:style,belajar:bel,events:b.map(function(e){return{id:e.id,title:e.title,city:cityName(e.city_id),category:e.category,event_date:e.event_date,end_date:e.end_date,organizer:e.organizer,price_label:e.price_label,lineup:e.lineup,genre:e.genre,description:e.description,ticket_url:e.ticket_url,source_ig:e.source_ig,poster_url:e.poster_url||""}})})})
     .then(function(res){clearTimeout(to);return res.json().catch(function(){return{}}).then(function(j){if(!res.ok||!j.ok)throw new Error(j.message||("Worker menolak (HTTP "+res.status+")"));return j})},function(er){clearTimeout(to);throw new Error(er&&er.name==="AbortError"?"Pencarian terlalu lama.":"Worker tidak terjangkau.")})}
   prog();
   U().token().then(function(t){tok=t;tahap="cari sumber";
     return (window.DEA_BELAJAR?DEA_BELAJAR.kirim():Promise.resolve()).then(function(b){bel=b;
     return batches.reduce(function(p,b){return p.then(function(){if(gagal)return;
-      return kirim(b).then(function(j){(j.hasil||[]).forEach(function(h){if(h.fields&&h.fields.ticket_url&&h.fields.ticket_url.value)h.fields.ticket_url.value=bersihUrl(h.fields.ticket_url.value);hasil[h.id]=h;markTried(h.id)});quota(b.length);done+=b.length;prog()},function(er){gagal=er.message})})},Promise.resolve())})
+      return kirim(b).then(function(j){(j.hasil||[]).forEach(function(h){if(h.fields&&h.fields.ticket_url&&h.fields.ticket_url.value)h.fields.ticket_url.value=bersihUrl(h.fields.ticket_url.value);if(h.fields&&h.fields.poster_url&&h.fields.poster_url.value)h.fields.poster_url.value=bersihUrl(h.fields.poster_url.value);hasil[h.id]=h;markTried(h.id)});quota(b.length);done+=b.length;prog()},function(er){gagal=er.message})})},Promise.resolve())})
   }).then(hasilUi).catch(function(er){gagal=gagal||(er&&er.message)||"Gagal.";hasilUi()}).then(function(){busy=false;if(gagal)say(gagal,"err");
     var ids=Object.keys(hasil),isi=0,gs=[];ids.forEach(function(id){isi+=Object.keys(hasil[id].fields||{}).length;if(hasil[id].gagal)gs.push(id+":"+hasil[id].gagal)});
     if(window.DEA_LOG)DEA_LOG.tulis({aksi:"lengkapi_cari",status:gagal?(ids.length?"sebagian":"gagal"):(gs.length?"sebagian":"ok"),ringkas:(gagal?"Berhenti di tahap "+tahap+": "+gagal+". ":"")+ids.length+" dari "+list.length+" event diperiksa, "+isi+" isian diusulkan.",ms:Date.now()-t0,detail:{diminta:list.length,diperiksa:ids.length,isian:isi,tahap:tahap,galat:gagal,gagalPerEvent:gs}})});
@@ -87,7 +87,7 @@ function tampil(gagal){
     var h=hasil[id],e=rows.filter(function(x){return String(x.id)===String(id)})[0];if(!e)return;
     var ks=Object.keys(h.fields||{});adaIsi+=ks.length;
     cards.push('<div class="card" style="margin:8px 0;padding:10px" data-id="'+esc(id)+'"><b>'+esc(e.title)+'</b> <span class="meta">· '+esc(cityName(e.city_id))+" · "+esc(e.event_date)+" · "+(e.status==="published"?"Terbit":"Draft")+(pct(e)!=null?" · lengkap "+pct(e)+"%":"")+'</span>'+
-      (ks.length?ks.map(function(k){var f=h.fields[k];return'<label style="display:flex;gap:8px;align-items:flex-start;margin:6px 0"><input type="checkbox" class="lkC" data-k="'+k+'"'+(window.DEA_BELAJAR&&DEA_BELAJAR.ragu(k)?"":" checked")+'><span><b>'+esc(LBL[k]||k)+'</b>'+(window.DEA_BELAJAR&&DEA_BELAJAR.ragu(k)?' <span class="meta">(tidak dicentang: kolom ini sering kamu buang)</span>':"")+'<br><span class="meta">Baru: '+esc(ringkas(f.value))+'</span><br><a class="meta" href="'+esc(f.source)+'" target="_blank" rel="noopener noreferrer">sumber: '+esc((function(){try{return new URL(f.source).hostname.replace(/^www\./,"")}catch(x){return f.source}})())+'</a></span></label>'}).join("")+'<div class="row"><button class="btn pri sm lkApply" type="button">Isi yang dicentang</button></div>':'<p class="meta">Belum ada yang terbukti di sumber.</p>')+
+      (ks.length?ks.map(function(k){var f=h.fields[k];return'<label style="display:flex;gap:8px;align-items:flex-start;margin:6px 0"><input type="checkbox" class="lkC" data-k="'+k+'"'+(window.DEA_BELAJAR&&DEA_BELAJAR.ragu(k)?"":" checked")+'><span><b>'+esc(LBL[k]||k)+'</b>'+(window.DEA_BELAJAR&&DEA_BELAJAR.ragu(k)?' <span class="meta">(tidak dicentang: kolom ini sering kamu buang)</span>':"")+'<br>'+(k==="poster_url"?'<img src="'+esc(f.value)+'" alt="Pratinjau poster usulan" loading="lazy" referrerpolicy="no-referrer" style="max-width:140px;max-height:180px;border-radius:8px;display:block;margin:4px 0" onerror="this.style.display=\'none\'">':'')+'<span class="meta">'+(k==="poster_url"?"Baru: gambar ini diunduh lalu disimpan ke penyimpanan poster saat kamu menyetujui":"Baru: "+esc(ringkas(f.value)))+'</span><br><a class="meta" href="'+esc(f.source)+'" target="_blank" rel="noopener noreferrer">sumber: '+esc((function(){try{return new URL(f.source).hostname.replace(/^www\./,"")}catch(x){return f.source}})())+'</a></span></label>'}).join("")+'<div class="row"><button class="btn pri sm lkApply" type="button">Isi yang dicentang</button></div>':'<p class="meta">Belum ada yang terbukti di sumber.</p>')+
       ((h.catatan||[]).length?'<p class="meta">'+esc(h.catatan.join("; "))+"</p>":"")+(h.gagal?'<p class="meta" style="color:var(--err)">'+(h.gagal==="search"?"Pencarian gagal.":"Model gagal membaca sumber.")+"</p>":"")+"</div>")});
   show('<h3>Lengkapi dengan Dea</h3>'+(gagal?'<p class="meta" style="color:var(--err)">Berhenti di tengah: '+esc(gagal)+'. Hasil yang sudah ada tetap ditampilkan.</p>':"")+
     '<p class="meta">'+ids.length+" event diperiksa, "+adaIsi+" isian bisa diusulkan. Tidak ada yang tersimpan sampai kamu menekan <b>Isi yang dicentang</b>; kolom yang sudah terisi tidak akan diubah.</p>"+cards.join("")+
@@ -105,7 +105,7 @@ function simpanSatu(card){
   return sbc.from("events").select(COLS).eq("id",id).maybeSingle().then(function(r){
     if(r.error)throw r.error;
     if(!r.data)throw new Error("Event tidak ditemukan di database (mungkin sudah dihapus).");
-    var row=r.data,ok=kosong(row),p={},lewat=[],tolak=[];
+    var row=r.data,ok=kosong(row),p={},lewat=[],tolak=[],posterSrc="";
     pilih.forEach(function(k){
       var f=h.fields[k];
       if(!f){tolak.push(LBL[k]+": tidak ada usulan");return}
@@ -114,7 +114,9 @@ function simpanSatu(card){
       if(k==="source_ig")v=String(v).replace(/^@/,"");
       if(k==="end_date"&&!(v>row.event_date)){tolak.push(LBL[k]+": tanggal selesai harus setelah tanggal mulai");return}
       if(k==="ticket_url"){v=bersihUrl(v);if(!/^https:\/\//.test(v)){tolak.push(LBL[k]+": harus diawali https://");return}}
+      if(k==="poster_url"){v=bersihUrl(v);if(!/^https:\/\//.test(v)){tolak.push(LBL[k]+": harus diawali https://");return}posterSrc=v;return}
       p[k]=v});
+    return(posterSrc?U().token().then(function(tok){return U().simpanPoster({title:row.title,posters:[posterSrc]},tok)}).then(function(u){if(u)p.poster_url=u;else tolak.push(LBL.poster_url+": gambar gagal diunduh dari sumber, poster tidak diisi")}):Promise.resolve()).then(function(){
     var ks=Object.keys(p);
     if(!ks.length)return{id:id,title:row.title,diisi:[],lewat:lewat,tolak:tolak,err:"",diisiK:[],buang:buang};
     return sbc.from("events").update(p).eq("id",id).select("id,"+ks.join(",")).then(function(u){
@@ -124,7 +126,7 @@ function simpanSatu(card){
       if(tdk.length)throw new Error("Tersimpan tetapi nilainya tidak cocok setelah dibaca ulang: "+tdk.map(function(k){return LBL[k]}).join(", "));
       /* perbarui salinan lokal agar daftar tidak basi */
       rows.forEach(function(x){if(String(x.id)===String(id))ks.forEach(function(k){x[k]=p[k]})});
-      return{id:id,title:row.title,diisi:ks.map(function(k){return LBL[k]}),lewat:lewat,tolak:tolak,err:"",diisiK:ks,buang:buang}})})}
+      return{id:id,title:row.title,diisi:ks.map(function(k){return LBL[k]}),lewat:lewat,tolak:tolak,err:"",diisiK:ks,buang:buang}})})})}
 function ringkasHasil(rs){
   var tot=0,adaErr=0,adaLewat=0,h='';
   rs.forEach(function(r){tot+=r.diisi.length;if(r.err)adaErr++;if(r.lewat.length||r.tolak.length)adaLewat++;
