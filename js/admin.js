@@ -1,6 +1,6 @@
 (function(){
 if(!sb){$("lock").hidden=false;$("lockT").textContent=(!window.supabase?"Pustaka Supabase gagal dimuat dari CDN. Cek koneksi/pemblokir iklan lalu muat ulang.":!(window.IB_CONFIG&&IB_CONFIG.SUPABASE_URL)?"File js/config.js tidak terbaca atau kosong. Buka alamat /js/config.js untuk mengeceknya.":"Supabase belum siap. Muat ulang halaman.");return}
-var KEYS=["title","city_id","event_date","end_date","price_label","venue","genre","lineup","mountain","altitude_mdpl","difficulty","duration","quota","organizer","contact_wa","description","poster_url","ticket_url","source_ig","sponsor_label","featured_until"];
+var KEYS=["title","city_id","event_date","end_date","price_label","venue","genre","lineup","rundown","mountain","altitude_mdpl","difficulty","duration","quota","organizer","contact_wa","description","poster_url","ticket_url","source_ig","sponsor_label","featured_until"];
 var CAT={konser:"Konser",naikgunung:"Naik Gunung",pameran:"Pameran",festival:"Festival",komedi:"Komedi",seminar:"Seminar",meetup:"Meetup",lainnya:"Lainnya"},DIF={pemula:"Pemula",menengah:"Menengah",sulit:"Sulit"};
 var MON=["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
 var ST={published:"Terbit",draft:"Draft",pending:"Menunggu",rejected:"Ditolak"};
@@ -167,7 +167,10 @@ $("fEv").onsubmit=function(e){e.preventDefault();var d={};saveAs=(e.submitter&&e
   d.source_ig=d.source_ig&&d.source_ig.replace(/^@/,"");d.city_id=+d.city_id;d.altitude_mdpl=d.altitude_mdpl?+d.altitude_mdpl:null;d.quota=d.quota?+d.quota:null;
   if(d.contact_wa){var w=d.contact_wa.replace(/\D/g,"");if(w.charAt(0)==="0")w="62"+w.slice(1);if(!/^62\d{8,13}$/.test(w))return msg("Nomor WhatsApp tidak valid.","err");d.contact_wa=w}
   if(d.end_date&&d.end_date<d.event_date)return msg("Tanggal selesai tidak boleh sebelum tanggal mulai.","err");
-  if(kind==="naikgunung"||kind==="pameran"){d.genre=d.lineup=null}if(kind!=="naikgunung"){d.mountain=d.altitude_mdpl=d.difficulty=d.duration=d.quota=d.contact_wa=null}
+  if(d.rundown){var bad=d.rundown.split(/\n/).map(function(x){return x.trim()}).filter(Boolean).findIndex(function(x){var p=x.split("|").map(function(y){return y.trim()});return p.length<3||!p[0]||!/^\d{1,2}[.:]\d{2}(\s*[-–]\s*(\d{1,2}[.:]\d{2}|selesai))?$/i.test(p[1])||!p.slice(2).join("|").trim()});
+    if(bad>=0)return msg("Rundown baris "+(bad+1)+" belum sesuai. Format: Hari | Jam | Acara (contoh: 5 Des | 14:00 | Open gate).","err");d.rundown=d.rundown.split(/\n/).map(function(x){return x.split("|").map(function(y){return y.trim()}).join(" | ")}).filter(Boolean).join("\n")}
+
+  if(kind==="naikgunung"||kind==="pameran"){d.genre=d.lineup=d.rundown=null}if(kind!=="naikgunung"){d.mountain=d.altitude_mdpl=d.difficulty=d.duration=d.quota=d.contact_wa=null}
   if(saveAs!=="draft"&&!d.organizer)return msg("Penyelenggara wajib diisi sebelum terbit. Untuk perorangan, tulis \"Perorangan\".","err");
   d.category=kind;d.status=saveAs;
   if($("f_is_featured")&&$("f_is_featured")!==document.documentElement){d.is_featured=!!$("f_is_featured").checked;d.boost_score=Math.max(0,Math.min(100,parseInt(($("f_boost_score")||{}).value,10)||0))}
