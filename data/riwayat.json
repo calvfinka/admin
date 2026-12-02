@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-02T05:55:38Z",
+  "judul": "Tambah mode Perbarui pada Event dari Poster"
+ },
+ {
   "tanggal": "2026-12-02T05:39:44Z",
   "judul": "Event dari poster: banyak slide, lengkapi event lama"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-11-29T02:03:18Z",
   "judul": "Artis: segarkan cache admin-artis"
- },
- {
-  "tanggal": "2026-11-29T01:52:23Z",
-  "judul": "Revert \"Artis: jadwal di atas, foto dan link di header\""
  }
 ]
