@@ -20,19 +20,24 @@ function toB64(blob){return new Promise(function(ok,no){var r=new FileReader();r
 
 function show(html){box.hidden=false;box.innerHTML=html}
 function form(msg){
-  show('<h3>Event dari Poster</h3><p class="meta">Unggah poster (maks. 3 gambar dari satu postingan) atau tempel tautan postingan publik. Dea membaca isinya; hasilnya selalu <b>draft</b> dan baru tersimpan setelah kamu setujui.</p>'+
-   '<label class="f">Tautan postingan (opsional)<input id="epLink" type="url" placeholder="https://www.instagram.com/p/..." maxlength="300"></label>'+
-   '<label class="f">Poster<input id="epFile" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>'+
+  show('<h3>Event dari Poster</h3><p class="meta">Tempel tautan postingan (Instagram, halaman web, atau tautan gambar poster) — Dea langsung membaca semua isi posternya. Bisa juga unggah gambar (maks. 3). Hasil selalu tampil sebagai pratinjau dulu; kamu yang memutuskan <b>draft</b> atau <b>terbitkan</b>.</p>'+
+   '<label class="f">Tautan postingan<input id="epLink" type="url" inputmode="url" autocomplete="off" placeholder="Tempel https://www.instagram.com/p/... lalu otomatis dibaca" maxlength="300"></label>'+
+   '<label class="f">Atau unggah poster<input id="epFile" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>'+
    '<label class="f">Akun Instagram penyelenggara (opsional)<input id="epIg" type="text" placeholder="@namaakun" maxlength="31"></label>'+
    (msg?'<p class="meta" style="color:var(--err)">'+esc(msg)+"</p>":"")+
    '<div class="row" style="gap:8px"><button class="btn pri sm" id="epGo" type="button">Baca poster</button><button class="btn ghost sm" id="epX" type="button">Tutup</button></div>');
-  $("epX").onclick=function(){box.hidden=true};$("epGo").onclick=baca}
+  $("epX").onclick=function(){box.hidden=true};$("epGo").onclick=baca;
+  /* tempel tautan https lalu otomatis dibaca (tanpa menekan tombol) */
+  var L=$("epLink");
+  L.addEventListener("paste",function(){setTimeout(function(){var v=(L.value||"").trim();if(/^https:\/\/\S{8,}$/.test(v)&&!busy)baca()},60)});
+  L.addEventListener("keydown",function(ev){if(ev.key==="Enter"){ev.preventDefault();baca()}})}
 
 function baca(){
   if(busy)return;
   var link=($("epLink").value||"").trim(),fl=Array.prototype.slice.call($("epFile").files||[],0,4),ig=($("epIg").value||"").trim().replace(/^@/,"");
   if(fl.length>3)return form("Maksimal 3 gambar per postingan.");
   if(!fl.length&&!link)return form("Unggah poster atau tempel tautan postingan.");
+  if(link&&!/^https:\/\/\S+$/i.test(link))return form("Tautan harus diawali https://");
   if(ig&&!/^[A-Za-z0-9._]{1,30}$/.test(ig))return form("Nama akun Instagram tidak valid.");
   if(quota()>=MAXDAY)return form("Batas "+MAXDAY+" pembacaan poster per hari sudah tercapai. Lanjutkan besok.");
   busy=true;show('<h3>Event dari Poster</h3><p class="meta">Dea membaca poster… (sekitar 15–40 detik)</p>');
@@ -54,11 +59,14 @@ function preview(j){
     '<p class="meta">Teks yang terbaca di poster: '+esc(j.teks||"-")+"</p>"+
     (e.catatan&&e.catatan.length?'<p class="meta">Catatan: '+esc(e.catatan.join("; "))+"</p>":"")+
     (j.duplikat?'<p class="meta" style="color:var(--err)"><b>Sudah ada:</b> "'+esc(j.duplikat.title)+'" ('+esc(j.duplikat.event_date)+"). Tidak bisa disimpan lagi.</p>":"")+
-    '<div class="row" style="gap:8px"><button class="btn pri sm" id="epSave" type="button"'+(j.duplikat?" disabled":"")+'>Simpan sebagai draft</button><button class="btn ghost sm" id="epBack" type="button">Batal</button></div>');
-  $("epBack").onclick=function(){last=null;form()};$("epSave").onclick=simpan}
+    '<div class="row" style="gap:8px"><button class="btn pri sm" id="epPub" type="button"'+(j.duplikat?" disabled":"")+'>Simpan &amp; terbitkan</button><button class="btn ghost sm" id="epSave" type="button"'+(j.duplikat?" disabled":"")+'>Simpan sebagai draft</button><button class="btn ghost sm" id="epBack" type="button">Batal</button></div>'+
+    '<p class="meta">“Terbitkan” langsung tayang di situs utama. Syaratnya penyelenggara dan poster ada; bila tidak lengkap, otomatis disimpan sebagai draft.</p>');
+  $("epBack").onclick=function(){last=null;form()};$("epSave").onclick=function(){simpan(false)};$("epPub").onclick=function(){simpan(true)}}
 
-function simpan(){
-  if(busy||!last)return;busy=true;$("epSave").disabled=true;
+function simpan(terbit){
+  if(busy||!last)return;
+  if(terbit&&!window.confirm("Terbitkan event ini ke situs utama sekarang?"))return;
+  busy=true;$("epSave").disabled=true;if($("epPub"))$("epPub").disabled=true;
   var e=last.ev;
   /* cek duplikat lagi dari database tepat sebelum menyimpan */
   U().allEvents().then(function(fresh){
@@ -67,12 +75,12 @@ function simpan(){
       return sbc.storage.from("posters").upload(path,b,{cacheControl:"31536000",contentType:"image/jpeg"}).then(function(r){return r.error?"":sbc.storage.from("posters").getPublicUrl(path).data.publicUrl})}).catch(function(){return""})
       :U().simpanPoster(e,last.tok);
     return up.then(function(poster){
-      var row=C.buatBaris(Object.assign({},e,{status:"draft"}),poster,{semuaDraft:true});
-      return sbc.from("events").insert(row).then(function(r){if(r.error)throw new Error(/duplicate|unique/i.test(r.error.message)?"Sudah ada (duplikat).":r.error.message);return poster})})
+      var row=C.buatBaris(Object.assign({},e,{status:terbit?"published":"draft"}),poster,{semuaDraft:!terbit});
+      return sbc.from("events").insert(row).then(function(r){if(r.error)throw new Error(/duplicate|unique/i.test(r.error.message)?"Sudah ada (duplikat).":r.error.message);last.tayang=row.status==="published";return poster})})
   }).then(function(poster){
-    show('<h3>Event dari Poster</h3><p class="meta"><b>Tersimpan sebagai draft:</b> '+esc(e.title)+" — "+esc(e.city)+", "+esc(e.event_date)+(poster?"":" · tanpa poster (unggah manual)")+'</p><div class="row" style="gap:8px"><button class="btn pri sm" id="epMore" type="button">Baca poster lain</button><button class="btn ghost sm" id="epReload" type="button">Muat ulang daftar</button></div>');
-    $("epMore").onclick=function(){form()};$("epReload").onclick=function(){location.reload()};say("Draft event tersimpan.","ok");last=null})
-  .catch(function(er){say(er.message,"err");if($("epSave"))$("epSave").disabled=false;var p=document.createElement("p");p.className="meta";p.style.color="var(--err)";p.textContent=er.message;box.appendChild(p)})
+    show('<h3>Event dari Poster</h3><p class="meta"><b>'+(last&&last.tayang?"Terbit di situs utama":"Tersimpan sebagai draft")+':</b> '+esc(e.title)+" — "+esc(e.city)+", "+esc(e.event_date)+(poster?"":" · tanpa poster (unggah manual)")+'</p><div class="row" style="gap:8px"><button class="btn pri sm" id="epMore" type="button">Baca poster lain</button><button class="btn ghost sm" id="epReload" type="button">Muat ulang daftar</button></div>');
+    $("epMore").onclick=function(){form()};$("epReload").onclick=function(){location.reload()};say(last&&last.tayang?"Event terbit.":"Draft event tersimpan.","ok");last=null})
+  .catch(function(er){say(er.message,"err");if($("epSave"))$("epSave").disabled=false;if($("epPub"))$("epPub").disabled=false;var p=document.createElement("p");p.className="meta";p.style.color="var(--err)";p.textContent=er.message;box.appendChild(p)})
   .then(function(){busy=false})}
 
 function init(){
