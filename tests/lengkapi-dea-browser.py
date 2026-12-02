@@ -40,11 +40,12 @@ with sync_playwright() as pw:
       window.IB_CONFIG = { AI_WORKER_URL: "https://dme-ai.test" }; window.IB_ADMIN = { owner: true }; window.msg = () => {}; window.esc = (s) => String(s).replace(/</g, "&lt;");
       window.__upd = []; window.__ins = []; window.__race = false;
       const all = [A, L, W];
-      const q = (t) => { let id = null; const o = { select() { return o; }, order() { return o; }, eq(k, v) { id = v; return o; },
+      const q = (t) => { let id = null, upd = null; const o = { select() { if (upd) { const d = [Object.assign({ id: id }, upd)]; return Promise.resolve({ data: window.__rls ? [] : d, error: null }); } return o; }, order() { return o; }, eq(k, v) { id = v; return o; },
+        maybeSingle() { return o.single(); },
         single() { const r = all.find(x => String(x.id) === String(id)); const row = Object.assign({}, r); if (window.__race && row.id === 7) row.organizer = "Diisi Pihak Lain"; return Promise.resolve({ data: row, error: null }); },
         range() { return Promise.resolve({ data: t === "events" ? all : [], error: null }); },
         insert(row) { window.__ins.push(row); return Promise.resolve({ error: null }); },
-        update(x) { window.__upd.push(x); return o; },
+        update(x) { window.__upd.push(x); upd = x; return o; },
         then(f) { return Promise.resolve({ data: [{ id: 1, name: "Bandung" }], error: null }).then(f); } }; return o; };
       window.sb = { auth: { getSession: () => Promise.resolve({ data: { session: { access_token: "t".repeat(40) } } }) }, from: q, storage: { from: () => ({}) } };
     }""", [A, LENGKAP, LEWAT])
@@ -70,5 +71,8 @@ with sync_playwright() as pw:
     ok("description" not in u[0], "deskripsi yang sudah terisi TIDAK ditimpa walau Worker mengusulkannya")
     ok("lineup" not in u[0], "isian yang tidak dicentang tidak disimpan")
     ok(not any(k in u[0] for k in ("title", "status", "slug", "event_date", "city_id", "poster_url")), "judul/status/slug/tanggal/kota/poster tidak disentuh")
+    p.wait_for_selector("#lkRes", timeout=5000)
+    r = p.text_content("#lkRes")
+    ok("2 isian berhasil disimpan" in r and "Harga" in r and "Dilewati" in r and "Penyelenggara" in r, "hasil jelas: apa yang terisi dan apa yang dilewati beserta alasannya")
     ok(p.evaluate("window.__ins.length") == 0, "tidak membuat event baru")
     print("\nAda yang gagal." if bad else "\nSemua lolos."); b.close(); sys.exit(1 if bad else 0)

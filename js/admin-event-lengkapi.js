@@ -13,6 +13,13 @@ var LBL={organizer:"Penyelenggara",price_label:"Harga",lineup:"Line-up",genre:"G
 var KOL=["organizer","price_label","lineup","genre","description","ticket_url","source_ig","end_date"];
 var COLS="id,title,city_id,event_date,end_date,status,category,description,price_label,venue,organizer,lineup,genre,ticket_url,source_ig,poster_url,extra_posters";
 function T(v){return String(v==null?"":v).trim()}
+/* buang parameter pelacak (utm_*, fbclid, gclid, igshid, dll.) dari link tiket; link inti tetap sama */
+function bersihUrl(u){try{var x=new URL(String(u));[].slice.call(x.searchParams.keys()).forEach(function(k){if(/^(utm_|fbclid$|gclid$|igshid$|igsh$|mc_eid$|mc_cid$|_hsenc$|_hsmi$|ref_src$)/i.test(k))x.searchParams.delete(k)});x.hash="";return x.toString()}catch(e){return String(u)}}
+function errTeks(er){var m=(er&&(er.message||er.details||er.hint))||String(er||"");
+  if(/row-level security|permission denied|not authorized|jwt/i.test(m))return"Ditolak database: akun ini tidak punya izin mengubah event (RLS/sesi). Masuk ulang lalu coba lagi. ["+m.slice(0,120)+"]";
+  if(/Failed to fetch|NetworkError|network/i.test(m))return"Koneksi ke database terputus. Cek sinyal lalu coba lagi.";
+  if(/check constraint|violates|invalid input|value too long/i.test(m))return"Database menolak isiannya: "+m.slice(0,160);
+  return m.slice(0,200)||"Gagal tanpa keterangan."}
 /* kolom kosong sebuah event; aturan SAMA dengan worker/event-lengkapi.js kolomKosong */
 function kosong(e){
   var pam=e.category==="pameran",gn=e.category==="naikgunung",out=[];
@@ -65,7 +72,7 @@ function jalan(list){
   prog();
   U().token().then(function(t){tok=t;
     return batches.reduce(function(p,b){return p.then(function(){if(gagal)return;
-      return kirim(b).then(function(j){(j.hasil||[]).forEach(function(h){hasil[h.id]=h;markTried(h.id)});quota(b.length);done+=b.length;prog()},function(er){gagal=er.message})})},Promise.resolve())
+      return kirim(b).then(function(j){(j.hasil||[]).forEach(function(h){if(h.fields&&h.fields.ticket_url&&h.fields.ticket_url.value)h.fields.ticket_url.value=bersihUrl(h.fields.ticket_url.value);hasil[h.id]=h;markTried(h.id)});quota(b.length);done+=b.length;prog()},function(er){gagal=er.message})})},Promise.resolve())
   }).then(hasilUi).catch(function(er){gagal=gagal||(er&&er.message)||"Gagal.";hasilUi()}).then(function(){busy=false;if(gagal)say(gagal,"err")});
   function hasilUi(){tampil(gagal)}
 }
@@ -86,34 +93,70 @@ function tampil(gagal){
   if($("lkAll"))$("lkAll").onclick=function(){terapkan([].slice.call(box.querySelectorAll("[data-id]")))};
   $("lkAgain").onclick=function(){intro()};$("lkReload").onclick=function(){location.reload()}}
 
-/* simpan: baca ulang baris dari database, isi hanya kolom yang MASIH kosong */
+/* simpan: baca ulang baris dari database, isi hanya kolom yang MASIH kosong. Hasil dicek ulang (select) agar "tidak ada galat" tidak dikira "tersimpan". */
 function simpanSatu(card){
   var id=card.getAttribute("data-id"),h=hasil[id],pilih=[].slice.call(card.querySelectorAll(".lkC:checked")).map(function(x){return x.getAttribute("data-k")});
-  if(!pilih.length)return Promise.resolve({id:id,n:0,lewat:0});
-  return sbc.from("events").select(COLS).eq("id",id).single().then(function(r){
-    if(r.error||!r.data)throw new Error("Event tidak ditemukan.");
-    var row=r.data,ok=kosong(row),p={},lewat=0;
+  var titleDefault=(rows.filter(function(x){return String(x.id)===String(id)})[0]||{}).title||("#"+id);
+  if(!pilih.length)return Promise.resolve({id:id,title:titleDefault,diisi:[],lewat:[],tolak:[],err:""});
+  return sbc.from("events").select(COLS).eq("id",id).maybeSingle().then(function(r){
+    if(r.error)throw r.error;
+    if(!r.data)throw new Error("Event tidak ditemukan di database (mungkin sudah dihapus).");
+    var row=r.data,ok=kosong(row),p={},lewat=[],tolak=[];
     pilih.forEach(function(k){
-      var f=h.fields[k];if(!f||ok.indexOf(k)<0){lewat++;return}
+      var f=h.fields[k];
+      if(!f){tolak.push(LBL[k]+": tidak ada usulan");return}
+      if(ok.indexOf(k)<0){lewat.push(LBL[k]);return}
       var v=f.value;
       if(k==="source_ig")v=String(v).replace(/^@/,"");
-      if(k==="end_date"&&!(v>row.event_date))return;
-      if(k==="ticket_url"&&!/^https:\/\//.test(v))return;
+      if(k==="end_date"&&!(v>row.event_date)){tolak.push(LBL[k]+": tanggal selesai harus setelah tanggal mulai");return}
+      if(k==="ticket_url"){v=bersihUrl(v);if(!/^https:\/\//.test(v)){tolak.push(LBL[k]+": harus diawali https://");return}}
       p[k]=v});
-    if(!Object.keys(p).length)return{id:id,n:0,lewat:lewat,title:row.title};
-    return sbc.from("events").update(p).eq("id",id).then(function(u){if(u.error)throw new Error(u.error.message);return{id:id,n:Object.keys(p).length,lewat:lewat,title:row.title,status:row.status}})})}
+    var ks=Object.keys(p);
+    if(!ks.length)return{id:id,title:row.title,diisi:[],lewat:lewat,tolak:tolak,err:""};
+    return sbc.from("events").update(p).eq("id",id).select("id,"+ks.join(",")).then(function(u){
+      if(u.error)throw u.error;
+      if(!u.data||!u.data.length)throw new Error("Database tidak mengubah baris apa pun (0 baris). Biasanya karena izin/RLS atau sesi login habis. Masuk ulang lalu coba lagi.");
+      var got=u.data[0],tdk=ks.filter(function(k){return T(got[k])!==T(p[k])});
+      if(tdk.length)throw new Error("Tersimpan tetapi nilainya tidak cocok setelah dibaca ulang: "+tdk.map(function(k){return LBL[k]}).join(", "));
+      /* perbarui salinan lokal agar daftar tidak basi */
+      rows.forEach(function(x){if(String(x.id)===String(id))ks.forEach(function(k){x[k]=p[k]})});
+      return{id:id,title:row.title,diisi:ks.map(function(k){return LBL[k]}),lewat:lewat,tolak:tolak,err:""}})})}
+function ringkasHasil(rs){
+  var tot=0,adaErr=0,adaLewat=0,h='';
+  rs.forEach(function(r){tot+=r.diisi.length;if(r.err)adaErr++;if(r.lewat.length||r.tolak.length)adaLewat++;
+    h+='<li><b>'+esc(r.title)+'</b>: '+(r.err?'<span style="color:var(--err)">GAGAL. '+esc(r.err)+'</span>':
+      (r.diisi.length?'<span style="color:var(--ok,inherit)">terisi '+esc(r.diisi.join(", "))+'</span>':'tidak ada yang diisi')+
+      (r.lewat.length?'. Dilewati karena kolomnya sudah terisi di database: '+esc(r.lewat.join(", ")):'')+
+      (r.tolak.length?'. Ditolak: '+esc(r.tolak.join("; ")):''))+'</li>'});
+  return{tot:tot,adaErr:adaErr,html:h,
+    judul:adaErr?(tot?"Sebagian berhasil, "+adaErr+" event gagal":"Gagal, tidak ada yang tersimpan"):(tot?tot+" isian berhasil disimpan":"Tidak ada yang berubah")}}
 function terapkan(cards){
   if(busy)return;
   var pub=cards.filter(function(c){var e=rows.filter(function(x){return String(x.id)===c.getAttribute("data-id")})[0];return e&&e.status==="published"&&c.querySelector(".lkC:checked")}).length;
   if(!cards.some(function(c){return c.querySelector(".lkC:checked")}))return say("Centang dulu isian yang mau diisi.","err");
   if(!window.confirm("Isi kolom kosong pada "+cards.length+" event"+(pub?" ("+pub+" sudah TERBIT, perubahan langsung tampil di situs)":"")+"?"))return;
   busy=true;[].forEach.call(box.querySelectorAll("button"),function(b){b.disabled=true});
-  var ok=0,lewat=0,gagal=[];
-  cards.reduce(function(p,c){return p.then(function(){return simpanSatu(c).then(function(r){ok+=r.n;lewat+=r.lewat;if(r.n){var cc=c;cc.style.opacity=".55";var k=cc.querySelector(".lkApply");if(k)k.textContent="Terisi"}},function(er){gagal.push(er.message)})})},Promise.resolve()).then(function(){
+  var st=document.createElement("p");st.className="meta";st.id="lkSt";st.textContent="Menyimpan…";box.insertBefore(st,box.children[1]);
+  var rs=[];
+  cards.reduce(function(p,c){return p.then(function(){
+    return simpanSatu(c).then(function(r){rs.push(r);
+      if(r.diisi.length){c.style.opacity=".55";var k=c.querySelector(".lkApply");if(k)k.textContent="Terisi"}
+      else if(r.lewat.length&&!r.tolak.length){var k2=c.querySelector(".lkApply");if(k2)k2.textContent="Sudah terisi"}},
+    function(er){rs.push({id:c.getAttribute("data-id"),title:(rows.filter(function(x){return String(x.id)===c.getAttribute("data-id")})[0]||{}).title||"Event",diisi:[],lewat:[],tolak:[],err:errTeks(er)})})})},Promise.resolve()).then(function(){
     busy=false;[].forEach.call(box.querySelectorAll("button"),function(b){b.disabled=false});
-    var m=ok+" isian diisi"+(lewat?", "+lewat+" dilewati karena sudah terisi":"")+(gagal.length?". Gagal: "+gagal[0]:"")+".";
-    var p=document.createElement("p");p.className="meta";p.style.color=gagal.length?"var(--err)":"var(--ok,inherit)";p.textContent=m;box.insertBefore(p,box.children[1]);
-    say(m,gagal.length?"err":"ok")})}
+    var R=ringkasHasil(rs),old=$("lkSt");if(old)old.remove();var oh=$("lkRes");if(oh)oh.remove();
+    var d=document.createElement("div");d.id="lkRes";d.setAttribute("role","status");d.style.cssText="margin:8px 0;padding:10px;border-radius:10px;border:1px solid "+(R.adaErr?"var(--err)":"var(--ok,currentColor)");
+    d.innerHTML='<b style="color:'+(R.adaErr?"var(--err)":"var(--ok,inherit)")+'">'+esc(R.judul)+'</b><ul style="margin:6px 0 0 18px;padding:0">'+R.html+'</ul>';
+    box.insertBefore(d,box.children[1]);
+    try{d.scrollIntoView({behavior:"smooth",block:"start"})}catch(e){window.scrollTo(0,0)}
+    say(R.judul+".",R.adaErr?"err":"ok");
+    /* sukses penuh: pindah ke daftar berikutnya (pindai ulang dari database) kecuali dibatalkan */
+    if(!R.adaErr&&R.tot>0){
+      var cancel=document.createElement("a");cancel.href="#";cancel.textContent="Tetap di sini";cancel.style.marginLeft="8px";
+      var note=document.createElement("p");note.className="meta";note.textContent="Memuat ulang daftar event dalam 3 detik…";note.appendChild(cancel);d.appendChild(note);
+      var tm=setTimeout(function(){location.reload()},3000);
+      cancel.onclick=function(e){e.preventDefault();clearTimeout(tm);note.textContent="Daftar tidak dimuat ulang. Tekan Muat ulang daftar bila perlu."}}
+  })}
 
 function init(){
   var hd=document.querySelector("#v_list .adm-hd"),row=hd&&hd.querySelector(".row");
