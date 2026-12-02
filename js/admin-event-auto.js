@@ -18,7 +18,7 @@ function token(){return sbc.auth.getSession().then(function(r){var s=r.data&&r.d
 /* Semua postingan (semua status) untuk cek duplikat; dibaca ulang dari database setiap kali. */
 function allEvents(){
   var out=[];
-  function page(from){return sbc.from("events").select("id,title,city_id,event_date,end_date,status,category,description,price_label,venue,organizer,lineup,is_community,created_at").order("id",{ascending:true}).range(from,from+999)
+  function page(from){return sbc.from("events").select("id,title,city_id,event_date,end_date,status,category,description,price_label,venue,organizer,lineup,is_community,created_at,genre,ticket_url,source_ig,poster_url,extra_posters").order("id",{ascending:true}).range(from,from+999)
     .then(function(r){if(r.error)throw r.error;out=out.concat(r.data||[]);return(r.data||[]).length===1000?page(from+1000):out})}
   return page(0)}
 
