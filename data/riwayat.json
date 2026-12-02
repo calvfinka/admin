@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-02T18:32:23Z",
+  "judul": "Admin: rundown dirapikan otomatis saat ditempel"
+ },
+ {
   "tanggal": "2026-12-02T14:36:13Z",
   "judul": "Lengkapi dengan Dea: poster ikut dilengkapi (pratinjau + unggah setelah disetujui)"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-11-29T04:53:17Z",
   "judul": "artis-edit.js samakan dengan repo artis; tes alur versi baru"
- },
- {
-  "tanggal": "2026-11-29T04:35:54Z",
-  "judul": "Notice usulan artis di Beranda admin"
  }
 ]
