@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-02T03:11:33Z",
+  "judul": "event otomatis, poster, instagram (admin)"
+ },
+ {
   "tanggal": "2026-12-01T14:05:28Z",
   "judul": "Abaikan file zip"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-11-29T01:43:01Z",
   "judul": "Artis: perbaiki ID ganda arList"
- },
- {
-  "tanggal": "2026-11-29T01:13:55Z",
-  "judul": "Panel ACC artis"
  }
 ]
