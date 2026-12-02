@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-02T06:52:08Z",
+  "judul": "Lengkapi dengan Dea & draf artis: galat akurat, hasil per event, pindah halaman"
+ },
+ {
   "tanggal": "2026-12-02T06:36:31Z",
   "judul": "admin: lengkapi dengan Dea"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-11-29T03:34:47Z",
   "judul": "Admin Artis: peringatan bila usulan menghapus item daftar"
- },
- {
-  "tanggal": "2026-11-29T02:20:43Z",
-  "judul": "Artis: tab Riwayat dan Kembalikan"
  }
 ]
