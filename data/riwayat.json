@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-02T07:18:01Z",
+  "judul": "Admin tahap belajar"
+ },
+ {
   "tanggal": "2026-12-02T06:57:32Z",
   "judul": "Log kerja Dea: tab Log Dea, pencatatan tindakan, tabel dea_log"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-11-29T04:02:12Z",
   "judul": "Hapus berkas artis yang salah masuk repo admin"
- },
- {
-  "tanggal": "2026-11-29T04:01:42Z",
-  "judul": "Link resmi: judul dilewati tanpa peringatan, shortener ditolak"
  }
 ]
