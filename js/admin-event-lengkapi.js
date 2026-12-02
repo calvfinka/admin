@@ -60,7 +60,7 @@ function intro(msg){
   }).catch(function(e){show('<h3>Lengkapi dengan Dea</h3><p class="meta" style="color:var(--err)">'+esc((e&&e.message)||"Gagal membaca event.")+'</p><div class="row"><button class="btn ghost sm" id="lkX" type="button">Tutup</button></div>');$("lkX").onclick=function(){box.hidden=true}})}
 
 function jalan(list){
-  if(busy)return;busy=true;hasil={};
+  if(busy)return;busy=true;hasil={};var t0=Date.now(),tahap="mulai";
   var batches=[],i;for(i=0;i<list.length;i+=BATCH)batches.push(list.slice(i,i+BATCH));
   var done=0,tok,gagal=null,style=C.pilihGaya(rows,5);
   function prog(){show('<h3>Lengkapi dengan Dea</h3><p class="meta">Dea mencari sumber… '+done+" dari "+list.length+' event selesai. Jangan tutup halaman ini.</p><progress max="'+list.length+'" value="'+done+'" style="width:100%"></progress>')}
@@ -70,10 +70,12 @@ function jalan(list){
       body:JSON.stringify({today:U().tdy(),style:style,events:b.map(function(e){return{id:e.id,title:e.title,city:cityName(e.city_id),category:e.category,event_date:e.event_date,end_date:e.end_date,organizer:e.organizer,price_label:e.price_label,lineup:e.lineup,genre:e.genre,description:e.description,ticket_url:e.ticket_url,source_ig:e.source_ig}})})})
     .then(function(res){clearTimeout(to);return res.json().catch(function(){return{}}).then(function(j){if(!res.ok||!j.ok)throw new Error(j.message||("Worker menolak (HTTP "+res.status+")"));return j})},function(er){clearTimeout(to);throw new Error(er&&er.name==="AbortError"?"Pencarian terlalu lama.":"Worker tidak terjangkau.")})}
   prog();
-  U().token().then(function(t){tok=t;
+  U().token().then(function(t){tok=t;tahap="cari sumber";
     return batches.reduce(function(p,b){return p.then(function(){if(gagal)return;
       return kirim(b).then(function(j){(j.hasil||[]).forEach(function(h){if(h.fields&&h.fields.ticket_url&&h.fields.ticket_url.value)h.fields.ticket_url.value=bersihUrl(h.fields.ticket_url.value);hasil[h.id]=h;markTried(h.id)});quota(b.length);done+=b.length;prog()},function(er){gagal=er.message})})},Promise.resolve())
-  }).then(hasilUi).catch(function(er){gagal=gagal||(er&&er.message)||"Gagal.";hasilUi()}).then(function(){busy=false;if(gagal)say(gagal,"err")});
+  }).then(hasilUi).catch(function(er){gagal=gagal||(er&&er.message)||"Gagal.";hasilUi()}).then(function(){busy=false;if(gagal)say(gagal,"err");
+    var ids=Object.keys(hasil),isi=0,gs=[];ids.forEach(function(id){isi+=Object.keys(hasil[id].fields||{}).length;if(hasil[id].gagal)gs.push(id+":"+hasil[id].gagal)});
+    if(window.DEA_LOG)DEA_LOG.tulis({aksi:"lengkapi_cari",status:gagal?(ids.length?"sebagian":"gagal"):(gs.length?"sebagian":"ok"),ringkas:(gagal?"Berhenti di tahap "+tahap+": "+gagal+". ":"")+ids.length+" dari "+list.length+" event diperiksa, "+isi+" isian diusulkan.",ms:Date.now()-t0,detail:{diminta:list.length,diperiksa:ids.length,isian:isi,tahap:tahap,galat:gagal,gagalPerEvent:gs}})});
   function hasilUi(){tampil(gagal)}
 }
 
@@ -137,7 +139,7 @@ function terapkan(cards){
   if(!window.confirm("Isi kolom kosong pada "+cards.length+" event"+(pub?" ("+pub+" sudah TERBIT, perubahan langsung tampil di situs)":"")+"?"))return;
   busy=true;[].forEach.call(box.querySelectorAll("button"),function(b){b.disabled=true});
   var st=document.createElement("p");st.className="meta";st.id="lkSt";st.textContent="Menyimpan…";box.insertBefore(st,box.children[1]);
-  var rs=[];
+  var rs=[],tSimpan=Date.now();
   cards.reduce(function(p,c){return p.then(function(){
     return simpanSatu(c).then(function(r){rs.push(r);
       if(r.diisi.length){c.style.opacity=".55";var k=c.querySelector(".lkApply");if(k)k.textContent="Terisi"}
@@ -150,6 +152,7 @@ function terapkan(cards){
     box.insertBefore(d,box.children[1]);
     try{d.scrollIntoView({behavior:"smooth",block:"start"})}catch(e){window.scrollTo(0,0)}
     say(R.judul+".",R.adaErr?"err":"ok");
+    if(window.DEA_LOG)DEA_LOG.tulis({aksi:"lengkapi_simpan",status:R.adaErr?(R.tot?"sebagian":"gagal"):"ok",ringkas:R.judul+".",ms:Date.now()-tSimpan,detail:{isian:R.tot,event:rs.map(function(r){return{judul:r.title,diisi:r.diisi,dilewati:r.lewat,ditolak:r.tolak,galat:r.err}})}});
     /* sukses penuh: pindah ke daftar berikutnya (pindai ulang dari database) kecuali dibatalkan */
     if(!R.adaErr&&R.tot>0){
       var cancel=document.createElement("a");cancel.href="#";cancel.textContent="Tetap di sini";cancel.style.marginLeft="8px";

@@ -249,21 +249,21 @@
     return snap;
   }
   async function satu(slugTeks, hint) {
-    var go = $id("go"), lancar = true; cekUrl = {}; go.disabled = true; list.textContent = ""; bar.hidden = true; items = [];
+    var go = $id("go"), lancar = true, t0 = Date.now(), tahapS = "mulai"; cekUrl = {}; go.disabled = true; list.textContent = ""; bar.hidden = true; items = [];
     try {
       if (!window.sb) throw new Error("Supabase gagal dimuat.");
       var session = (await sb.auth.getSession()).data.session;
       if (!session) throw new Error("Belum masuk. Buka panel admin, masuk, lalu kembali ke sini.");
-      say("Mengambil profil...", false, true);
+      tahapS = "ambil profil"; say("Mengambil profil...", false, true);
       artist = await load(keSlug(slugTeks));
       document.dispatchEvent(new CustomEvent("draf:artis", { detail: { id: artist.id, nama: artist.nama_panggung || artist.name } }));
-      say("Dea sedang mencari, bisa sampai semenit...", false, true);
+      tahapS = "Dea mencari"; say("Dea sedang mencari, bisa sampai semenit...", false, true);
       var res = await fetch(WORKER, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token },
         body: JSON.stringify({ name: artist.nama_panggung || artist.name, hint: hint }) });
       var j = await res.json().catch(function () { return {}; });
       if (!res.ok) throw new Error((j.message || "Worker Dea menolak") + " (HTTP " + res.status + ")");
       var s = DrafSaring.saring(j.draft, artist, artist.edits, artist.nama_panggung || artist.name);
-      say("Memeriksa kecocokan tautan...", false, true);
+      tahapS = "cek tautan"; say("Memeriksa kecocokan tautan...", false, true);
       var pl0 = pecahTautan(s.tampil, artist.links);
       await cekSemua(pl0.filter(function (d) { return d.satu; }).concat(kartuKandidat(j.kandidat, artist.links, pl0)), artist.nama_panggung || artist.name);
       if (j.ragu) say("Dea ragu: sumbernya sepertinya membahas nama lain. Coba isi kolom petunjuk.", true);
@@ -272,11 +272,13 @@
       var inf = " Tautan sosmed: " + (nT ? nT + " ditemukan" : "belum ditemukan") + (ekstra.length ? (nT ? ", " : ", ") + ekstra.length + " belum pasti (nama tidak cocok persis)" : "") + "." + (j.modelGagal ? " Model gagal, hanya tautan yang disusun." : "");
       if (!j.ragu) say(status.textContent + inf);
       keHasil();
+      if (root.DEA_LOG) root.DEA_LOG.tulis({ aksi: "artis_draf", status: j.ragu || j.modelGagal ? "sebagian" : "ok", ringkas: (artist.nama_panggung || artist.name) + ": " + j.draft.length + " isian berbukti, " + j.dropped.length + " dibuang, " + s.tampil.length + " ditampilkan, tautan " + nT + " pasti / " + ekstra.length + " belum pasti." + (j.ragu ? " Dea ragu nama." : "") + (j.modelGagal ? " Model gagal." : ""), ms: Date.now() - t0, detail: { artis: artist.nama_panggung || artist.name, ragu: !!j.ragu, modelGagal: !!j.modelGagal, dibuang: j.dropped.length } });
       render(s.tampil, ekstra);
       ringkas(s.sembunyi);
       if ($id("auto") && $id("auto").checked && items.length) await otomatis();
     } catch (e) {
       lancar = false; say(galat(e, "meminta draf"), true);
+      if (root.DEA_LOG) root.DEA_LOG.tulis({ aksi: "artis_draf", status: "gagal", ringkas: slugTeks + ": gagal di tahap " + tahapS + ". " + galat(e, tahapS).slice(0, 300), ms: Date.now() - t0, detail: { slug: slugTeks, tahap: tahapS, galat: String(e.message || e) } });
       if (batch) batch.masalah.push(slugTeks + ": " + String(e.message || e).slice(0, 120));
       else if ($id("auto").checked && !/tidak ditemukan|Belum masuk/.test(e.message || "")) await kabar({ judul: "Masalah draf artis: Dea gagal", isi: String(e.message || e).slice(0, 300) });
     }
@@ -331,7 +333,7 @@
   });
   async function proses(pick, terbit) {
     if (!pick.length || sibuk) return;
-    sibuk = true; segar(); sayAksi("Mengirim " + pick.length + " usulan...");
+    var tK = Date.now(); sibuk = true; segar(); sayAksi("Mengirim " + pick.length + " usulan...");
     var ok = 0, menunggu = 0, alasanTunggu = [], tayangLabel = [], tayangKartu = [], gagal = "", tautanPick = pick.filter(function (x) { return x.d.satu; });
     /* Semua tautan yang dicentang jadi satu usulan; sisanya satu usulan per isian. */
     var kirim = pick.filter(function (x) { return !x.d.satu; }).map(function (x) { return { d: x.d, kartu: [x] }; });
@@ -360,6 +362,7 @@
     var t = setelahKirim(ok, gagal, terbit, menunggu); if (hilang > 0) t.pindah = false;
     sayAksi(t.pesan + (alasanTunggu.length ? " Alasan masuk antrean: " + alasanTunggu.slice(0, 3).join("; ") + "." : "") + (terbaca + hilang ? " Terverifikasi di database: " + terbaca + " dari " + (terbaca + hilang) + "." : ""), !!gagal || menunggu > 0 || hilang > 0);
     try { aksi.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (e) {}
+    if (root.DEA_LOG) root.DEA_LOG.tulis({ aksi: "artis_kirim", status: gagal ? (ok ? "sebagian" : "gagal") : (menunggu || hilang ? "sebagian" : "ok"), ringkas: (artist.nama_panggung || artist.name) + ": " + (terbit ? tayangLabel.length + " tayang, " + menunggu + " masuk antrean" : ok + " masuk antrean") + (hilang ? ", " + hilang + " tidak terbaca di database" : "") + (gagal ? ". Berhenti: " + gagal : "") + ".", ms: Date.now() - tK, detail: { artis: artist.nama_panggung || artist.name, terbit: !!terbit, tayang: tayangLabel, menunggu: menunggu, alasanMenunggu: alasanTunggu, hilang: hilang, galat: gagal } });
     if (terbit && batch) {
       var an = artist.nama_panggung || artist.name; batch.tayang += tayangLabel.length; batch.menunggu += menunggu;
       if (tayangLabel.length) batch.detail.push(an + ": " + tayangLabel.join(", "));

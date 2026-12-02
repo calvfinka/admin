@@ -161,7 +161,7 @@ function render(){
   var rb=$("aiRange");if(rb)rb.hidden=S.tab!=="ringkas";
   [].forEach.call(document.querySelectorAll("#aiTabs [data-t]"),function(b){b.classList.toggle("on",b.dataset.t===S.tab)});
   [].forEach.call(document.querySelectorAll("#aiRange [data-d]"),function(b){b.classList.toggle("on",+b.dataset.d===S.days)});
-  var h=S.tab==="ringkas"?summary():S.tab==="orang"?orang():S.tab==="tinjau"?review():S.tab==="latih"?training():status();
+  var h=S.tab==="ringkas"?summary():S.tab==="orang"?orang():S.tab==="tinjau"?review():S.tab==="latih"?training():S.tab==="log"?(window.DEA_LOG?DEA_LOG.html():'<p class="meta">Modul log belum dimuat. Muat ulang halaman.</p>'):status();
   var b=$("aiBody");if(b)b.innerHTML=h}
 function loadStats(){S.loading=true;S.fail="";render();
   return rpc("admin_ai_stats",{p_days:S.days}).then(function(d){S.stats=d}).catch(function(e){S.fail=e&&e.message||"Gagal"}).then(function(){S.loading=false;render()})}
@@ -179,10 +179,12 @@ function go(t){S.tab=t;
   else if(t==="tinjau"&&!S.rows.length&&!S.rloading)loadReview();
   else if(t==="latih"&&!S.runs)loadRuns();
   else if(t==="status"&&!S.hloading)loadHealth();
+  else if(t==="log"&&window.DEA_LOG){DEA_LOG.muat(render);return}
   render()}
 
 box.addEventListener("click",async function(e){
   var b=e.target.closest("button");if(!b)return;
+  if(b.dataset.lg&&window.DEA_LOG){DEA_LOG.klik(b,render);return}
   if(b.dataset.t){go(b.dataset.t);return}
   if(b.dataset.d){S.days=+b.dataset.d;S.stats=null;loadStats();return}
   if(b.dataset.pq){S.pq=($("aiQ")||{}).value||"";loadPeople();return}

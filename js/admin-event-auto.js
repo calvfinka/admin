@@ -46,8 +46,8 @@ window.EVT_AUTO_UI={allEvents:allEvents,token:token,simpanPoster:simpanPoster,bl
 
 function run(){
   if(busy)return;busy=true;btn.disabled=true;btn.textContent="Sedang bekerja…";
-  var L=[],tok,cities,rows;
-  function step(t){L.push(esc(t));log(L)}
+  var L=[],tok,cities,rows,t0=Date.now(),tahap="mulai";
+  function step(t){tahap=t;L.push(esc(t));log(L)}
   step("Membaca postingan yang sudah ada…");
   return token().then(function(t){tok=t;return Promise.all([allEvents(),sbc.from("cities").select("id,name").order("name")])}).then(function(r){
     rows=r[0];if(r[1].error)throw r[1].error;cities=r[1].data||[];
@@ -71,9 +71,10 @@ function run(){
     var out=["Selesai. "+r.saved.length+" postingan dibuat."];
     r.saved.forEach(function(s){out.push("• "+esc(s.ev.title)+" — "+esc(s.ev.city)+", "+esc(s.ev.event_date)+" — <b>"+(s.status==="published"?"Terbit":"Draft")+"</b>"+(s.ev.catatan&&s.ev.catatan.length&&s.status!=="published"?" ("+esc(s.ev.catatan.join("; "))+")":"")+(s.poster?"":" · tanpa poster"))});
     if(r.dups.length){out.push("Dilewati ("+r.dups.length+"):");r.dups.slice(0,12).forEach(function(x){out.push("• "+esc(x.title)+" — "+esc(x.alasan))})}
+    if(window.DEA_LOG)DEA_LOG.tulis({aksi:"event_auto",status:r.saved.length?"ok":"sebagian",ringkas:r.saved.length+" postingan dibuat, "+r.dups.length+" dilewati.",ms:Date.now()-t0,detail:{dibuat:r.saved.map(function(s){return{judul:s.ev.title,kota:s.ev.city,status:s.status,poster:s.poster}}),dilewati:r.dups.slice(0,20).map(function(x){return{judul:x.title,alasan:x.alasan}})}});
     log(out,true);say(r.saved.length?r.saved.length+" event otomatis dibuat.":"Tidak ada event baru yang lolos verifikasi kali ini.",r.saved.length?"ok":"err");
     var q=$("flQ");if(q)q.dispatchEvent(new Event("input"))
-  }).catch(function(e){log(L.concat(['<b>Gagal:</b> '+esc((e&&e.message)||"Coba lagi.")]),true);say((e&&e.message)||"Gagal membuat event otomatis.","err")})
+  }).catch(function(e){if(window.DEA_LOG)DEA_LOG.tulis({aksi:"event_auto",status:"gagal",ringkas:"Gagal di tahap: "+String(tahap).slice(0,120)+". "+String((e&&e.message)||"tanpa keterangan").slice(0,300),ms:Date.now()-t0,detail:{tahap:tahap,galat:(e&&e.message)||String(e)}});log(L.concat(['<b>Gagal:</b> '+esc((e&&e.message)||"Coba lagi.")]),true);say((e&&e.message)||"Gagal membuat event otomatis.","err")})
   .then(function(){busy=false;btn.disabled=false;btn.textContent="Buat Event Otomatis"})}
 
 function init(){
