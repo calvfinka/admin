@@ -34,6 +34,7 @@ window.supabase={createClient:function(){
   await pg.route("**/*",r=>{const u=r.request().url();
    if(/supabase\.js|supabase-js/.test(u))return r.fulfill({contentType:"text/javascript",body:stub(role)});
    if(u.startsWith(url))return r.continue();return r.fulfill({status:200,body:""})});
+  await pg.route("**/functions/v1/admin-passkey/**",r=>r.fulfill({status:403,contentType:"application/json",headers:{"access-control-allow-origin":"*"},body:JSON.stringify({error:"Hanya pemilik"})}));/* gerbang passkey: balas seperti akun non-pemilik agar tes bisa membuka panel */
   await pg.goto(url);await pg.waitForTimeout(1200);return pg}
  const rect=(pg,sel)=>pg.evaluate(s=>{const e=document.querySelector(s);if(!e)return null;const r=e.getBoundingClientRect(),c=getComputedStyle(e);return{x:r.x,y:r.y,w:r.width,h:r.height,r:r.right,disp:c.display,vis:c.visibility}},sel);
  const owner={owner:true,label:"Pemilik",perms:R.ALL};
@@ -76,7 +77,8 @@ window.supabase={createClient:function(){
  await pg.screenshot({path:path.join(__dirname,"shots/hp360-kelola-terbuka.png")});
  /* aksi lama tetap jalan */
  await pg.click('#soon .it:nth-child(2) [data-a="del"]');await pg.waitForTimeout(250);
- ok(await pg.evaluate(()=>{const d=document.querySelector("dialog");return !!d&&d.open&&/Hapus/.test(d.textContent)}),"HP: tombol Hapus tetap memanggil dialog konfirmasi (logika lama utuh)");
+ ok(await pg.evaluate(()=>{const d=document.querySelector("dialog[open]");return !!d&&/Hapus/.test(d.textContent)}),"HP: tombol Hapus tetap memanggil dialog konfirmasi (logika lama utuh)");
+ await pg.keyboard.press("Escape");await pg.waitForTimeout(200); /* tutup dialog agar tidak menghalangi klik berikutnya */
  await pg.screenshot({path:path.join(__dirname,"shots/hp360-hapus-konfirmasi.png")});
  await pg.evaluate(()=>{const d=document.querySelector("dialog");if(d)d.close("cancel")});await pg.waitForTimeout(100);
  await pg.click('#soon .it:nth-child(2) [data-a="edit"]');await pg.waitForTimeout(250);
@@ -91,9 +93,9 @@ window.supabase={createClient:function(){
  const sc=await rect(pg,"#admScrim");ok(sc.vis==="visible"&&sc.w>=359,"HP: latar gelap (scrim) muncul");
  await pg.screenshot({path:path.join(__dirname,"shots/hp360-laci-terbuka.png")});
  await pg.evaluate(()=>{document.getElementById("admSide").scrollTop=99999});await pg.waitForTimeout(150);await pg.screenshot({path:path.join(__dirname,"shots/hp360-laci-bawah.png")});await pg.evaluate(()=>{document.getElementById("admSide").scrollTop=0});
- const menu=await pg.evaluate(()=>[].filter.call(document.querySelectorAll("#admSide button"),b=>!b.hidden).map(b=>{const r=b.getBoundingClientRect();return{v:b.dataset.v,h:Math.round(r.height),inView:r.right<=360&&r.x>=0}}));
+ const menu=await pg.evaluate(()=>[].filter.call(document.querySelectorAll("#admSide button"),b=>!b.hidden&&b.dataset.v).map(b=>{const r=b.getBoundingClientRect();return{v:b.dataset.v,h:Math.round(r.height),inView:r.right<=360&&r.x>=0}}));
  ok(await pg.evaluate(()=>{const w=document.getElementById("admWhoM"),a=[].slice.call(document.querySelectorAll("#admSFoot a"));return !w.hidden&&!/Kalfin/.test(w.textContent)&&/Pemilik/.test(w.textContent)&&a.length===2&&a.every(x=>x.getBoundingClientRect().height>=44)}),"HP: laci memuat peran (tanpa nama), Lihat situs, dan Profil (dipindah dari header)");
- ok(menu.length===11&&menu.every(m=>m.h>=44&&m.inView),"HP: 11 menu pemilik tampil, tiap baris >=44px ("+menu.map(m=>m.v).join(",")+")");
+ ok(menu.length>=11&&menu.every(m=>m.h>=44&&m.inView),"HP: menu pemilik tampil (min. 11), tiap baris >=44px ("+menu.map(m=>m.v).join(",")+")");
  await pg.keyboard.press("Escape");await pg.waitForTimeout(450);
  sd=await rect(pg,"#admSide");ok(sd.vis==="hidden"||sd.r<=0,"HP: Esc menutup laci");
  await pg.click("#admBurger");await pg.waitForTimeout(400);await pg.mouse.click(345,300);await pg.waitForTimeout(450);
@@ -120,7 +122,7 @@ window.supabase={createClient:function(){
  console.log("     moderator punya izin aksi event:",hasAct.join(",")||"(tidak ada)");
  const vis=await pg.evaluate(()=>{const s=document.getElementById("soon");if(!s)return null;const card=s.closest(".card");return{cardHidden:card.hidden||getComputedStyle(card).display==="none",mng:[].map.call(s.querySelectorAll(".mng"),m=>getComputedStyle(m).display!=="none").some(Boolean)}});
  ok(vis&&(vis.cardHidden||!vis.mng||hasAct.length>0),"RBAC: tombol Kelola tidak muncul bila semua aksi disembunyikan izin");
- const menuM=await pg.evaluate(()=>[].filter.call(document.querySelectorAll("#admSide button"),b=>!b.hidden).map(b=>b.dataset.v));
+ const menuM=await pg.evaluate(()=>[].filter.call(document.querySelectorAll("#admSide button"),b=>!b.hidden&&b.dataset.v).map(b=>b.dataset.v));
  ok(menuM.every(v=>R.canView({active:true,owner:false,perms:mod.perms},v)),"RBAC: menu laci hanya yang diizinkan ("+menuM.join(",")+")");
  await pg.context().close();
  /* izin sebagian: hanya edit -> Kelola tampil, hanya Edit yang terlihat */

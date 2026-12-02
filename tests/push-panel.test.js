@@ -18,6 +18,7 @@ function mount(handlers){
   g.Intl=Intl;g.Date=Date;g.Promise=Promise;g.console=console;
   g.MutationObserver=function(cb){this.observe=()=>{box.hidden=false;cb()}};
   g.sb={rpc:async(fn)=>{const h=handlers[fn];if(!h)return{error:{message:"Could not find the function public."+fn+" in the schema cache"}};return h()},functions:{invoke:async()=>({data:{}})}};
+  const RB=require("../js/rbac-core.js");g.RBAC=RB;g.IB_ADMIN={active:true,owner:true,perms:RB.ALL}; /* Pemilik: tombol tampil mengikuti izin */
   vm.createContext(g);vm.runInContext(CORE,g);vm.runInContext(PANEL,g);
   return{body,g};
 }

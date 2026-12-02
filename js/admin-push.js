@@ -1,4 +1,4 @@
-/* Panel Admin > Notifikasi (khusus Pemilik): penjelasan, siapa yang mengaktifkan, pengukuran, tes push ke akun sendiri, daftar langganan, bersihkan data uji.
+/* Panel Admin > Notifikasi (Pemilik, atau staf berizin push.view / push.test / push.manage; tombol mengikuti izin, penegakan di database): penjelasan, siapa yang mengaktifkan, pengukuran, tes push ke akun sendiri, daftar langganan, bersihkan data uji.
    Data dari supabase/admin_push.sql (admin_push_overview / _delete_subs / _delete_tests / _lock), admin_push_stats.sql dan admin_push_people.sql.
    Tes kirim memanggil Edge Function push-digest dengan {test:true}: hanya ke perangkat milik akun yang login. */
 (function(){
@@ -10,6 +10,8 @@ function rpc(fn,a){return window.sb.rpc(fn,a||{}).then(function(r){if(r.error)th
 function dt(ts){if(!ts)return"-";try{return new Intl.DateTimeFormat("id-ID",{timeZone:"Asia/Jakarta",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}).format(new Date(ts))}catch(e){return"-"}}
 function missing(m){return/admin_push_|does not exist|Could not find the function|schema cache/i.test(m||"")}
 function kp(l,v){return'<div class="kp"><small>'+esc(l)+'</small><b>'+esc(v)+'</b></div>'}
+/* izin untuk tampilan saja (database tetap menolak bila tidak berizin); tanpa data admin = hanya melihat */
+function can(p){var R=window.RBAC,A=window.IB_ADMIN;return !!(R&&A&&R.can(A,p))}
 function sel(o){return Object.keys(o).filter(function(k){return o[k]})}
 
 function statsCard(){
@@ -31,7 +33,7 @@ function helpCard(){
     '<p class="meta">1. Pengguna mengaktifkan sendiri di situs utama: Profil &gt; Notifikasi konser. Panel ini tidak bisa mengaktifkan atas nama pengguna.</p>'+
     '<p class="meta">2. Sekali sehari (sekitar 10.00 WIB) server mengirim ringkasan event baru sesuai kota, jangkauan, dan jenis acara pilihan pengguna.</p>'+
     '<p class="meta">3. Di sini kamu melihat: siapa yang aktif, apakah kiriman sampai, dan berapa yang mengetuk notifikasi.</p>'+
-    '<p class="meta">4. Aman: hanya Pemilik yang bisa membuka menu ini, email disamarkan, dan koordinat pengguna tidak pernah disimpan. Tombol hapus hanya mencabut langganan; pengguna bisa mengaktifkan lagi kapan saja.</p></details>'}
+    '<p class="meta">4. Aman: hanya Pemilik atau staf berizin yang bisa membuka menu ini, tombol mengikuti izin, email disamarkan, dan koordinat pengguna tidak pernah disimpan. Tombol hapus hanya mencabut langganan; pengguna bisa mengaktifkan lagi kapan saja.</p></details>'}
 
 function peopleCard(){
   var h='<div class="card"><h3>Siapa yang mengaktifkan</h3>';
@@ -59,24 +61,24 @@ function render(){
       '</p><p><button class="btn ghost sm" data-a="reload" type="button">Coba lagi</button></p></div>';return}
   var d=S.d;if(!d)return;
   var live={};(d.subs||[]).forEach(function(s){live[s.id]=1});Object.keys(S.selS).forEach(function(k){if(!live[k])delete S.selS[k]});   // centang lama untuk langganan yang sudah tidak ada tidak ikut terhitung
-  var h='';
+  var h='',M=can("push.manage");
   if(S.note)h+='<div class="card ok"><p>'+esc(S.note)+'</p></div>';
   h+=helpCard();
   h+='<div class="st5">'+kp("Langganan",d.total)+kp("Gagal / bermasalah",d.failing)+kp("Akan menerima kiriman berikut",d.due)+kp("Perangkat akunmu",d.mine)+'</div>';
   h+='<p class="meta">Langganan = perangkat yang sudah mengaktifkan. Gagal = pengiriman terakhir ditolak (biasanya aplikasi dihapus atau izin dicabut). Akan menerima = langganan yang punya event baru untuk kiriman berikutnya. Perangkat akunmu = milik akun yang sedang login (dipakai untuk tes).</p>';
   h+=peopleCard();
   h+=statsCard();
-  h+='<div class="card"><h3>Tes kirim ke akunmu</h3><p class="meta">Memastikan jalur kirim bekerja (server &rarr; layanan push &rarr; HP). Mengirim satu notifikasi "[TEST]" hanya ke perangkat yang berlangganan dengan akun yang sedang login. Pengguna lain tidak disentuh.</p>'+
+  if(can("push.test"))h+='<div class="card"><h3>Tes kirim ke akunmu</h3><p class="meta">Memastikan jalur kirim bekerja (server &rarr; layanan push &rarr; HP). Mengirim satu notifikasi "[TEST]" hanya ke perangkat yang berlangganan dengan akun yang sedang login. Pengguna lain tidak disentuh.</p>'+
     '<p><button class="btn pri sm" data-a="test" type="button"'+(S.busy||!d.mine?" disabled":"")+'>Kirim tes ke perangkat saya</button></p>'+
     (d.mine?"":'<p class="meta">Belum ada langganan untuk akun ini. Di HP, buka situs utama &gt; Profil &gt; Notifikasi konser, lalu aktifkan.</p>')+'</div>';
 
   var subs=d.subs||[];
   h+='<div class="card"><h3>Daftar perangkat ('+subs.length+(d.total>subs.length?" dari "+d.total:"")+')</h3>'+
-    '<p class="meta">Email disamarkan. Centang yang mau dihapus; langganan yang gagal berulang biasanya sudah tidak berlaku. Menghapus hanya mencabut langganan perangkat itu; pemiliknya bisa mengaktifkan lagi.</p>'+
-    '<p><button class="btn ghost sm" data-a="pickfail" type="button">Pilih yang gagal</button> <button class="btn ghost sm" data-a="delsubs" type="button">Hapus terpilih ('+sel(S.selS).length+')</button></p>';
+    '<p class="meta">Email disamarkan.'+(M?' Centang yang mau dihapus; langganan yang gagal berulang biasanya sudah tidak berlaku. Menghapus hanya mencabut langganan perangkat itu; pemiliknya bisa mengaktifkan lagi.':'')+'</p>'+
+    (M?'<p><button class="btn ghost sm" data-a="pickfail" type="button">Pilih yang gagal</button> <button class="btn ghost sm" data-a="delsubs" type="button">Hapus terpilih ('+sel(S.selS).length+')</button></p>':'');
   if(!subs.length)h+='<p class="meta">Belum ada langganan.</p>';
   subs.forEach(function(s){
-    h+='<label class="it" style="display:flex;gap:10px;align-items:flex-start;padding:8px 0"><input type="checkbox" data-s="'+s.id+'"'+(S.selS[s.id]?" checked":"")+'>'+
+    h+='<label class="it" style="display:flex;gap:10px;align-items:flex-start;padding:8px 0">'+(M?'<input type="checkbox" data-s="'+s.id+'"'+(S.selS[s.id]?" checked":"")+'>':'')+
       '<span><b>#'+s.id+' · '+esc(s.city)+'</b>'+(s.mine?" (akunmu)":"")+'<br><span class="meta">'+esc(s.email||"-")+' · '+esc(s.host||"")+' · radius '+s.radius_km+' km · '+esc((s.categories||[]).join(", "))+
       '<br>dibuat '+dt(s.created_at)+' · terakhir kirim '+dt(s.last_sent_at)+(s.fail_count?' · <b>gagal '+s.fail_count+'x</b>':"")+'</span></span></label>'});
   h+='</div>';
@@ -85,12 +87,12 @@ function render(){
   h+='<div class="card"><h3>Data uji di event ('+ts.length+')</h3><p class="meta">Hanya event bertanda uji (alamat dimulai <code>test-</code> atau judul diawali [TEST]). Cek daftarnya dulu, baru hapus.</p>';
   if(!ts.length)h+='<p class="meta">Tidak ada event uji. Bersih.</p>';
   else{
-    ts.forEach(function(t){h+='<label class="it" style="display:flex;gap:10px;align-items:flex-start;padding:8px 0"><input type="checkbox" data-t="'+esc(t.slug)+'"'+(S.selT[t.slug]?" checked":"")+'>'+
+    ts.forEach(function(t){h+='<label class="it" style="display:flex;gap:10px;align-items:flex-start;padding:8px 0">'+(M?'<input type="checkbox" data-t="'+esc(t.slug)+'"'+(S.selT[t.slug]?" checked":"")+'>':'')+
       '<span><b>'+esc(t.title)+'</b><br><span class="meta">'+esc(t.slug)+' · '+esc(t.status)+' · '+esc(t.event_date||"")+'</span></span></label>'});
-    h+='<p><button class="btn ghost sm" data-a="deltests" type="button">Hapus terpilih ('+sel(S.selT).length+')</button></p>'}
+    if(M)h+='<p><button class="btn ghost sm" data-a="deltests" type="button">Hapus terpilih ('+sel(S.selT).length+')</button></p>'}
   h+='</div>';
 
-  h+='<div class="card"><h3>Cegah kirim ulang</h3><p class="meta">Menandai semua langganan "sudah menerima sampai sekarang", jadi kiriman terjadwal berikutnya hanya membawa event yang terbit sesudah ini. Pakai setelah selesai uji.</p>'+
+  if(M)h+='<div class="card"><h3>Cegah kirim ulang</h3><p class="meta">Menandai semua langganan "sudah menerima sampai sekarang", jadi kiriman terjadwal berikutnya hanya membawa event yang terbit sesudah ini. Pakai setelah selesai uji.</p>'+
     '<p><button class="btn ghost sm" data-a="lock" type="button">Kunci semua langganan</button></p></div>';
   body.innerHTML=h;
 }
@@ -108,6 +110,8 @@ body.addEventListener("change",function(ev){var c=ev.target;if(c.dataset.s)S.sel
 
 body.addEventListener("click",function(ev){
   var b=ev.target.closest("[data-a]");if(!b)return;var a=b.dataset.a;
+  var need={test:"push.test",pickfail:"push.manage",delsubs:"push.manage",deltests:"push.manage",lock:"push.manage"}[a];
+  if(need&&!can(need)){S.note="Kamu tidak punya izin untuk aksi ini.";return render()}
   if(a==="reload")return load();
   if(a==="pickfail"){S.selS={};((S.d&&S.d.subs)||[]).forEach(function(s){if(s.fail_count>0)S.selS[s.id]=true});S.note=sel(S.selS).length?"":"Tidak ada langganan yang gagal.";return render()}
   if(a==="test"){if(S.busy)return;S.busy=true;S.note="Mengirim tes…";render();

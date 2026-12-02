@@ -27,6 +27,7 @@ window.supabase={createClient:function(){var me=${JSON.stringify(role)};function
  const shots=process.env.SHOTS;if(shots)fs.mkdirSync(path.join(__dirname,"shots"),{recursive:true});
  async function open(role,o){o=o||{};const pg=await b.newPage({viewport:o.vp||{width:1200,height:1000}});const errs=[];pg.on("pageerror",e=>errs.push(e.message));
   await pg.route("**/*",r=>{const u=r.request().url();if(/supabase\.js|supabase-js/.test(u))return r.fulfill({contentType:"text/javascript",body:stub(role,o.missing)});if(u.startsWith(url))return r.continue();return r.fulfill({status:200,body:""})});
+  await pg.route("**/functions/v1/admin-passkey/**",r=>r.fulfill({status:403,contentType:"application/json",headers:{"access-control-allow-origin":"*"},body:JSON.stringify({error:"Hanya pemilik"})}));/* gerbang passkey: balas seperti akun non-pemilik agar tes bisa membuka panel */
   await pg.goto(url);await pg.waitForTimeout(1200);return{pg,errs}}
  const vis=(pg,s)=>pg.evaluate(s=>{const e=document.querySelector(s);return !!e&&!e.hidden&&e.offsetParent!==null},s);
  const owner={owner:true,label:"Pemilik",perms:R.ALL};

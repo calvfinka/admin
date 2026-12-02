@@ -1,6 +1,6 @@
 const {chromium}=require("/opt/npm-tools/node_modules/playwright");
 const http=require("http"),fs=require("fs"),path=require("path");
-const root="/home/claude/w/admin/admin-main";
+const root=require("path").join(__dirname,"..");
 const srv=http.createServer((q,s)=>{let p=path.join(root,decodeURIComponent(q.url.split("?")[0]));if(p.endsWith("/"))p+="index.html";
   if(!fs.existsSync(p)){s.writeHead(404);return s.end()}const ext=path.extname(p);s.writeHead(200,{"content-type":{".html":"text/html",".js":"text/javascript",".css":"text/css"}[ext]||"application/octet-stream"});s.end(fs.readFileSync(p))}).listen(0);
 const stub=(role)=>`
@@ -27,10 +27,11 @@ window.supabase={createClient:function(){
   await pg.route("**/*",r=>{const u=r.request().url();
     if(/supabase\.js|supabase-js/.test(u))return r.fulfill({contentType:"text/javascript",body:stub(role)});
     if(u.startsWith(url))return r.continue();return r.fulfill({status:200,body:""})});
+  await pg.route("**/functions/v1/admin-passkey/**",r=>r.fulfill({status:403,contentType:"application/json",headers:{"access-control-allow-origin":"*"},body:JSON.stringify({error:"Hanya pemilik"})}));/* gerbang passkey: balas seperti akun non-pemilik */
   await pg.goto(url);await pg.waitForTimeout(1200);
   const vis=async(sel)=>pg.evaluate(s=>{const e=document.querySelector(s);return !!e&&!e.hidden&&e.offsetParent!==null},sel);
   const panel=await vis("#panel");ok(panel,role.label+": panel terbuka");
-  const side=await pg.evaluate(()=>[].filter.call(document.querySelectorAll("#admSide button"),b=>!b.hidden).map(b=>b.dataset.v));
+  const side=await pg.evaluate(()=>[].filter.call(document.querySelectorAll("#admSide button"),b=>!b.hidden&&b.dataset.v).map(b=>b.dataset.v));
   const exp=R.allowedViews({active:true,owner:role.owner,perms:role.perms}).filter(v=>v!=="admins"||role.owner);
   console.log("     menu terlihat:",side.join(","));
   ok(side.every(v=>R.canView({active:true,owner:role.owner,perms:role.perms},v)),role.label+": menu hanya yang diizinkan");
