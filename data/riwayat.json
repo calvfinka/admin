@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-02T07:31:33Z",
+  "judul": "Tes draf artis: ikuti alur terbit otomatis"
+ },
+ {
   "tanggal": "2026-12-02T07:18:01Z",
   "judul": "Admin tahap belajar"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-11-29T04:02:56Z",
   "judul": "Link resmi: judul dilewati tanpa peringatan, shortener ditolak"
- },
- {
-  "tanggal": "2026-11-29T04:02:12Z",
-  "judul": "Hapus berkas artis yang salah masuk repo admin"
  }
 ]
