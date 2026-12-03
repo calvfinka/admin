@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-03T00:35:09Z",
+  "judul": "Dea di latar belakang (panel)"
+ },
+ {
   "tanggal": "2026-12-02T18:32:23Z",
   "judul": "Admin: rundown dirapikan otomatis saat ditempel"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-11-29T05:08:03Z",
   "judul": "artis-edit.js dan tes alur: pratinjau link"
- },
- {
-  "tanggal": "2026-11-29T04:53:17Z",
-  "judul": "artis-edit.js samakan dengan repo artis; tes alur versi baru"
  }
 ]
