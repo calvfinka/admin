@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-03T06:46:23Z",
+  "judul": "Dea draft: saran nama artis saat mengetik"
+ },
+ {
   "tanggal": "2026-12-03T06:34:57Z",
   "judul": "Panel Dea draft: rincian per artis, tahap live, banner jeda, tombol Coba lagi, pemakaian pencarian"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-11-29T09:48:24Z",
   "judul": "Draf Dea: penyaring, bar kirim, peringatan dipisah, dua kolom desktop"
- },
- {
-  "tanggal": "2026-11-29T09:06:12Z",
-  "judul": "Admin: menu ke Draf Dea di tab Artis"
  }
 ]
