@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-03T05:37:55Z",
+  "judul": "lengkapi: bersih url, tandai gagal"
+ },
+ {
   "tanggal": "2026-12-03T00:35:09Z",
   "judul": "Dea di latar belakang (panel)"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-11-29T07:06:23Z",
   "judul": "feat: panel admin bisa dipasang sebagai PWA (manifest, service worker, ikon)"
- },
- {
-  "tanggal": "2026-11-29T05:08:03Z",
-  "judul": "artis-edit.js dan tes alur: pratinjau link"
  }
 ]
