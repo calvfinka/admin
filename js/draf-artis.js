@@ -141,7 +141,7 @@
     if (q.status === "skipped") return out.concat(t(false, "Dilewati: " + (q.pesan || ""), q.finished_at));
     out.push(q.started_at ? t(true, "Diambil server", q.started_at) : t(null, "Menunggu giliran server"));
     if (q.status === "failed") return out.concat(t(false, "Gagal: " + (q.pesan || ""), q.finished_at));
-    if (q.status !== "done") return out.concat(t(null, q.status === "running" ? "Sedang mencari dan menilai" : "Pencarian data"));
+    if (q.status !== "done") return out.concat(t(null, q.status === "running" ? (q.tahap || "Sedang mencari dan menilai") : "Pencarian data"));
     out.push(t(true, "Selesai diproses: " + (q.pesan || ""), q.finished_at));
     if (!edits) return out.concat(t(null, "Belum bisa memeriksa database"));
     var dari = Date.parse(q.started_at), sampai = Date.parse(q.finished_at) + 60000;
@@ -150,7 +150,52 @@
     if (!m.length) return out.concat(t(null, "Tidak ada data baru di database"));
     return out.concat(t(true, "Terbukti di database: " + n("approved") + " tayang, " + n("pending") + " menunggu persetujuan" + (n("rejected") ? ", " + n("rejected") + " ditolak" : "")));
   }
-  root.DrafArtis = { tahapAntrean: tahapAntrean, pisahTautan: pisahTautan, sudahTerbit: sudahTerbit, pilihBerikut: pilihBerikut, ringkasBatch: ringkasBatch, ringkasEmail: ringkasEmail, amanOtomatis: amanOtomatis, pecahTautan: pecahTautan, kartuKandidat: kartuKandidat, susunTautan: susunTautan, urut: urut, setelahKirim: setelahKirim, selisihY: selisihY, aman: aman, ringkasLink: ringkasLink, pecahAlasan: pecahAlasan, labelKirim: labelKirim, alasanTahan: alasanTahan, tampil: tampil, keSlug: keSlug };
+  /* Rincian satu proses (kolom rincian dari Worker): baris teks siap tampil, tiap baris { kelas, teks }. */
+  var FIELD = { label: "Label", genre: "Genre", kota_asal: "Kota asal", bio_singkat: "Bio", members: "Anggota", songs: "Lagu", alias: "Nama lain", links: "Tautan", nama_asli: "Nama asli", tahun_aktif_mulai: "Tahun aktif", tahun_aktif_selesai: "Tahun bubar" };
+  var HASIL = { tayang: ["ok", "✓ Tayang"], menunggu: ["belum", "○ Menunggu persetujuan"], dibuang: ["belum", "– Tidak dikirim"], dilewati: ["belum", "– Dilewati"], gagal: ["gagal", "✕ Gagal"] };
+  var KODE_JEDA = { kuota: 1, kunci: 1, tanpa_kunci: 1 };
+  function alasanCari(g) {
+    if (!g) return "";
+    if (g.status === 429) return "kuota habis (429)";
+    if (g.status === 401 || g.status === 403) return "kunci ditolak (" + g.status + ")";
+    if (g.reason === "no_key") return "kunci belum diisi";
+    if (g.reason === "empty") return "tidak ada hasil";
+    return "galat " + (g.status || g.reason || "");
+  }
+  function rincianBaris(r) {
+    var o = [];
+    if (!r || typeof r !== "object") return o;
+    function b(kelas, teks) { o.push({ kelas: kelas, teks: teks }); }
+    if (r.galat) { b("gagal", "Penyebab: " + (r.galat.pesan || r.galat.kode)); if (r.galat.saran) b("saran", "Saran: " + r.galat.saran); }
+    var cari = r.cari || [];
+    if (cari.length) {
+      var ok = cari.filter(function (c) { return c.ok; }).length;
+      b("judul", "Pencarian internet: " + ok + " dari " + cari.length + " berhasil");
+      cari.forEach(function (c) { b(c.ok && c.n ? "ok" : "gagal", (c.ok ? (c.n ? "✓ " : "○ ") : "✕ ") + c.label + ": " + (c.ok ? c.n + " hasil" : alasanCari(c.galat)) + (c.ms ? " · " + (c.ms / 1000).toFixed(1) + " dtk" : "") + (c.provider ? " · " + c.provider : "")); });
+    }
+    var lain = [];
+    if (typeof r.wiki === "number") lain.push("Wikipedia " + r.wiki + " sumber");
+    if (r.mb) lain.push("MusicBrainz " + r.mb.sumber + " sumber, " + r.mb.tautan + " tautan");
+    if (lain.length) b("belum", lain.join(" · "));
+    if (r.sumber && r.sumber.dipakai) b("belum", "Sumber dipakai Dea: " + r.sumber.dipakai + (r.sumber.daftar && r.sumber.daftar.length ? " (" + r.sumber.daftar.slice(0, 6).map(function (x) { return x.host; }).filter(Boolean).join(", ") + (r.sumber.dipakai > 6 ? ", ..." : "") + ")" : ""));
+    if (r.model) b(r.model.ok ? "ok" : "gagal", (r.model.ok ? "✓ Model AI menyusun draf" : "✕ Model AI gagal" + (r.model.galat ? ": " + r.model.galat : "")) + (r.model.percobaan > 1 ? " (dicoba " + r.model.percobaan + "x)" : "") + (r.model.ms ? " · " + (r.model.ms / 1000).toFixed(1) + " dtk" : ""));
+    if (r.ragu) b("gagal", "Dea ragu: sumber mungkin membahas nama lain, tidak ada yang dikirim.");
+    (r.tautan || []).forEach(function (t) { b(t.status === "cocok" ? "ok" : t.status === "salah" ? "gagal" : "belum", "Cek tautan " + t.platform + ": " + (t.status === "cocok" ? "cocok" : t.status === "salah" ? "bukan milik artis" : "belum pasti") + (t.alasan ? " (" + t.alasan + ")" : "")); });
+    var isi = r.isian || [];
+    if (isi.length) b("judul", "Keputusan per isian");
+    isi.forEach(function (x) { var h = HASIL[x.hasil] || ["belum", x.hasil]; b(h[0], h[1] + " · " + (FIELD[x.field] || x.field) + (x.alasan ? ": " + x.alasan : "")); });
+    if (r.ms) b("belum", "Total waktu: " + Math.round(r.ms / 1000) + " dtk");
+    return o;
+  }
+  /* Antrean dijeda Worker bila kegagalan terakhir (<3 jam) soal kuota/kunci pencarian. */
+  function antreanDijeda(rows, sekarang) {
+    var gagal = (rows || []).filter(function (q) { return q.status === "failed" && q.finished_at; }).sort(function (a, b) { return Date.parse(b.finished_at) - Date.parse(a.finished_at); })[0];
+    if (!gagal || !gagal.rincian || !gagal.rincian.galat || !KODE_JEDA[gagal.rincian.galat.kode]) return null;
+    if ((sekarang || Date.now()) - Date.parse(gagal.finished_at) > 3 * 3600e3) return null;
+    return gagal.rincian.galat;
+  }
+  function totalCari(rows) { return (rows || []).reduce(function (n, q) { return n + (Number(q.pencarian) || 0); }, 0); }
+  root.DrafArtis = { rincianBaris: rincianBaris, antreanDijeda: antreanDijeda, totalCari: totalCari, tahapAntrean: tahapAntrean, pisahTautan: pisahTautan, sudahTerbit: sudahTerbit, pilihBerikut: pilihBerikut, ringkasBatch: ringkasBatch, ringkasEmail: ringkasEmail, amanOtomatis: amanOtomatis, pecahTautan: pecahTautan, kartuKandidat: kartuKandidat, susunTautan: susunTautan, urut: urut, setelahKirim: setelahKirim, selisihY: selisihY, aman: aman, ringkasLink: ringkasLink, pecahAlasan: pecahAlasan, labelKirim: labelKirim, alasanTahan: alasanTahan, tampil: tampil, keSlug: keSlug };
   if (typeof document === "undefined") return;
 
   var $id = function (i) { return document.getElementById(i); };
@@ -306,14 +351,22 @@
 
   /* ---- Antrean latar belakang: dikerjakan Worker Dea, jadi halaman boleh ditutup (supabase/artist_draft_queue.sql). ---- */
   function jam(t) { return t ? new Date(t).toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit" }) : ""; }
+  var terbuka = {};
+  async function cobaLagi(id, tombol) {
+    tombol.disabled = true;
+    try { must(await sb.rpc("artist_draft_retry", { p_id: id })); $id("prog").textContent = "Dimasukkan antrean lagi."; } catch (e) { $id("prog").textContent = e.message || String(e); }
+    muatAntrean();
+  }
   async function muatAntrean() {
     if (!window.sb) return;
-    var kolom = "artist_id,status,pesan,created_at,started_at,finished_at,artists(nama_panggung)";
+    var kolom = "id,artist_id,status,pesan,tahap,rincian,created_at,started_at,finished_at,artists(nama_panggung)";
     /* Yang sedang/ sudah dikerjakan tampil di atas (terbaru dulu), lalu yang menunggu menurut urutan giliran server. */
+    var awalBulan = new Date(Date.now() + 7 * 3600e3); awalBulan = new Date(Date.UTC(awalBulan.getUTCFullYear(), awalBulan.getUTCMonth(), 1) - 7 * 3600e3).toISOString();
     var hs = await Promise.all([
       sb.from("artist_draft_queue").select(kolom).neq("status", "queued").order("started_at", { ascending: false }).limit(12),
       sb.from("artist_draft_queue").select(kolom).eq("status", "queued").order("created_at", { ascending: true }).order("id", { ascending: true }).limit(8),
-      sb.from("artist_draft_queue").select("id", { count: "exact", head: true }).eq("status", "queued")
+      sb.from("artist_draft_queue").select("id", { count: "exact", head: true }).eq("status", "queued"),
+      sb.from("artist_draft_queue").select("pencarian").gte("finished_at", awalBulan).limit(2000)
     ]);
     var r = { error: hs[0].error || hs[1].error, data: (hs[0].data || []).concat(hs[1].data || []) }, nAntre = hs[2].count;
     var box = $id("antrean");
@@ -330,8 +383,20 @@
       tahapAntrean(q, terbaca ? edits : null).forEach(function (t) {
         li.append(el("span", t.ikon + " " + t.teks + (t.waktu ? " · " + jam(t.waktu) : ""), "tahap " + t.kelas));
       });
+      var rb = rincianBaris(q.rincian);
+      if (q.status === "failed" || q.status === "skipped") { var cl = el("button", "Coba lagi", "coba"); cl.type = "button"; cl.addEventListener("click", function () { cobaLagi(q.id, cl); }); li.append(cl); }
+      if (rb.length) {
+        var d = el("details", "", "rincian"); d.dataset.id = q.id; d.open = !!terbuka[q.id];
+        d.addEventListener("toggle", function () { terbuka[q.id] = d.open; });
+        d.append(el("summary", "Rincian (" + rb.length + " baris)"));
+        rb.forEach(function (x) { d.append(el("span", x.teks, "rb " + x.kelas)); });
+        li.append(d);
+      }
       box.append(li);
     });
+    var gj = antreanDijeda(rows), bj = $id("jeda");
+    bj.hidden = !gj; if (gj) bj.textContent = "Antrean dijeda otomatis: " + (gj.pesan || gj.kode) + ". " + (gj.saran || "");
+    var pakai = totalCari(hs[3].data); $id("pakai").textContent = pakai ? "Pencarian lewat antrean bulan ini: " + pakai + " (kuota Tavily gratis 1.000 per bulan; tiap artis kira-kira 6)." : "";
     $id("cekjam").textContent = rows.length ? "Dicek " + jam(Date.now()) + " WIB, diperbarui tiap 30 detik." + (nAntre > 8 ? " Masih menunggu giliran: " + nAntre + " artis (8 pertama ditampilkan)." : "") : "";
     $id("stop").hidden = !rows.some(function (q) { return q.status === "queued"; });
   }

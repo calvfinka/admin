@@ -108,5 +108,12 @@ test("pindah ke beranda admin lewat ./ dan ada tombol batal; skrip diberi versi 
   const h = readFileSync(new URL("../draf-artis.html", import.meta.url), "utf8");
   assert.match(j, /location\.assign\("\.\/"\)/);
   assert.match(j, /clearTimeout\(id\)/);
-  assert.match(h, /draf-artis\.js\?v=20261203b/);
+  assert.match(h, /draf-artis\.js\?v=20261203c/);
+});
+
+test("panel antrean punya banner jeda, pemakaian pencarian, rincian dan Coba lagi", async () => {
+  const { readFileSync } = await import("node:fs");
+  const h = readFileSync(new URL("../draf-artis.html", import.meta.url), "utf8"), j = readFileSync(new URL("../js/draf-artis.js", import.meta.url), "utf8");
+  assert.match(h, /id="jeda"/); assert.match(h, /id="pakai"/);
+  assert.match(j, /artist_draft_retry/); assert.match(j, /rincian,/); assert.match(j, /pencarian/);
 });

@@ -40,7 +40,7 @@ small{display:block;color:var(--mute)}.nilai,.lm{display:block;white-space:pre-l
 #hero{width:100%;max-width:640px;margin:0 auto;text-align:center;will-change:transform}
 #hero p{font-size:13px}#hero form{text-align:left}#hero #status,#hero #hid{text-align:center}
 body.awal #stage{min-height:calc(100dvh - 16px);justify-content:center;padding-bottom:10dvh}
-#massal{display:flex;gap:8px;margin-top:6px}#massal select{padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:inherit;font:inherit}#all{flex:1}#stop{width:100%;margin-top:6px}.ket{font-size:12px;margin:6px 0 0}#antrean{text-align:left;font-size:13px;gap:6px}.tahap{display:block}.tahap.ok{color:var(--brand)}.tahap.gagal{color:var(--warn)}.tahap.belum{color:var(--mute)}#prog{font-size:13px;text-align:center;margin:6px 0 0}#oto{display:block;font-size:13px;margin:8px 0;text-align:left}#oto input{width:auto;margin-right:6px}#slug{flex:1 1 100%}#hint{flex:1 1 0}
+#massal{display:flex;gap:8px;margin-top:6px}#massal select{padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:inherit;font:inherit}#all{flex:1}#stop{width:100%;margin-top:6px}.ket{font-size:12px;margin:6px 0 0}#antrean{text-align:left;font-size:13px;gap:6px}.tahap{display:block}.jeda{background:var(--card);border:1px solid var(--warn);border-radius:10px;padding:8px 10px;color:var(--warn)}.coba{margin-top:6px;padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:inherit;font:inherit}details.rincian{margin-top:6px}details.rincian summary{cursor:pointer;font-size:12px}.rb{display:block;font-size:12px;margin-top:2px;word-break:break-word}.rb.ok{color:var(--brand)}.rb.gagal{color:var(--warn)}.rb.judul{font-weight:600;margin-top:6px}.rb.saran{font-style:italic}.tahap.ok{color:var(--brand)}.tahap.gagal{color:var(--warn)}.tahap.belum{color:var(--mute)}#prog{font-size:13px;text-align:center;margin:6px 0 0}#oto{display:block;font-size:13px;margin:8px 0;text-align:left}#oto input{width:auto;margin-right:6px}#slug{flex:1 1 100%}#hint{flex:1 1 0}
 #status.cari{animation:napas 1.4s ease-in-out infinite}
 @keyframes napas{50%{opacity:.45}}
 @keyframes masuk{from{opacity:0;transform:translateY(14px)}}
@@ -75,8 +75,10 @@ body.awal #stage{min-height:calc(100dvh - 16px);justify-content:center;padding-b
 <button type="button" id="stop" hidden>Batalkan yang masih menunggu</button>
 <p id="prog" role="status" aria-live="polite"></p>
 <p id="status" role="status"></p>
+<p id="jeda" class="ket jeda" role="alert" hidden></p>
 <ul id="antrean"></ul>
 <p id="cekjam" class="ket"></p>
+<p id="pakai" class="ket"></p>
 </header>
 <ul id="list"></ul>
 <section id="foto" hidden aria-labelledby="ft-judul">
@@ -93,6 +95,6 @@ body.awal #stage{min-height:calc(100dvh - 16px);justify-content:center;padding-b
 <div id="bar" hidden><p id="aksi" role="status" aria-live="polite"></p><div class="baris"><span id="hitung"></span><button id="send" disabled>Centang isian dulu</button></div></div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="js/config.js"></script><script src="js/supa.js"></script><script src="js/dea-belajar.js?v=1"></script><script src="js/dea-log.js?v=2"></script><script src="js/draf-saring.js?v=20261129d"></script><script src="js/link-cek.js?v=2"></script><script src="js/draf-artis.js?v=20261203b"></script><script src="js/draf-foto.js?v=20261201b"></script>
+<script src="js/config.js"></script><script src="js/supa.js"></script><script src="js/dea-belajar.js?v=1"></script><script src="js/dea-log.js?v=2"></script><script src="js/draf-saring.js?v=20261129d"></script><script src="js/link-cek.js?v=2"></script><script src="js/draf-artis.js?v=20261203c"></script><script src="js/draf-foto.js?v=20261201b"></script>
 </body>
 </html>
