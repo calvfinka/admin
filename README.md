@@ -41,6 +41,7 @@ Semua aman dijalankan ulang. Sebelum SQL-nya dijalankan, menu terkait menampilka
 | AI (Dea) > Ringkasan, Tinjau jawaban, Pelatihan | `admin_ai.sql` (setelah `schema.sql` dan `learning.sql`) | Dea |
 | AI (Dea) > Percakapan | `supabase/admin_ai_chat.sql` (setelah `schema_rbac.sql` dan `admin_ai.sql`) | repo ini |
 | AI (Dea) > Log Dea | `supabase/dea_log.sql` | repo ini |
+| Kelola Postingan > Dea di latar belakang | `supabase/event_lengkapi_queue.sql` (setelah `schema_rbac.sql`) | repo ini |
 | AI (Dea) > Log Dea > Yang sudah dipelajari Dea | `supabase/dea_belajar.sql` (Dea mencatat centang/buang usulan dan menghindari sumber yang sering ditolak; membaca `artist_edits` bila ada) | repo ini |
 
 ## Admin tambahan & batas akses
@@ -111,6 +112,16 @@ Privasi dan kontrol:
 - Tombol X di bilah samping Dea hanya menghapus obrolan dari tampilan pengguna. Salinan di panel ini tetap ada sampai masa simpan habis atau dihapus lewat tombol di atas.
 
 Bila tab menampilkan "Percakapan belum dipasang di Supabase", jalankan `admin_ai_chat.sql` lalu muat ulang. Bila daftar kosong padahal SQL sudah jalan, periksa bahwa Worker Dea sudah ter-deploy, pengguna sudah menyalakan saklar, dan secret `SUPABASE_SERVICE_KEY` di Worker terisi dengan kunci service_role.
+
+## Dea di latar belakang (Kelola Postingan > Dea di latar belakang)
+
+Serahkan 10/25/50 event ke Dea, lalu **tutup halaman**. Pekerjaan tersimpan di Supabase (`event_lengkapi_queue`) dan dikerjakan Worker Dea lewat cron 10 menit (sekitar 2 event per jalan; tombol **Jalankan sekarang** memulai tanpa menunggu). Buka panel lagi kapan saja: tombolnya menampilkan lencana jumlah hasil yang menunggu persetujuan.
+
+- Aturan sama dengan Lengkapi dengan Dea: hanya kolom kosong, sumber harus memuat judul + tanggal, yang tidak terbukti dikosongkan. Worker TIDAK menulis ke `events`; kamu menyetujui di panel (RPC `event_lengkapi_terapkan` membaca ulang event dan tidak pernah menimpa isian yang sudah ada; tiap penerapan masuk `admin_audit`: `event.lengkapi.apply`).
+- Dipilih otomatis: event mendatang (bukan naik gunung) dengan kolom kosong, terbit dulu lalu yang paling dekat. Dilewati: yang sudah antre, punya hasil menunggu, atau dicoba 3 hari terakhir. Batas harian 40 event (`LENGKAPI_PER_HARI` di Worker).
+- Gagal sementara (pencarian/model) dicoba ulang otomatis sampai 2 kali; pekerjaan macet > 15 menit dikembalikan ke antrean.
+- Pasang: jalankan `supabase/event_lengkapi_queue.sql` (setelah `schema_rbac.sql`), deploy Worker Dea (`worker/event-antrean.js`), pastikan secret `SUPABASE_SERVICE_KEY` terisi (sama dengan antrean artis). Menyetujui/menolak butuh passkey Pemilik.
+- Berkas: `js/admin-event-antrean.js`. Uji: `node tests/event-antrean-browser.js` (Playwright). Uji Worker ada di repo Dea: `node --test tests/event-antrean.test.mjs`.
 
 ## Artis > Edit teks: Setujui semua
 
