@@ -4,7 +4,7 @@
 (function(){
 var C=window.EVT_AUTO,sbc=window.sb;if(!C||!sbc)return;
 var $=function(i){return document.getElementById(i)},esc=window.esc||function(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};
-var MAXDAY=30,busy=false,box=null,files=[],last=null;
+var MAXDAY=30,busy=false,box=null,files=[],last=null,pending=null;
 function U(){return window.EVT_AUTO_UI}
 function say(t,k){if(window.msg)window.msg(t,k)}
 /* batas harian lunak (hemat kuota model): hitung per hari WIB di browser ini */
@@ -27,15 +27,16 @@ function form(msg){
    '<label class="f">Akun Instagram penyelenggara (opsional)<input id="epIg" type="text" placeholder="@namaakun" maxlength="31"></label>'+
    (msg?'<p class="meta" style="color:var(--err)">'+esc(msg)+"</p>":"")+
    '<div class="row" style="gap:8px"><button class="btn pri sm" id="epGo" type="button">Baca poster</button><button class="btn ghost sm" id="epX" type="button">Tutup</button></div>');
-  $("epX").onclick=function(){box.hidden=true};$("epGo").onclick=baca;
+  $("epX").onclick=function(){box.hidden=true};$("epGo").onclick=function(){baca()};
   /* tempel tautan https lalu otomatis dibaca (tanpa menekan tombol) */
   var L=$("epLink");
   L.addEventListener("paste",function(){setTimeout(function(){if(urls(L.value).length&&!busy)baca()},60)});
   L.addEventListener("keydown",function(ev){if(ev.key==="Enter"){ev.preventDefault();baca()}})}
 
-function baca(){
+function baca(ov){
   if(busy)return;
-  var raw=($("epLink").value||"").trim(),links=urls(raw),link=links[0]||"",fl=Array.prototype.slice.call($("epFile").files||[],0,4),ig=($("epIg").value||"").trim().replace(/^@/,"");
+  var raw=ov?ov.raw:($("epLink").value||"").trim(),links=urls(raw),link=links[0]||"",fl=ov?ov.fl:Array.prototype.slice.call($("epFile").files||[],0,4),ig=ov?ov.ig:($("epIg").value||"").trim().replace(/^@/,"");
+  pending={raw:raw,fl:fl,ig:ig};
   if(fl.length>3)return form("Maksimal 3 gambar per postingan.");
   if(!fl.length&&!link)return form("Unggah poster atau tempel tautan postingan.");
   if(raw&&!links.length)return form("Tautan harus diawali https://");
@@ -51,7 +52,24 @@ function baca(){
           existing:rows.map(function(e){return{title:e.title,city_id:e.city_id,event_date:e.event_date,end_date:e.end_date}}),style:C.pilihGaya(rows,5)})})})
     .then(function(res){return res.json().catch(function(){return{}}).then(function(j){if(!res.ok||!j.ok){var e=new Error(j.message||"Worker menolak (HTTP "+res.status+")");throw e}return j})})
   }).then(function(j){quota(1);last={ev:j.event,blobs:blobs,tok:tok,ig:ig,dup:j.duplikat,rows:rows,gambar:j.gambar||0};if(ig&&!j.event.source_ig)j.event.source_ig=ig;preview(j)})
-  .catch(function(e){form((e&&e.message)||"Gagal membaca poster.")}).then(function(){busy=false})}
+  .catch(function(e){var m=(e&&e.message)||"Gagal membaca poster.",k=/kota\s*["\u201c\u201d\u2018\u2019\x27]([^"\u201c\u201d\u2018\u2019\x27]{2,60})["\u201c\u201d\u2018\u2019\x27]\s*belum ada/i.exec(m);if(k&&pending)kotaBaru(k[1].trim());else form(m)}).then(function(){busy=false})}
+
+/* Kota di poster belum ada di daftar: tambahkan lewat admin_add_city (cukup pilih provinsi), lalu baca ulang otomatis dengan tautan/gambar yang sama */
+function kotaBaru(nama){
+  var ov=pending;
+  show('<h3>Kota baru: '+esc(nama)+'</h3><p class="meta">Kota ini belum ada di situs. Pilih provinsinya, lalu kota dibuat dan poster dibaca ulang otomatis.</p>'+
+   '<label class="f">Provinsi<select id="epProv"><option value="">Memuat…</option></select></label>'+
+   '<div class="row" style="gap:8px"><button class="btn pri sm" id="epCity" type="button">Tambah kota &amp; baca ulang</button><button class="btn ghost sm" id="epCx" type="button">Batal</button></div>');
+  $("epCx").onclick=function(){form()};
+  sbc.from("provinces").select("name").order("name").then(function(r){var a=r.data||[];
+    $("epProv").innerHTML='<option value="">Pilih provinsi</option>'+a.map(function(x){return"<option>"+esc(x.name)+"</option>"}).join("");
+    if(r.error||!a.length)say("Daftar provinsi tidak bisa dimuat.","err")});
+  $("epCity").onclick=function(){
+    var pv=$("epProv").value;if(!pv)return say("Pilih provinsinya dulu.","err");
+    $("epCity").disabled=true;
+    sbc.rpc("admin_add_city",{p_name:nama,p_province:pv}).then(function(r){
+      if(r.error){$("epCity").disabled=false;return say(r.error.message,"err")}
+      say("Kota \""+nama+"\" ditambahkan.","ok");baca(ov)})}}
 
 /* ---- Lengkapi event yang sudah ada: hanya mengisi kolom KOSONG, tidak pernah menimpa isi yang sudah ada ---- */
 var LBL={price_label:"Harga",venue:"Tempat",organizer:"Penyelenggara",description:"Deskripsi",ticket_url:"Link tiket",lineup:"Line-up",genre:"Genre",source_ig:"Akun IG",end_date:"Tanggal selesai",poster_url:"Poster",extra_posters:"Poster tambahan"};
