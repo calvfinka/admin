@@ -316,7 +316,7 @@
       var session = (await sb.auth.getSession()).data.session;
       if (!session) throw new Error("Belum masuk. Buka panel admin, masuk, lalu kembali ke sini.");
       tahapS = "ambil profil"; say("Mengambil profil...", false, true);
-      artist = await load(keSlug(slugTeks));
+      artist = await load(petaSaran[slugTeks] || keSlug(slugTeks));
       document.dispatchEvent(new CustomEvent("draf:artis", { detail: { id: artist.id, nama: artist.nama_panggung || artist.name } }));
       tahapS = "Dea mencari"; say("Dea sedang mencari, bisa sampai semenit...", false, true);
       var bel = root.DEA_BELAJAR ? await root.DEA_BELAJAR.kirim() : undefined;
@@ -346,6 +346,20 @@
     }
     go.disabled = false; return lancar;
   }
+  /* Saran nama artis saat mengetik (datalist bawaan browser): nama panggung atau nama biasa, maksimal 8. */
+  var petaSaran = {}, tundaSaran = 0;
+  async function cariSaran() {
+    var inp = $id("slug"), box = $id("saran"), q = inp.value.replace(/[,()%*\\]/g, " ").trim();
+    if (!window.sb || q.length < 2 || !box) return;
+    var r = await sb.from("artists").select("slug,name,nama_panggung").or("name.ilike.%" + q + "%,nama_panggung.ilike.%" + q + "%").order("name").limit(8);
+    if (r.error || inp.value.replace(/[,()%*\\]/g, " ").trim() !== q) return;
+    petaSaran = {}; box.textContent = "";
+    (r.data || []).forEach(function (a) {
+      var n = a.nama_panggung || a.name; petaSaran[n] = a.slug;
+      var o = document.createElement("option"); o.value = n; if (a.name && a.name !== n) o.label = a.name; box.append(o);
+    });
+  }
+  $id("slug").addEventListener("input", function () { clearTimeout(tundaSaran); tundaSaran = setTimeout(cariSaran, 250); });
   var awalSlug = new URLSearchParams(location.search).get("slug"); if (awalSlug) $id("slug").value = awalSlug.slice(0, 80);
   $id("f").addEventListener("submit", async function (ev) { ev.preventDefault(); await satu($id("slug").value, $id("hint").value.trim()); });
 
