@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-03T10:24:46Z",
+  "judul": "Poster: tambah kota baru otomatis dari panel, cache v12"
+ },
+ {
   "tanggal": "2026-12-03T10:21:20Z",
   "judul": "Poster: tambah kota baru otomatis dari panel, cache v12"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-11-29T10:00:07Z",
   "judul": "Hapus zip patch lama dari repo"
- },
- {
-  "tanggal": "2026-11-29T09:57:11Z",
-  "judul": "Draf Dea final: penyaring, form tengah + animasi, bar kirim, anti cache basi"
  }
 ]
