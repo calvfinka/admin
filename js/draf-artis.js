@@ -308,7 +308,14 @@
   function jam(t) { return t ? new Date(t).toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit" }) : ""; }
   async function muatAntrean() {
     if (!window.sb) return;
-    var r = await sb.from("artist_draft_queue").select("artist_id,status,pesan,created_at,started_at,finished_at,artists(nama_panggung)").order("created_at", { ascending: false }).limit(20);
+    var kolom = "artist_id,status,pesan,created_at,started_at,finished_at,artists(nama_panggung)";
+    /* Yang sedang/ sudah dikerjakan tampil di atas (terbaru dulu), lalu yang menunggu menurut urutan giliran server. */
+    var hs = await Promise.all([
+      sb.from("artist_draft_queue").select(kolom).neq("status", "queued").order("started_at", { ascending: false }).limit(12),
+      sb.from("artist_draft_queue").select(kolom).eq("status", "queued").order("created_at", { ascending: true }).order("id", { ascending: true }).limit(8),
+      sb.from("artist_draft_queue").select("id", { count: "exact", head: true }).eq("status", "queued")
+    ]);
+    var r = { error: hs[0].error || hs[1].error, data: (hs[0].data || []).concat(hs[1].data || []) }, nAntre = hs[2].count;
     var box = $id("antrean");
     if (r.error) return;
     var rows = r.data || [], mulai = rows.map(function (q) { return q.started_at; }).filter(Boolean).sort()[0], edits = [], terbaca = true;
@@ -325,7 +332,7 @@
       });
       box.append(li);
     });
-    $id("cekjam").textContent = rows.length ? "Dicek " + jam(Date.now()) + " WIB, diperbarui tiap 30 detik." : "";
+    $id("cekjam").textContent = rows.length ? "Dicek " + jam(Date.now()) + " WIB, diperbarui tiap 30 detik." + (nAntre > 8 ? " Masih menunggu giliran: " + nAntre + " artis (8 pertama ditampilkan)." : "") : "";
     $id("stop").hidden = !rows.some(function (q) { return q.status === "queued"; });
   }
   $id("all").addEventListener("click", async function () {
