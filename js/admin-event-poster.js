@@ -162,13 +162,17 @@ function perbarui(){
   .then(function(){busy=false})}
 
 function preview(j){
-  var e=j.event,rowsHtml=[["Judul",e.title],["Kategori",e.category],["Kota",e.city],["Tanggal",e.event_date+(e.end_date?" s/d "+e.end_date:"")],["Tempat",e.venue],["Harga",e.price_label],["Penyelenggara",e.organizer],["Line-up",e.lineup],["Deskripsi",e.description],["Akun IG",e.source_ig&&"@"+e.source_ig]]
+  var e=j.event,adaP=(last&&last.blobs.length)||(e.posters||[]).length,adaO=!!(e.organizer&&String(e.organizer).trim());
+  var syarat='<p class="meta"><b>Syarat terbit:</b> poster '+(adaP?"✓":"✗ belum terbaca")+" · penyelenggara "+(adaO?"✓":"✗ kosong")+(adaP&&adaO?". Siap terbit.":". Lengkapi di bawah, atau simpan sebagai draft.")+"</p>"+
+    (adaO?"":'<label class="f">Penyelenggara<input id="epOrg" type="text" maxlength="120" placeholder="Nama penyelenggara"></label>')+
+    (adaP?"":'<label class="f">Unggah poster (agar bisa terbit)<input id="epPf" type="file" accept="image/jpeg,image/png,image/webp"></label>');
+  var rowsHtml=[["Judul",e.title],["Kategori",e.category],["Kota",e.city],["Tanggal",e.event_date+(e.end_date?" s/d "+e.end_date:"")],["Tempat",e.venue],["Harga",e.price_label],["Penyelenggara",e.organizer],["Line-up",e.lineup],["Deskripsi",e.description],["Akun IG",e.source_ig&&"@"+e.source_ig]]
     .map(function(r){return"<tr><td style='opacity:.7;padding-right:10px;vertical-align:top'>"+r[0]+"</td><td>"+(r[1]?esc(r[1]):"<i>kosong</i>")+"</td></tr>"}).join("");
   show('<h3>Pratinjau (draft)</h3><table style="width:100%;font-size:.92em">'+rowsHtml+"</table>"+
     '<p class="meta">'+(j.gambar>1?"Dea membaca "+j.gambar+" gambar/slide sekaligus. ":"")+'Teks yang terbaca di poster: '+esc(j.teks||"-")+"</p>"+
     (e.catatan&&e.catatan.length?'<p class="meta">Catatan: '+esc(e.catatan.join("; "))+"</p>":"")+
     (j.duplikat?'<p class="meta" style="color:var(--err)"><b>Sudah ada:</b> "'+esc(j.duplikat.title)+'" ('+esc(j.duplikat.event_date)+"). Tidak disimpan sebagai event baru.</p>"+fillInfo(e):"")+
-    '<div class="row" style="gap:8px"><button class="btn pri sm" id="epPub" type="button"'+(j.duplikat?" disabled":"")+'>Simpan &amp; terbitkan</button><button class="btn ghost sm" id="epSave" type="button"'+(j.duplikat?" disabled":"")+'>Simpan sebagai draft</button><button class="btn ghost sm" id="epBack" type="button">Batal</button></div>'+
+    syarat+'<div class="row" style="gap:8px"><button class="btn pri sm" id="epPub" type="button"'+(j.duplikat?" disabled":"")+'>Simpan &amp; terbitkan</button><button class="btn ghost sm" id="epSave" type="button"'+(j.duplikat?" disabled":"")+'>Simpan sebagai draft</button><button class="btn ghost sm" id="epBack" type="button">Batal</button></div>'+
     '<p class="meta">“Terbitkan” langsung tayang di situs utama. Syaratnya penyelenggara dan poster ada; bila tidak lengkap, otomatis disimpan sebagai draft.</p>');
   $("epBack").onclick=function(){last=null;form()};$("epSave").onclick=function(){simpan(false)};$("epPub").onclick=function(){simpan(true)};if($("epFill"))$("epFill").onclick=lengkapi;if($("epUpd"))$("epUpd").onclick=perbarui}
 
@@ -176,9 +180,10 @@ function simpan(terbit){
   if(busy||!last)return;
   if(terbit&&!window.confirm("Terbitkan event ini ke situs utama sekarang?"))return;
   busy=true;$("epSave").disabled=true;if($("epPub"))$("epPub").disabled=true;
-  var e=last.ev;
+  var e=last.ev,og=$("epOrg"),pf=$("epPf")&&$("epPf").files[0];
+  if(og&&og.value.trim())e.organizer=og.value.trim().slice(0,120);
   /* cek duplikat lagi dari database tepat sebelum menyimpan */
-  U().allEvents().then(function(fresh){
+  Promise.resolve(pf?kecil(pf).then(function(b){last.blobs=[b]}):0).then(function(){return U().allEvents()}).then(function(fresh){
     var d=C.cariDuplikat(fresh,e);if(d)throw new Error('Sudah ada: "'+d.title+'". Tidak disimpan.');
     return kumpulPoster(e,0).then(function(us){var poster=us[0]||"";
       var row=C.buatBaris(Object.assign({},e,{status:terbit?"published":"draft"}),poster,{semuaDraft:!terbit});
