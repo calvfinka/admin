@@ -14,7 +14,7 @@ var KOL=["organizer","price_label","lineup","genre","description","ticket_url","
 var COLS="id,title,city_id,event_date,end_date,status,category,description,price_label,venue,organizer,lineup,genre,ticket_url,source_ig,poster_url,extra_posters";
 function T(v){return String(v==null?"":v).trim()}
 /* buang parameter pelacak (utm_*, fbclid, gclid, igshid, dll.) dari link tiket; link inti tetap sama */
-function bersihUrl(u){try{var x=new URL(String(u));[].slice.call(x.searchParams.keys()).forEach(function(k){if(/^(utm_|fbclid$|gclid$|igshid$|igsh$|mc_eid$|mc_cid$|_hsenc$|_hsmi$|ref_src$)/i.test(k))x.searchParams.delete(k)});x.hash="";return x.toString()}catch(e){return String(u)}}
+function bersihUrl(u){try{var x=new URL(String(u));Array.from(x.searchParams.keys()).forEach(function(k){if(/^(utm_|fbclid$|gclid$|igshid$|igsh$|mc_eid$|mc_cid$|_hsenc$|_hsmi$|ref_src$)/i.test(k))x.searchParams.delete(k)});x.hash="";return x.toString()}catch(e){return String(u)}}
 function errTeks(er){var m=(er&&(er.message||er.details||er.hint))||String(er||"");
   if(/row-level security|permission denied|not authorized|jwt/i.test(m))return"Ditolak database: akun ini tidak punya izin mengubah event (RLS/sesi). Masuk ulang lalu coba lagi. ["+m.slice(0,120)+"]";
   if(/Failed to fetch|NetworkError|network/i.test(m))return"Koneksi ke database terputus. Cek sinyal lalu coba lagi.";

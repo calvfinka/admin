@@ -32,6 +32,7 @@ with sync_playwright() as pw:
             "price_label": {"value": "Rp50.000", "source": "https://contoh.id/kopi"},
             "lineup": {"value": "Hindia, Perunggu", "source": "https://contoh.id/kopi"},
             "description": {"value": "Deskripsi baru yang TIDAK boleh menimpa", "source": "https://contoh.id/kopi"},
+            "ticket_url": {"value": "https://www.loket.com/event/kopi?utm_source=ig&fbclid=XYZ&id=5", "source": "https://contoh.id/kopi"},
             "source_ig": {"value": "@kopibdg", "source": "https://contoh.id/kopi"}}}]}
         route.fulfill(status=200, headers={**cors, "Content-Type": "application/json"}, body=json.dumps(body))
     p.route("**/event-lengkapi", worker)
@@ -67,12 +68,13 @@ with sync_playwright() as pw:
     u = p.evaluate("window.__upd")
     ok(len(u) == 1 and u[0].get("price_label") == "Rp50.000", "harga kosong terisi")
     ok(u[0].get("source_ig") == "kopibdg", "akun IG disimpan tanpa @")
+    ok(u[0].get("ticket_url") == "https://www.loket.com/event/kopi?id=5", "link tiket disimpan TANPA parameter pelacak (utm/fbclid), parameter lain tetap")
     ok("organizer" not in u[0], "penyelenggara yang sempat diisi pihak lain TIDAK ditimpa")
     ok("description" not in u[0], "deskripsi yang sudah terisi TIDAK ditimpa walau Worker mengusulkannya")
     ok("lineup" not in u[0], "isian yang tidak dicentang tidak disimpan")
     ok(not any(k in u[0] for k in ("title", "status", "slug", "event_date", "city_id", "poster_url")), "judul/status/slug/tanggal/kota/poster tidak disentuh")
     p.wait_for_selector("#lkRes", timeout=5000)
     r = p.text_content("#lkRes")
-    ok("2 isian berhasil disimpan" in r and "Harga" in r and "Dilewati" in r and "Penyelenggara" in r, "hasil jelas: apa yang terisi dan apa yang dilewati beserta alasannya")
+    ok("3 isian berhasil disimpan" in r and "Harga" in r and "Dilewati" in r and "Penyelenggara" in r, "hasil jelas: apa yang terisi dan apa yang dilewati beserta alasannya")
     ok(p.evaluate("window.__ins.length") == 0, "tidak membuat event baru")
     print("\nAda yang gagal." if bad else "\nSemua lolos."); b.close(); sys.exit(1 if bad else 0)

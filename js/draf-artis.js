@@ -346,14 +346,14 @@
       var d = g.d, r;
       try { r = await sb.from("artist_edits").insert({ artist_id: artist.id, field: d.field, nilai_baru: d.nilai_baru, alasan: d.alasan.slice(0, 500), bukti_link: d.bukti_link }).select("id").single(); }
       catch (e) { r = { error: e }; }
-      if (r.error) { gagal = galat(r.error, (g.d.field && LABEL[g.d.field]) || "usulan"); break; }
-      var tayang = false;
+      if (r.error) { gagal = galat(r.error, (g.d.field && LABEL[g.d.field]) || "usulan"); g.kartu.forEach(function (x) { x.kepala.append(el("span", "✗ Gagal dikirim: " + gagal, "chip lock")); x.li.classList.add("gagal"); }); break; }
+      var tayang = false, nAlasan = alasanTunggu.length;
       if (terbit && !g.tahan && r.data && r.data.id) {
         try { var rv = await sb.rpc("artist_review_edit", { p_id: r.data.id, p_approve: true, p_catatan: "Terbit otomatis dari draf Dea" }); tayang = !rv.error; if (rv.error) alasanTunggu.push((LABEL[g.d.field] || g.d.field) + ": " + galat(rv.error, "setujui")); } catch (e) { tayang = false; alasanTunggu.push((LABEL[g.d.field] || g.d.field) + ": " + galat(e, "setujui")); }
       }
       if (terbit && !tayang) menunggu += g.kartu.length;
       if (tayang) g.kartu.forEach(function (x) { tayangKartu.push(x); tayangLabel.push(x.d.satu ? "Tautan " + (PLAT[x.d.baru.platform] || x.d.baru.platform) : (LABEL[x.d.field] || x.d.field)); });
-      ok += g.kartu.length; g.kartu.forEach(function (x) { x.box.checked = false; x.box.disabled = true; x.li.classList.add("kunci", "terkirim"); x.kepala.append(el("span", tayang ? "✓ Tayang" : "✓ Masuk antrean", "chip ok")); });
+      ok += g.kartu.length; g.kartu.forEach(function (x) { x.box.checked = false; x.box.disabled = true; x.li.classList.add("kunci", "terkirim"); x.kepala.append(el("span", tayang ? "✓ Tayang" : "✓ Masuk antrean", "chip ok")); if (terbit && !tayang && !g.tahan && alasanTunggu.length > nAlasan) x.kepala.append(el("span", "Belum tayang: " + alasanTunggu[alasanTunggu.length - 1], "chip lock")); });
     }
     var terbaca = 0, hilang = 0;
     if (terbit && tayangKartu.length) {
