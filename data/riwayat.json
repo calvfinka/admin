@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-03T06:34:57Z",
+  "judul": "Panel Dea draft: rincian per artis, tahap live, banner jeda, tombol Coba lagi, pemakaian pencarian"
+ },
+ {
   "tanggal": "2026-12-03T06:28:38Z",
   "judul": "Urutan daftar antrean draf: yang selesai di atas"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-11-29T09:06:12Z",
   "judul": "Admin: menu ke Draf Dea di tab Artis"
- },
- {
-  "tanggal": "2026-11-29T08:36:56Z",
-  "judul": "Draf artis: terima nama biasa"
  }
 ]
