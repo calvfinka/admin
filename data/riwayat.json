@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-03T10:21:20Z",
+  "judul": "Poster: tambah kota baru otomatis dari panel, cache v12"
+ },
+ {
   "tanggal": "2026-12-03T06:46:23Z",
   "judul": "Dea draft: saran nama artis saat mengetik"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-11-29T09:57:11Z",
   "judul": "Draf Dea final: penyaring, form tengah + animasi, bar kirim, anti cache basi"
- },
- {
-  "tanggal": "2026-11-29T09:48:24Z",
-  "judul": "Draf Dea: penyaring, bar kirim, peringatan dipisah, dua kolom desktop"
  }
 ]
