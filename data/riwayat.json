@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-04T12:41:42Z",
+  "judul": "Login langkah kedua: PIN + UI baru"
+ },
+ {
   "tanggal": "2026-12-04T07:58:20Z",
   "judul": "Poles UI admin: pencarian cepat Ctrl+K, aktivitas terbaru, filter dan kartu event"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-11-29T10:33:09Z",
   "judul": "Draf artis: kartu per tautan, isian baru"
- },
- {
-  "tanggal": "2026-11-29T10:21:00Z",
-  "judul": "Artis: Setujui semua + selisih ringkas"
  }
 ]
