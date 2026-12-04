@@ -99,7 +99,7 @@ function pkSet(mode,err,st){
 function pkRender(){
   var m=pkS.mode,t=pkS.tab,h=pkHas(pkS.st),ok=P.deviceSupported(),lib=P.libReady();
   var setup=m==="register"||pkS.setupOpen;
-  var showTabs=m==="verify"&&!pkS.setupOpen?(h.passkey&&h.pin):(setup&&h.pinOk&&m==="register");
+  var showTabs=m==="verify"&&!pkS.setupOpen?(h.passkey&&h.pin):(setup&&h.pinOk);
   $("pkTabs").hidden=!showTabs;
   $("pkTabKey").setAttribute("aria-selected",t==="passkey"?"true":"false");
   $("pkTabPin").setAttribute("aria-selected",t==="pin"?"true":"false");
@@ -110,12 +110,12 @@ function pkRender(){
   var v=$("pkVerify");v.disabled=false;$("pkReg").disabled=false;
   $("pkRegBox").hidden=!(m==="verify"&&t==="passkey");
   $("pkSkip").hidden=!P.canSkip();
-  var tg=$("pkRegToggle");tg.hidden=!(m==="verify"&&t==="passkey");
-  tg.textContent=pkS.setupOpen?"← Kembali":"+ Daftarkan passkey baru";
+  var tg=$("pkRegToggle");tg.hidden=m!=="verify";
+  tg.textContent=pkS.setupOpen?"← Kembali":(h.pinOk?"+ Daftarkan passkey / buat PIN baru":"+ Daftarkan passkey baru");
   if(m==="verify"){
     $("pkTitle").textContent="Langkah Kedua: "+(t==="pin"?"Masukkan PIN":"Verifikasi Passkey");
     $("pkText").textContent=t==="pin"?"Masukkan PIN keamanan Anda untuk melanjutkan.":"Akun ini dilindungi passkey. Gunakan sidik jari, wajah, atau PIN perangkat untuk melanjutkan.";
-    if(pkS.setupOpen){$("pkTitle").textContent="Daftarkan Passkey Baru";$("pkText").textContent="Perlu izin sekali pakai dari database."}
+    if(pkS.setupOpen){$("pkTitle").textContent="Tambah Metode Masuk";$("pkText").textContent="Pilih passkey atau PIN. Perlu izin sekali pakai dari database."}
     v.textContent="Gunakan Passkey Perangkat";
   }else if(m==="register"){
     $("pkTitle").textContent="Langkah Kedua: Amankan Akun";
@@ -174,7 +174,12 @@ if(P&&$("pkCard")){
     if(!pkPinOk(v))return pkSay("PIN terdiri dari 6 sampai 8 angka.","bad");
     pkAct($("pkPinGo"),"Memeriksa…",function(){return P.verifyPin(v)},function(_,b){b.disabled=true;pkSay("Berhasil. Membuka panel…","ok");location.reload()},
       function(){$("pkPin").value="";try{$("pkPin").focus()}catch(x){}})});
-  $("pkRegToggle").addEventListener("click",function(){pkS.setupOpen=!pkS.setupOpen;pkSay("");pkRender()});
+  $("pkRegToggle").addEventListener("click",function(){
+    var h=pkHas(pkS.st);pkS.setupOpen=!pkS.setupOpen;pkSay("");
+    /* buka form daftar: langsung ke PIN bila PIN tersedia tapi belum dibuat; tutup: kembali ke metode yang sudah ada */
+    if(pkS.setupOpen)pkS.tab=(h.pinOk&&!h.pin)?"pin":"passkey";
+    else pkS.tab=(P.lastMethod()==="pin"&&h.pin)||(!h.passkey&&h.pin)?"pin":"passkey";
+    pkRender()});
   $("pkReg").addEventListener("click",function(){
     pkAct(this,"Mendaftarkan…",function(){return P.register($("pkName").value)},function(){
       pkAfterEnroll("Passkey terdaftar. Sekarang verifikasi sekali untuk masuk.")})});
