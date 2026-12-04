@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-04T12:57:30Z",
+  "judul": "Buat PIN dari layar login"
+ },
+ {
   "tanggal": "2026-12-04T12:41:42Z",
   "judul": "Login langkah kedua: PIN + UI baru"
  },
@@ -233,10 +237,6 @@
  },
  {
   "tanggal": "2026-11-29T10:43:29Z",
-  "judul": "Draf artis: kartu per tautan, isian baru"
- },
- {
-  "tanggal": "2026-11-29T10:33:09Z",
   "judul": "Draf artis: kartu per tautan, isian baru"
  }
 ]
