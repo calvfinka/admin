@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-04T07:58:20Z",
+  "judul": "Poles UI admin: pencarian cepat Ctrl+K, aktivitas terbaru, filter dan kartu event"
+ },
+ {
   "tanggal": "2026-12-03T10:38:53Z",
   "judul": "Admin: sesi passkey bertahan 15 menit"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-11-29T10:21:00Z",
   "judul": "Artis: Setujui semua + selisih ringkas"
- },
- {
-  "tanggal": "2026-11-29T10:07:11Z",
-  "judul": "Draf Dea: kembali ke beranda admin setelah kirim, UI lebih ringan"
  }
 ]
