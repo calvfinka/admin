@@ -59,7 +59,9 @@
     return{rows:rows,ok:!!(h&&h.ok),bad:rows.filter(function(r){return!r.ok}).length};
   }
   /* Apakah galat rpc berarti SQL admin_ai.sql belum dijalankan? */
-  function isMissing(msg){return /admin_ai_|ai_usage|schema cache|does not exist|Could not find/i.test(String(msg||""))}
+  /* "Belum dipasang" hanya untuk fungsi/tabel yang benar-benar tidak ada. Galat lain (mis. bug di dalam fungsi) ditampilkan apa adanya. */
+  var MISS=/could not find the function|schema cache|PGRST20[2-5]|function (public\.)?admin_ai_\w+\([^)]*\) does not exist|relation "(public\.)?(ai_usage|ai_chat_sessions|ai_chat_messages|training_\w+)" does not exist/i;
+  function isMissing(msg){return MISS.test(String(msg||""))}
   function isDenied(msg){return /hanya pemilik|42501|permission denied/i.test(String(msg||""))}
 
   /* Percakapan per orang: nama tampil, inisial avatar, kunci unik (akun login atau perangkat tamu), label kota. */
@@ -67,7 +69,7 @@
   function personInitial(p){p=p||{};var n=String(p.name||"").trim();return n?n.charAt(0).toUpperCase():(p.user_id?"?":"T")}
   function personKey(p){p=p||{};return p.user_id?String(p.user_id):(p.device?"d:"+p.device:"")}
   function placeLabel(p){p=p||{};var a=[p.city,p.region].filter(Boolean);return a.length?a.join(", "):"Lokasi tidak diketahui"}
-  function isMissingChat(msg){return /admin_ai_people|admin_ai_person|admin_ai_sessions|ai_chat_|schema cache|does not exist|Could not find/i.test(String(msg||""))}
+  function isMissingChat(msg){return MISS.test(String(msg||""))}
 
   /* Riwayat per obrolan (meniru bilah samping ai.gowithdme.com): judul, suasana Dea, "3 jam lalu". */
   var PERSONA={ceria:"Ceria",galak:"Galak",manja:"Manja"};

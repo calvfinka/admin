@@ -49,10 +49,13 @@ begin
   j as (
     select g.*, pr.nickname as name, pr.avatar_url
     from g left join profiles pr on pr.id = g.user_id
-    where q is null or coalesce(pr.nickname,'') ilike '%'||q||'%' or coalesce(g.city,'') ilike '%'||q||'%' or coalesce(g.region,'') ilike '%'||q||'%')
-  select count(*) into tot from j;
-  select coalesce(jsonb_agg(to_jsonb(x) order by x.last_at desc),'[]'::jsonb) into res
-    from (select * from j order by last_at desc limit least(greatest(p_limit,1),50) offset greatest(p_offset,0)) x;
+    where q is null or coalesce(pr.nickname,'') ilike '%'||q||'%' or coalesce(g.city,'') ilike '%'||q||'%' or coalesce(g.region,'') ilike '%'||q||'%'),
+  pg as (
+    select * from j order by last_at desc limit least(greatest(p_limit,1),50) offset greatest(p_offset,0))
+  -- Satu pernyataan: CTE hanya hidup di pernyataannya sendiri (versi lama memakai j di pernyataan kedua -> galat "relation j does not exist").
+  select (select count(*)::int from j),
+         coalesce((select jsonb_agg(to_jsonb(pg) order by pg.last_at desc) from pg),'[]'::jsonb)
+    into tot, res;
   perform _rbac_log('ai.people.list',null,jsonb_build_object('q',q));
   return jsonb_build_object('total',tot,'rows',res);
 end $$;

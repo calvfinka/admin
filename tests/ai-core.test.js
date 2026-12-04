@@ -47,6 +47,8 @@ t("isMissing / isDenied membedakan SQL belum dipasang vs bukan Pemilik",()=>{
   assert(C.isMissing("Could not find the function public.admin_ai_stats(p_days) in the schema cache"));
   assert(C.isMissing('relation "ai_usage" does not exist'));
   assert(!C.isMissing("hanya Pemilik"));
+  assert(!C.isMissing('relation "j" does not exist'),"galat internal fungsi bukan 'belum dipasang'");
+  assert(!C.isMissingChat('column "x" does not exist'));
   assert(C.isDenied("hanya Pemilik"));assert(C.isDenied("permission denied for function"));
   assert(!C.isDenied("network error"))});
 t("label topik: semua label yang dikeluarkan Worker punya nama Indonesia",()=>{
