@@ -13,7 +13,7 @@
   var ALLOW_SKIP = false;
 
   /* DEBUG: true = tampilkan pesan asli dari server di bawah pesan galat (untuk mencari masalah). Ubah ke false bila sudah beres. */
-  var DEBUG = true; /* SEMENTARA untuk mencari masalah masuk: tampilkan pesan asli server. Kembalikan ke false bila sudah beres. */
+  var DEBUG = false; /* true = tampilkan pesan asli server/browser di bawah pesan galat (untuk diagnosis). */
 
   var OK_KEY = "adm_pk_ok";     // sesi ini sudah lolos passkey (hanya cache tampilan, per tab)
   var SKIP_KEY = "adm_pk_skip"; // sesi ini memilih lewati (hanya saat ALLOW_SKIP)
@@ -77,6 +77,8 @@
     var m = String(raw || "");
     if (status === 401 && /^(Token|Authorization)/i.test(m))
       return new PkError("session", "Sesi berakhir. Silakan masuk lagi.", status);
+    if (/\bPIN\b/.test(m) && status !== 500)
+      return new PkError(status === 429 ? "pin_locked" : status === 401 ? "pin_wrong" : "pin", m, status);
     if (status === 401)
       return new PkError("rejected", "Passkey ditolak. Coba lagi atau pakai passkey lain.", status);
     if (status === 403 && /owner|pemilik/i.test(m) && !/grant|izin/i.test(m))
@@ -138,36 +140,47 @@
 
   /* ---------- Alur ---------- */
 
-  /* Apa yang dibutuhkan akun ini? "verify" (sudah punya passkey), "register" (owner belum punya), "none" (bukan owner). */
-  async function probe() {
-    try {
-      await call("options-login");
-      return "verify";
-    } catch (e) {
-      if (e.code === "not_owner") return "none";
-      if (e.code === "no_passkey") return "register";
-      throw e;
+  /* Ringkasan metode langkah kedua dari server: {owner, passkeys[], pin{available,set,locked_until}, verified, can_enroll}.
+     Server lama (belum di-deploy ulang) tidak punya endpoint ini: jatuh ke cara lama lewat options-login. */
+  async function status() {
+    try { return await call("status"); }
+    catch (e) {
+      if (e.status !== 404 || !/Endpoint/i.test(String(e.detail || ""))) throw e;
+      try { await call("options-login"); return { owner: true, passkeys: [{ id: "?", name: "Passkey" }], pin: { available: false, set: false }, verified: false, legacy: true }; }
+      catch (e2) {
+        if (e2.code === "not_owner") return { owner: false, passkeys: [], pin: { available: false, set: false } };
+        if (e2.code === "no_passkey") return { owner: true, passkeys: [], pin: { available: false, set: false }, legacy: true };
+        throw e2;
+      }
     }
   }
 
-  /* Dipanggil saat halaman dibuka dan setelah login password. Hasil: {state}
-     nosession | ok | verify | register | error (dengan .error) */
+  /* Dipanggil saat halaman dibuka dan setelah login password. Hasil: {state, st}
+     nosession | ok | verify (punya passkey dan/atau PIN) | register (owner belum punya metode apa pun) | error (dengan .error) */
   async function check() {
     var s = await session();
     if (!s) return { state: "nosession" };
     if (verifiedFor(s.sid)) return { state: "ok" };
     if (skippedFor(s.sid)) return { state: "ok", skipped: true };
-    var need;
-    try { need = await probe(); } catch (e) { return { state: "error", error: e }; }
-    if (need === "none") { remember(s.sid, 3600); return { state: "ok" }; } // bukan owner: tak ada langkah kedua
-    return { state: need };
+    var st;
+    try { st = await status(); } catch (e) { return { state: "error", error: e }; }
+    if (!st.owner) { remember(s.sid, 3600); return { state: "ok" }; } // bukan owner: tak ada langkah kedua
+    if (st.verified) { remember(s.sid, 43200); return { state: "ok" }; } // server sudah mencatat sesi ini lolos
+    var any = (st.passkeys && st.passkeys.length) || (st.pin && st.pin.set);
+    return { state: any ? "verify" : "register", st: st };
   }
 
+  /* Metode terakhir yang dipakai (hanya kenyamanan tampilan, bukan keamanan). */
+  var M_KEY = "adm_2fa_method";
+  function lastMethod() { try { return localStorage.getItem(M_KEY) || ""; } catch (e) { return ""; } }
+  function setMethod(m) { try { localStorage.setItem(M_KEY, m); } catch (e) {} }
+
   /* Login dengan passkey: options-login -> prompt biometrik -> verify-login. */
-  async function verify() {
+  async function verify(opts) {
+    opts = opts || {};
     if (!deviceSupported()) throw new PkError("no_webauthn", "Perangkat atau browser ini tidak mendukung passkey.");
     if (!libReady()) throw new PkError("no_lib", "Pustaka passkey gagal dimuat. Muat ulang halaman.");
-    var options = await call("options-login"); // challenge selalu baru (berlaku 5 menit)
+    var options = await call("options-login", opts.discoverable ? { discoverable: true } : {}); // challenge selalu baru (berlaku 5 menit)
     var assertion;
     try { assertion = await lib().startAuthentication({ optionsJSON: options }); }
     catch (e) {
@@ -179,8 +192,20 @@
     var r = await call("verify-login", { response: assertion });
     var s = await session();
     if (s) remember(s.sid, r.expires_in || 43200);
+    setMethod("passkey");
     return r;
   }
+
+  /* ---------- PIN ---------- */
+  async function verifyPin(pin) {
+    var r = await call("pin-verify", { pin: String(pin || "") });
+    var s = await session();
+    if (s) remember(s.sid, r.expires_in || 43200);
+    setMethod("pin");
+    return r;
+  }
+  function setPin(pin) { return call("pin-set", { pin: String(pin || "") }); }
+  function removePin() { return call("pin-remove"); }
 
   /* Daftar passkey baru (owner, butuh grant sekali pakai): options-register -> prompt -> verify-register. */
   async function register(name) {
@@ -206,7 +231,13 @@
     libReady: libReady,
     canSkip: function () { return ALLOW_SKIP; },
     check: check,
+    status: status,
     verify: verify,
+    verifyPin: verifyPin,
+    setPin: setPin,
+    removePin: removePin,
+    lastMethod: lastMethod,
+    markVerified: function (sec) { return session().then(function (s) { if (s) remember(s.sid, sec || 43200); }); },
     register: register,
     remove: remove,
     skip: skip,

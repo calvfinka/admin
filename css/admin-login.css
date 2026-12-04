@@ -79,3 +79,53 @@ body.recovering #pkCard{display:none!important}
   .adm-sfoot .adm-out-m:hover{background:rgba(255,255,255,.08)}
   .adm-sfoot .adm-out-m:focus-visible{outline:2px solid var(--sun);outline-offset:1px}
 }
+
+/* ===== Langkah kedua: tab Passkey / PIN ===== */
+.pk-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:18px 0 0;padding:4px;border-radius:14px;background:var(--side);border:1px solid var(--line)}
+.pk-tabs[hidden]{display:none}
+.pk-tabs button{min-height:42px;border:0;border-radius:10px;background:transparent;color:var(--mute);font:650 14px var(--f);cursor:pointer;transition:background .15s,color .15s,box-shadow .15s}
+.pk-tabs button:hover{color:var(--ink)}
+.pk-tabs button[aria-selected=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.14),0 0 0 1px var(--line)}
+.pk-tabs button:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
+#pkCard [role=tabpanel]{margin-top:2px}
+#pkPanePin{margin-top:16px!important;display:block}
+.pk-pin{font:600 22px/1 var(--f)!important;letter-spacing:.35em;text-align:center}
+.pk-pin::placeholder{letter-spacing:.2em;font-weight:500;opacity:.55}
+.lg-card .f.pk-pinf{margin-bottom:0}
+#pkPanePin .lg-pw .pk-pin{padding-left:50px!important}
+#pkSetup{margin-top:16px}
+#pkSetup .pk-regform{margin-top:0}
+#pkSetup .btn.pri{height:48px;border-radius:12px;font-weight:700}
+@media (prefers-reduced-motion:reduce){.pk-tabs button{transition:none}}
+
+/* ===== Dialog Keamanan login (di dalam panel) ===== */
+.sec-dlg{width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 32px);padding:0;border:1px solid var(--line);border-radius:18px;background:var(--bg);color:var(--ink);box-shadow:0 24px 60px -16px rgba(0,0,0,.5)}
+.sec-dlg::backdrop{background:rgba(0,0,0,.5)}
+.sec-hd{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;border-bottom:1px solid var(--line)}
+.sec-hd h3{margin:0;font-size:18px}
+.sec-body{padding:6px 18px 18px;overflow:auto}
+.sec-blk{padding:14px 0;border-bottom:1px solid var(--line)}
+.sec-blk:last-child{border-bottom:0}
+.sec-blk h4{margin:0 0 8px;font-size:15px}
+.sec-blk .meta{margin:6px 0;font-size:13px;line-height:1.45}
+.sec-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;margin:6px 0;border:1px solid var(--line);border-radius:12px}
+.sec-info{min-width:0}
+.sec-info b{display:block;font-size:14px;overflow-wrap:anywhere}
+.sec-info .meta{display:block;margin:2px 0 0}
+.sec-actions{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.sec-del{color:var(--err)!important}
+.sec-pinform{display:grid;gap:10px;margin-top:10px}
+.sec-pinform .f{margin:0;font-size:13px;font-weight:600;display:grid;gap:6px}
+.sec-pinform input{min-height:46px;border-radius:12px;border:1.5px solid var(--line);background:var(--side);color:var(--ink)}
+.sec-pinform[hidden]{display:none}
+.sec-msg{margin:12px 0 0;padding:10px 12px;border-radius:10px;font-size:13px;line-height:1.45;word-break:break-word}
+.sec-msg:empty{display:none}
+.sec-msg.bad{color:var(--err);background:color-mix(in srgb,var(--err) 10%,transparent)}
+.sec-msg.ok{color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,transparent)}
+.adm-sec-m{display:none}
+@media (max-width:899px),(min-width:900px) and (max-width:1023px) and (pointer:coarse){
+  .adm-top-in>.adm-sec{display:none}
+  .adm-sfoot .adm-sec-m{display:flex;align-items:center;width:100%;min-height:48px;padding:12px 14px;border:0;border-radius:12px;background:transparent;color:inherit;font:550 15px/1.25 var(--f);text-align:left;cursor:pointer}
+  .adm-sfoot .adm-sec-m:hover{background:rgba(255,255,255,.08)}
+}
+#pkSetup .pk-regform{gap:12px}#pkSetup .pk-regform .btn{margin-top:6px}

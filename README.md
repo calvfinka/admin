@@ -44,6 +44,14 @@ Semua aman dijalankan ulang. Sebelum SQL-nya dijalankan, menu terkait menampilka
 | Kelola Postingan > Dea di latar belakang | `supabase/event_lengkapi_queue.sql` (setelah `schema_rbac.sql`) | repo ini |
 | AI (Dea) > Log Dea > Yang sudah dipelajari Dea | `supabase/dea_belajar.sql` (Dea mencatat centang/buang usulan dan menghindari sumber yang sering ditolak; membaca `artist_edits` bila ada) | repo ini |
 
+## Login langkah kedua: Passkey atau PIN (khusus Pemilik)
+
+- Layar langkah kedua punya tab **Passkey** dan **PIN** (hanya metode yang sudah terdaftar yang tampil; metode terakhir diingat). Tombol "Pilih passkey lain" menampilkan semua passkey akun (Samsung Pass, Google, dll.) bila pilihan otomatis gagal (`NotAllowedError`).
+- PIN 6-8 angka, disimpan sebagai hash PBKDF2-SHA256 + salt; 5 kali salah = terkunci 15 menit (dihitung di database, tahan serangan paralel). PIN yang mudah ditebak (111111, 123456) ditolak.
+- Pasang: (1) jalankan `supabase/admin_pin.sql`; (2) `supabase functions deploy admin-passkey`; (3) opsional `supabase secrets set ADMIN_PIN_PEPPER=<acak panjang>`. Tanpa langkah 1-2 login lama tetap jalan, opsi PIN belum muncul.
+- Mengatur PIN/passkey: menu **Keamanan** di header panel (`js/admin-security.js`). Membuat PIN pertama kali butuh sesi yang sudah lolos passkey, atau izin sekali pakai di `admin_passkey_grants` (sama seperti daftar passkey).
+- Bila `require_owner_passkey` menyala, metode terakhir (passkey atau PIN) tidak bisa dihapus.
+
 ## Admin tambahan & batas akses
 
 Halaman **Admin & Akses** (khusus Pemilik) menambah admin baru dengan peran/izin terbatas. Jalankan `schema_rbac.sql` (repo situs utama) lebih dulu; panduan lengkap di `AKSES-ADMIN.md` repo situs.

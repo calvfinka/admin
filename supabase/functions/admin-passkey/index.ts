@@ -8,6 +8,14 @@
 //   /options-login     -> buat challenge login (setelah password berhasil)
 //   /verify-login      -> verifikasi tanda tangan, tulis admin_mfa_sessions
 //   /delete-passkey    -> hapus passkey milik sendiri
+//   /status            -> ringkasan metode langkah kedua akun ini (passkey, PIN, sudah lolos?)
+//   /pin-verify        -> login langkah kedua dengan PIN (hash PBKDF2, dibatasi 5 salah = kunci 15 menit)
+//   /pin-set           -> buat/ganti PIN (butuh sesi sudah lolos ATAU izin/grant sekali pakai)
+//   /pin-remove        -> hapus PIN (butuh sesi sudah lolos)
+//   (options-login menerima {discoverable:true}: tanpa daftar kunci, perangkat menampilkan semua passkey akun)
+//
+// PIN butuh admin_pin.sql dijalankan lebih dulu. Opsional: secret ADMIN_PIN_PEPPER
+//   (supabase secrets set ADMIN_PIN_PEPPER=<acak panjang>) menambah rahasia di luar database.
 //
 // Deploy: supabase functions deploy admin-passkey
 
@@ -48,7 +56,14 @@ const T = {
   mfa: "admin_mfa_sessions",
   grants: "admin_passkey_grants",
   security: "admin_security",
+  pins: "admin_pins",
 };
+
+// PIN
+const PIN_RE = /^\d{6,8}$/;
+const PIN_ITER = 210_000;                    // iterasi PBKDF2-SHA256
+const PIN_MAX_TRIES = 5;                     // harus sama dengan admin_pin.sql
+const PIN_PEPPER = Deno.env.get("ADMIN_PIN_PEPPER") ?? "";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -282,7 +297,7 @@ async function verifyRegister(ctx: Ctx, body: any) {
 }
 
 // ---------- /options-login ----------
-async function optionsLogin(ctx: Ctx) {
+async function optionsLogin(ctx: Ctx, body: any = {}) {
   await requireOwner(ctx);
 
   const { data: keys, error } = await admin.from(T.passkeys)
@@ -293,7 +308,10 @@ async function optionsLogin(ctx: Ctx) {
   const options = await generateAuthenticationOptions({
     rpID: RP_ID,
     userVerification: "required",
-    allowCredentials: keys.map((k: any) => ({
+    // discoverable: tanpa daftar kunci, perangkat menampilkan semua passkey untuk domain ini
+    // (berguna bila passkey tersimpan di Samsung Pass / Google Password Manager dan pilihan otomatis gagal).
+    // verify-login tetap hanya menerima credential_id milik akun ini.
+    allowCredentials: body?.discoverable ? undefined : keys.map((k: any) => ({
       id: k.credential_id,
       transports: k.transports?.length ? k.transports : undefined,
     })),
@@ -360,6 +378,7 @@ async function verifyLogin(ctx: Ctx, body: any) {
     session_id: ctx.sessionId,
     user_id: ctx.userId,
     passkey_id: row.id,
+    method: "passkey",
     verified_at: now.toISOString(),
     expires_at: new Date(now.getTime() + MFA_SESSION_TTL_MS).toISOString(),
   }, { onConflict: "session_id" });
@@ -387,8 +406,9 @@ async function deletePasskey(ctx: Ctx, body: any) {
   if (sec?.require_owner_passkey) {
     const { count } = await admin.from(T.passkeys)
       .select("id", { count: "exact", head: true }).eq("user_id", ctx.userId);
-    if ((count ?? 0) <= 1) {
-      throw new HttpError(409, "Passkey terakhir tidak bisa dihapus selama 2FA wajib aktif.");
+    const pinRow = await admin.from(T.pins).select("user_id").eq("user_id", ctx.userId).maybeSingle();
+    if ((count ?? 0) + (pinRow.data ? 1 : 0) <= 1) {
+      throw new HttpError(409, "Metode terakhir tidak bisa dihapus selama 2FA wajib aktif.");
     }
   }
 
@@ -399,6 +419,165 @@ async function deletePasskey(ctx: Ctx, body: any) {
     .eq("id", id).eq("user_id", ctx.userId).select("id");
   if (error) throw new HttpError(500, "Gagal menghapus passkey.");
   if (!data || data.length === 0) throw new HttpError(404, "Passkey tidak ditemukan.");
+  return { ok: true };
+}
+
+
+// ============================================================
+// 5b. PIN (langkah kedua alternatif) + status
+// ============================================================
+function weakPin(pin: string): boolean {
+  if (/^(\d)\1+$/.test(pin)) return true; // 111111
+  const asc = "0123456789", desc = "9876543210";
+  return asc.includes(pin) || desc.includes(pin); // 123456, 654321
+}
+
+async function hashPin(pin: string, salt: Uint8Array, iter: number): Promise<string> {
+  const key = await crypto.subtle.importKey(
+    "raw", new TextEncoder().encode(`${pin}|${PIN_PEPPER}`), "PBKDF2", false, ["deriveBits"],
+  );
+  const bits = await crypto.subtle.deriveBits(
+    { name: "PBKDF2", hash: "SHA-256", salt, iterations: iter }, key, 256,
+  );
+  return isoBase64URL.fromBuffer(new Uint8Array(bits));
+}
+
+function sameText(a: string, b: string): boolean { // banding waktu-konstan
+  const x = new TextEncoder().encode(a), y = new TextEncoder().encode(b);
+  let d = x.length ^ y.length;
+  for (let i = 0; i < Math.max(x.length, y.length); i++) d |= (x[i] ?? 0) ^ (y[i] ?? 0);
+  return d === 0;
+}
+
+function cleanPin(v: unknown): string {
+  const pin = String(v ?? "");
+  if (!PIN_RE.test(pin)) throw new HttpError(400, "PIN harus 6 sampai 8 angka.");
+  return pin;
+}
+
+async function sessionVerified(ctx: Ctx): Promise<boolean> {
+  const { data } = await admin.from(T.mfa).select("session_id")
+    .eq("session_id", ctx.sessionId).eq("user_id", ctx.userId)
+    .gt("expires_at", new Date().toISOString()).maybeSingle();
+  return !!data;
+}
+
+// Habiskan grant sekali pakai secara atomik. false bila tidak ada / sudah dipakai.
+async function spendGrant(ctx: Ctx): Promise<{ expires_at: string } | null> {
+  const { data, error } = await admin.from(T.grants).delete()
+    .eq("user_id", ctx.userId).gt("expires_at", new Date().toISOString()).select("expires_at");
+  if (error) throw new HttpError(500, "Gagal memakai izin.");
+  return data && data.length ? data[0] as { expires_at: string } : null;
+}
+
+// ---------- /status ----------
+async function status(ctx: Ctx) {
+  const { data: own, error: oErr } = await ctx.userClient.rpc("is_owner");
+  if (oErr) throw new HttpError(500, "Gagal memeriksa peran owner.");
+  if (own !== true) return { owner: false, passkeys: [], pin: { available: true, set: false }, verified: false, can_enroll: false };
+
+  const { data: keys, error } = await admin.from(T.passkeys)
+    .select("id, name, created_at, last_used_at, backed_up").eq("user_id", ctx.userId)
+    .order("created_at", { ascending: true });
+  if (error) throw new HttpError(500, "Gagal membaca passkey.");
+
+  // Tabel PIN belum ada (admin_pin.sql belum dijalankan) -> PIN tidak tersedia, bagian lain tetap jalan.
+  let pin: Record<string, unknown> = { available: false, set: false };
+  const pr = await admin.from(T.pins).select("locked_until, updated_at").eq("user_id", ctx.userId).maybeSingle();
+  if (!pr.error) {
+    const lu = pr.data?.locked_until ? new Date(pr.data.locked_until as string) : null;
+    pin = {
+      available: true, set: !!pr.data, updated_at: pr.data?.updated_at ?? null,
+      locked_until: lu && lu.getTime() > Date.now() ? lu.toISOString() : null,
+    };
+  }
+
+  const { data: g } = await admin.from(T.grants).select("expires_at")
+    .eq("user_id", ctx.userId).gt("expires_at", new Date().toISOString()).maybeSingle();
+
+  return { owner: true, passkeys: keys ?? [], pin, verified: await sessionVerified(ctx), can_enroll: !!g };
+}
+
+// ---------- /pin-verify ----------
+async function pinVerify(ctx: Ctx, body: any) {
+  await requireOwner(ctx);
+  const pin = cleanPin(body?.pin);
+
+  // admin_pin_begin mengunci baris, menambah hitungan salah SEBELUM PIN diperiksa, lalu
+  // mengunci 15 menit pada percobaan ke-5. Jadi paralel/berulang pun maksimal 5 tebakan.
+  const { data, error } = await admin.rpc("admin_pin_begin", { p_user: ctx.userId });
+  if (error) throw new HttpError(500, "Fitur PIN belum dipasang (jalankan admin_pin.sql).");
+  const row = Array.isArray(data) ? data[0] : data;
+  if (!row || !row.pin_hash) throw new HttpError(404, "Belum ada PIN terdaftar.");
+
+  const wait = row.locked_until ? Math.max(1, Math.ceil((new Date(row.locked_until).getTime() - Date.now()) / 1000)) : 0;
+  if (row.was_locked) throw new HttpError(429, `PIN terkunci. Coba lagi ${wait} detik lagi.`);
+
+  const calc = await hashPin(pin, isoBase64URL.toBuffer(row.salt), Number(row.iter) || PIN_ITER);
+  if (!sameText(calc, row.pin_hash)) {
+    if (wait > 0) throw new HttpError(429, `PIN salah. Terkunci ${wait} detik.`);
+    throw new HttpError(401, `PIN salah. Sisa percobaan ${Math.max(0, PIN_MAX_TRIES - Number(row.attempts))}.`);
+  }
+
+  await admin.rpc("admin_pin_ok", { p_user: ctx.userId });
+  const now = new Date();
+  const { error: mErr } = await admin.from(T.mfa).upsert({
+    session_id: ctx.sessionId,
+    user_id: ctx.userId,
+    passkey_id: null,
+    method: "pin",
+    verified_at: now.toISOString(),
+    expires_at: new Date(now.getTime() + MFA_SESSION_TTL_MS).toISOString(),
+  }, { onConflict: "session_id" });
+  if (mErr) throw new HttpError(500, "Gagal menyimpan sesi 2FA.");
+  return { ok: true, expires_in: MFA_SESSION_TTL_MS / 1000 };
+}
+
+// ---------- /pin-set ----------
+async function pinSet(ctx: Ctx, body: any) {
+  await requireOwner(ctx);
+  const pin = cleanPin(body?.pin);
+  if (weakPin(pin)) throw new HttpError(400, "PIN terlalu mudah ditebak (angka sama atau berurutan).");
+
+  // Penyerang yang hanya tahu password TIDAK boleh bisa memasang PIN sendiri:
+  // butuh sesi yang sudah lolos 2FA, atau izin (grant) sekali pakai dari database.
+  const verified = await sessionVerified(ctx);
+  if (!verified) await requireGrant(ctx);
+
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const hash = await hashPin(pin, salt, PIN_ITER);
+
+  let spent: { expires_at: string } | null = null;
+  if (!verified) {
+    spent = await spendGrant(ctx);
+    if (!spent) throw new HttpError(403, "Izin (grant) sudah terpakai atau kedaluwarsa.");
+  }
+  const { error } = await admin.rpc("admin_pin_save", {
+    p_user: ctx.userId, p_hash: hash, p_salt: isoBase64URL.fromBuffer(salt), p_iter: PIN_ITER,
+  });
+  if (error) {
+    if (spent) await admin.from(T.grants).upsert({ user_id: ctx.userId, expires_at: spent.expires_at }, { onConflict: "user_id" });
+    throw new HttpError(500, "Gagal menyimpan PIN (admin_pin.sql sudah dijalankan?).");
+  }
+  // PIN diganti: sesi PIN lain (perangkat lain) dicabut, sesi ini tetap.
+  await admin.from(T.mfa).delete().eq("user_id", ctx.userId).eq("method", "pin").neq("session_id", ctx.sessionId);
+  return { ok: true };
+}
+
+// ---------- /pin-remove ----------
+async function pinRemove(ctx: Ctx) {
+  await requireOwner(ctx);
+  if (!(await sessionVerified(ctx))) throw new HttpError(403, "Verifikasi dulu sebelum menghapus PIN.");
+
+  const { data: sec } = await admin.from(T.security).select("require_owner_passkey").maybeSingle();
+  if (sec?.require_owner_passkey) {
+    const { count } = await admin.from(T.passkeys)
+      .select("id", { count: "exact", head: true }).eq("user_id", ctx.userId);
+    if ((count ?? 0) < 1) throw new HttpError(409, "PIN adalah satu-satunya metode. Daftarkan passkey dulu sebelum menghapusnya.");
+  }
+  await admin.from(T.mfa).delete().eq("user_id", ctx.userId).eq("method", "pin");
+  const { error } = await admin.from(T.pins).delete().eq("user_id", ctx.userId);
+  if (error) throw new HttpError(500, "Gagal menghapus PIN.");
   return { ok: true };
 }
 
@@ -419,7 +598,11 @@ Deno.serve(async (req) => {
     switch (route) {
       case "options-register": return json(await optionsRegister(ctx));
       case "verify-register":  return json(await verifyRegister(ctx, body));
-      case "options-login":    return json(await optionsLogin(ctx));
+      case "options-login":    return json(await optionsLogin(ctx, body));
+      case "status":           return json(await status(ctx));
+      case "pin-verify":       return json(await pinVerify(ctx, body));
+      case "pin-set":          return json(await pinSet(ctx, body));
+      case "pin-remove":       return json(await pinRemove(ctx));
       case "verify-login":     return json(await verifyLogin(ctx, body));
       case "delete-passkey":   return json(await deletePasskey(ctx, body));
       default: return json({ error: "Endpoint tidak dikenal." }, 404);

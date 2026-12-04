@@ -61,7 +61,7 @@ $("lgEye").addEventListener("click",function(){
   setTimeout(function(){if($("recGo").disabled)return;sb.auth.getSession().then(function(r){if(!(r&&r.data&&r.data.session))fail()},function(){})},8000);
 })();
 
-/* ===== Langkah kedua: passkey (logika di js/admin-passkey.js) =====
+/* ===== Langkah kedua: passkey atau PIN (logika di js/admin-passkey.js) =====
    gate(): tentukan apakah panel boleh dibuka. Dipanggil sekali saat halaman dibuka (jika sudah ada sesi)
    dan sekali setelah login password berhasil. Selama belum jelas, body memakai kelas "pk-pending"
    (panel disembunyikan lewat CSS). Hanya tampilan: penegakan sebenarnya ada di database. */
@@ -79,52 +79,112 @@ function gate(fromPassword){
 function showStep2(c){
   document.body.classList.add("pk-pending");
   $("lock").hidden=true;$("pkCard").hidden=false;
-  pkSet(c.state,c.error)
+  pkSet(c.state,c.error,c.st)
 }
-/* Atur isi kartu sesuai keadaan: verify | register | error */
-function pkSet(mode,err){
-  pkMode=mode;
-  var ok=P.deviceSupported(),lib=P.libReady(),v=$("pkVerify"),reg=$("pkRegBox");
-  v.disabled=false;$("pkReg").disabled=false;
-  v.hidden=false;reg.hidden=true;$("pkSkip").hidden=!P.canSkip();
-  $("pkRegToggle").hidden=false;$("pkRegForm").hidden=true;
-  if(mode==="verify"){
-    $("pkTitle").textContent="Langkah Kedua: Verifikasi Passkey";
-    $("pkText").textContent="Akun ini dilindungi passkey. Gunakan sidik jari, wajah, atau PIN perangkat untuk melanjutkan.";
-    v.textContent="Gunakan Samsung Pass / Perangkat Ini";reg.hidden=false
-  }else if(mode==="register"){
-    $("pkTitle").textContent="Langkah Kedua: Daftarkan Passkey";
-    $("pkText").textContent="Akun Pemilik ini belum punya passkey. Daftarkan dulu (perlu izin sekali pakai dari database).";
-    v.hidden=true;reg.hidden=false;$("pkRegToggle").hidden=true;$("pkRegForm").hidden=false
+/* Keadaan kartu langkah kedua. mode: verify | register | error. tab: passkey | pin. setupOpen: form daftar terbuka di mode verify. */
+var pkS={mode:"verify",tab:"passkey",setupOpen:false,st:null,err:null};
+function pkHas(st){
+  var pk=!!(st&&st.passkeys&&st.passkeys.length),pin=!!(st&&st.pin&&st.pin.available&&st.pin.set);
+  return{passkey:pk,pin:pin,pinOk:!!(st&&st.pin&&st.pin.available)}
+}
+function pkSet(mode,err,st){
+  pkS.mode=mode;pkS.err=err||null;pkS.st=st||pkS.st;pkS.setupOpen=false;
+  var h=pkHas(pkS.st),last=P.lastMethod();
+  if(mode==="verify")pkS.tab=(last==="pin"&&h.pin)||(!h.passkey&&h.pin)?"pin":"passkey";
+  else if(mode==="register")pkS.tab="passkey";
+  pkRender();
+  var lk=pkS.st&&pkS.st.pin&&pkS.st.pin.locked_until;
+  if(mode==="verify"&&pkS.tab==="pin"&&lk){var s=Math.ceil((new Date(lk)-Date.now())/1000);if(s>0)pkSay("PIN terkunci sementara. Coba lagi "+Math.ceil(s/60)+" menit lagi, atau pakai passkey.","bad")}
+}
+function pkRender(){
+  var m=pkS.mode,t=pkS.tab,h=pkHas(pkS.st),ok=P.deviceSupported(),lib=P.libReady();
+  var setup=m==="register"||pkS.setupOpen;
+  var showTabs=m==="verify"&&!pkS.setupOpen?(h.passkey&&h.pin):(setup&&h.pinOk&&m==="register");
+  $("pkTabs").hidden=!showTabs;
+  $("pkTabKey").setAttribute("aria-selected",t==="passkey"?"true":"false");
+  $("pkTabPin").setAttribute("aria-selected",t==="pin"?"true":"false");
+  $("pkPaneKey").hidden=setup||(m==="verify"&&t!=="passkey");
+  $("pkPanePin").hidden=setup||m!=="verify"||t!=="pin";
+  $("pkSetup").hidden=!setup;
+  $("pkRegForm").hidden=t!=="passkey";$("pkPinForm").hidden=t!=="pin";
+  var v=$("pkVerify");v.disabled=false;$("pkReg").disabled=false;
+  $("pkRegBox").hidden=!(m==="verify"&&t==="passkey");
+  $("pkSkip").hidden=!P.canSkip();
+  var tg=$("pkRegToggle");tg.hidden=!(m==="verify"&&t==="passkey");
+  tg.textContent=pkS.setupOpen?"← Kembali":"+ Daftarkan passkey baru";
+  if(m==="verify"){
+    $("pkTitle").textContent="Langkah Kedua: "+(t==="pin"?"Masukkan PIN":"Verifikasi Passkey");
+    $("pkText").textContent=t==="pin"?"Masukkan PIN keamanan Anda untuk melanjutkan.":"Akun ini dilindungi passkey. Gunakan sidik jari, wajah, atau PIN perangkat untuk melanjutkan.";
+    if(pkS.setupOpen){$("pkTitle").textContent="Daftarkan Passkey Baru";$("pkText").textContent="Perlu izin sekali pakai dari database."}
+    v.textContent="Gunakan Passkey Perangkat";
+  }else if(m==="register"){
+    $("pkTitle").textContent="Langkah Kedua: Amankan Akun";
+    $("pkText").textContent="Akun Pemilik ini belum punya passkey atau PIN. Pilih salah satu untuk didaftarkan (perlu izin sekali pakai dari database).";
   }else{
-    $("pkTitle").textContent="Verifikasi belum bisa dilakukan";
-    $("pkText").textContent="";
-    v.textContent="Coba lagi";$("pkSkip").hidden=!P.canSkip();
-    pkSay(P.friendly(err),"bad");
-    if(err&&err.code==="session"){v.hidden=true;$("pkSkip").hidden=true}
+    $("pkTitle").textContent="Verifikasi belum bisa dilakukan";$("pkText").textContent="";
+    $("pkPaneKey").hidden=false;$("pkRegBox").hidden=true;tg.hidden=true;
+    v.textContent="Coba lagi";pkSay(P.friendly(pkS.err),"bad");
+    if(pkS.err&&pkS.err.code==="session"){v.hidden=true;$("pkSkip").hidden=true}else v.hidden=false;
     return
   }
-  if(!ok){v.disabled=true;$("pkReg").disabled=true;pkSay("Perangkat atau browser ini tidak mendukung passkey (WebAuthn). Buka dengan Chrome atau Samsung Internet versi terbaru.","bad")}
-  else if(!lib){v.disabled=true;$("pkReg").disabled=true;pkSay("Pustaka passkey gagal dimuat dari CDN. Cek koneksi atau pemblokir iklan, lalu muat ulang halaman.","bad")}
-  else pkSay("")
+  v.hidden=false;
+  var needKey=(t==="passkey")&&!setup?true:(setup&&t==="passkey");
+  if(needKey&&!ok){v.disabled=true;$("pkReg").disabled=true;$("pkAlt").disabled=true;pkSay("Perangkat atau browser ini tidak mendukung passkey (WebAuthn)."+(h.pin?" Pakai PIN sebagai gantinya.":" Buka dengan Chrome atau Samsung Internet versi terbaru."),"bad")}
+  else if(needKey&&!lib){v.disabled=true;$("pkReg").disabled=true;pkSay("Pustaka passkey gagal dimuat dari CDN. Cek koneksi atau pemblokir iklan, lalu muat ulang halaman."+(h.pin?" PIN tetap bisa dipakai.":""),"bad")}
+  else{pkSay("");$("pkAlt").disabled=false}
+  setTimeout(function(){try{if(!$("pkPanePin").hidden)$("pkPin").focus();else if(!$("pkPinForm").hidden&&!$("pkSetup").hidden)$("pkNewPin").focus()}catch(e){}},30)
 }
 /* Jalankan satu aksi pada tombol: tombol dikunci selama proses, galat ditampilkan, batal biometrik dianggap biasa. */
-function pkAct(btn,busy,job,done){
+function pkAct(btn,busy,job,done,fail){
   var t0=btn.textContent;btn.disabled=true;btn.textContent=busy;pkSay("");
   job().then(function(r){btn.disabled=false;btn.textContent=t0;done(r,btn)},function(e){
     btn.disabled=false;btn.textContent=t0;
     pkSay(P.friendly(e),e&&e.code==="cancelled"?"":"bad");
+    if(fail)fail(e);
     if(e&&e.code==="session")setTimeout(function(){P.forget();sb.auth.signOut({scope:"local"}).then(function(){location.reload()},function(){location.reload()})},1800)})
 }
+function pkAfterEnroll(note){
+  /* Metode baru tersimpan: ambil keadaan terbaru lalu minta verifikasi sekali untuk masuk. */
+  return P.check().then(function(c){
+    if(c.state==="ok"){location.reload();return}
+    pkSet(c.state,c.error,c.st);if(note)pkSay(note,"ok")})
+}
+function pkPinOk(v){return/^\d{6,8}$/.test(v)}
 if(P&&$("pkCard")){
   $("pkVerify").addEventListener("click",function(){
-    if(pkMode==="error"){return pkAct(this,"Memeriksa…",P.check,function(c){
-      if(c.state==="ok")location.reload();else pkSet(c.state,c.error)})}
+    if(pkS.mode==="error"){return pkAct(this,"Memeriksa…",P.check,function(c){
+      if(c.state==="ok")location.reload();else pkSet(c.state,c.error,c.st)})}
     pkAct(this,"Menunggu perangkat…",P.verify,function(_,b){b.disabled=true;pkSay("Berhasil. Membuka panel…","ok");location.reload()})});
-  $("pkRegToggle").addEventListener("click",function(){this.hidden=true;$("pkRegForm").hidden=false;try{$("pkName").focus()}catch(e){}});
+  $("pkAlt").addEventListener("click",function(){
+    pkAct(this,"Menunggu perangkat…",function(){return P.verify({discoverable:true})},function(_,b){b.disabled=true;pkSay("Berhasil. Membuka panel…","ok");location.reload()})});
+  /* Tab Passkey / PIN */
+  [$("pkTabKey"),$("pkTabPin")].forEach(function(b){b.addEventListener("click",function(){
+    pkS.tab=this.getAttribute("data-m");pkSay("");pkRender()})});
+  $("pkTabs").addEventListener("keydown",function(e){
+    if(e.key!=="ArrowLeft"&&e.key!=="ArrowRight")return;
+    var n=pkS.tab==="passkey"?$("pkTabPin"):$("pkTabKey");n.click();n.focus()});
+  /* PIN: hanya angka, tampil/sembunyi */
+  ["pkPin","pkNewPin","pkNewPin2"].forEach(function(id){$(id).addEventListener("input",function(){
+    var c=this.value.replace(/\D/g,"").slice(0,8);if(c!==this.value)this.value=c})});
+  $("pkPinEye").addEventListener("click",function(){
+    var p=$("pkPin"),show=p.type==="password";p.type=show?"text":"password";
+    this.setAttribute("aria-pressed",show?"true":"false");this.setAttribute("aria-label",show?"Sembunyikan PIN":"Tampilkan PIN");p.focus()});
+  $("pkPanePin").addEventListener("submit",function(e){e.preventDefault();
+    var v=$("pkPin").value;
+    if(!pkPinOk(v))return pkSay("PIN terdiri dari 6 sampai 8 angka.","bad");
+    pkAct($("pkPinGo"),"Memeriksa…",function(){return P.verifyPin(v)},function(_,b){b.disabled=true;pkSay("Berhasil. Membuka panel…","ok");location.reload()},
+      function(){$("pkPin").value="";try{$("pkPin").focus()}catch(x){}})});
+  $("pkRegToggle").addEventListener("click",function(){pkS.setupOpen=!pkS.setupOpen;pkSay("");pkRender()});
   $("pkReg").addEventListener("click",function(){
     pkAct(this,"Mendaftarkan…",function(){return P.register($("pkName").value)},function(){
-      pkSet("verify");pkSay("Passkey terdaftar. Sekarang verifikasi sekali untuk masuk.","ok")})});
+      pkAfterEnroll("Passkey terdaftar. Sekarang verifikasi sekali untuk masuk.")})});
+  $("pkPinForm").addEventListener("submit",function(e){e.preventDefault();
+    var a=$("pkNewPin").value,b=$("pkNewPin2").value;
+    if(!pkPinOk(a))return pkSay("PIN terdiri dari 6 sampai 8 angka.","bad");
+    if(a!==b)return pkSay("Kedua PIN tidak sama.","bad");
+    pkAct($("pkPinSave"),"Menyimpan…",function(){return P.setPin(a)},function(){
+      $("pkNewPin").value=$("pkNewPin2").value="";
+      pkAfterEnroll("PIN tersimpan. Masukkan PIN sekali untuk masuk.")})});
   $("pkSkip").addEventListener("click",function(){P.skip().then(function(){location.reload()})});
   $("pkOut").addEventListener("click",function(){P.forget();sb.auth.signOut({scope:"local"}).then(function(){location.reload()},function(){location.reload()})});
   /* Saat halaman dibuka: sembunyikan panel dulu, lalu putuskan. Lewati saat mode reset kata sandi. */
