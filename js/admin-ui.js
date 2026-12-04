@@ -34,7 +34,7 @@ function draw(){
     if(items.length===1&&items[0].t==="pengajuan event")title=items[0].n+" pengajuan event menunggu";
     if(items.length===1&&items[0].t==="usulan artis")title=items[0].n+" usulan artis menunggu";
     if(items.length===1&&items[0].t==="laporan forum")title=items[0].n+" laporan forum menunggu";
-    set("warn",title,"Prioritas hari ini: "+txt.join(", ")+".")
+    set("warn",title,items.length===1?"Mulai dari kartu di bawah ini.":"Prioritas hari ini: "+txt.join(", ")+".")
   }else if(clear&&!clear.hidden){
     set("ok","Semua beres","Tidak ada antrean moderasi. Pantau performa situs di bawah.")
   }else{
