@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-05T18:09:36Z",
+  "judul": "perubahan UI tahap1"
+ },
+ {
   "tanggal": "2026-12-05T17:56:56Z",
   "judul": "Tambah tab Statistik Toola"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-11-30T03:09:57Z",
   "judul": "Tampilkan alasan galat login"
- },
- {
-  "tanggal": "2026-11-30T03:05:01Z",
-  "judul": "Keluarkan skrip pemasangan dari repo"
  }
 ]
