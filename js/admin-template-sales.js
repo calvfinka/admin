@@ -4,7 +4,7 @@
   var box=document.getElementById("v_tpljual");
   if(!box||!window.sb)return;
   var $=function(i){return document.getElementById(i)},esc=window.esc;
-  var tab="order",orders=[],products=[],coupons=[],pay={},filt="check",q="",busy=false;
+  var tab="order",orders=[],products=[],coupons=[],lics=[],doms={},pay={},filt="check",q="",busy=false;
   var ST={pending:"Menunggu",paid:"Lunas",cancelled:"Dibatalkan",expired:"Kedaluwarsa",refunded:"Dikembalikan"};
   function rp(n){return "Rp "+Number(n||0).toLocaleString("id-ID")}
   function wib(t){return t?new Date(t).toLocaleString("id-ID",{timeZone:"Asia/Jakarta",day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"})+" WIB":"-"}
@@ -26,9 +26,12 @@
       sb.from("tpl_orders").select("*").order("created_at",{ascending:false}).limit(500),
       sb.from("tpl_products").select("*").order("sort").order("created_at"),
       sb.from("tpl_coupons").select("*").order("created_at",{ascending:false}),
-      sb.from("tpl_pay_settings").select("*")
+      sb.from("tpl_pay_settings").select("*"),
+      sb.from("tpl_licenses").select("*").order("created_at",{ascending:false}).limit(500),
+      sb.from("tpl_license_domains").select("*")
     ]).then(function(r){
       orders=need(r[0]);products=need(r[1]);coupons=need(r[2]);pay={};need(r[3]).forEach(function(x){pay[x.key]=x.value});
+      lics=need(r[4]);doms={};need(r[5]).forEach(function(x){doms[x.license_id]=x});
       say("");badge();draw();
     }).catch(function(e){$("tjBody").innerHTML='<p class="meta">'+esc(why(e))+'</p>';say("")});
   }
@@ -38,7 +41,7 @@
   /* ---------- gambar ---------- */
   function draw(){
     [].forEach.call(document.querySelectorAll("#tjTabs button"),function(b){b.classList.toggle("on",b.dataset.tab===tab)});
-    $("tjBody").innerHTML=tab==="order"?drawOrders():tab==="prod"?drawProducts():tab==="kupon"?drawCoupons():drawPay();
+    $("tjBody").innerHTML=tab==="order"?drawOrders():tab==="prod"?drawProducts():tab==="kupon"?drawCoupons():tab==="lis"?drawLics():drawPay();
   }
   function stats(){
     var paid=orders.filter(function(o){return o.status==="paid"}),sum=paid.reduce(function(a,o){return a+o.total_idr},0);
@@ -78,10 +81,22 @@
         return'<form class="tj-item tj-prod" data-slug="'+esc(p.slug)+'"><div class="tj-top"><b>'+esc(p.slug)+'</b><span class="badge '+(paid?'warn':'pub')+'">'+(paid?'Berbayar':'Gratis')+'</span>'+(p.is_active?'':'<span class="badge">Nonaktif</span>')+'</div>'
         +'<div class="tj-two"><label class="f"><span>Nama</span><input name="name" maxlength="80" required value="'+esc(p.name)+'"></label><label class="f"><span>Harga (Rp)</span><input name="price" type="number" min="0" max="100000000" step="1000" required value="'+p.price_idr+'"></label></div>'
         +'<div class="tj-two"><label class="f"><span>Harga coret / sebelum diskon (opsional)</span><input name="compare" type="number" min="0" step="1000" value="'+(p.compare_price_idr||"")+'"></label><label class="f"><span>Slogan singkat</span><input name="tagline" maxlength="160" value="'+esc(p.tagline)+'"></label></div>'
+        +'<label class="f"><span>Deskripsi halaman produk</span><textarea name="description" rows="3" maxlength="2000">'+esc(p.description||"")+'</textarea></label>'
+        +'<label class="f"><span>Fitur (satu per baris)</span><textarea name="features" rows="5" maxlength="3000">'+esc(p.features||"")+'</textarea></label>'
+        +'<label class="f"><span>Tautan demo (https://…, opsional)</span><input name="demo" type="url" maxlength="300" pattern="https://.*" value="'+esc(p.demo_url||"")+'"></label>'
+        +'<label class="f"><span>Gambar produk (JPG/PNG/WebP, maks 2 MB)'+(p.image_url?' — sudah ada, pilih lagi untuk mengganti':'')+'</span><input name="image" type="file" accept="image/png,image/jpeg,image/webp"></label>'
         +'<label class="tp-check"><input name="active" type="checkbox"'+(p.is_active?' checked':'')+'> Tampil &amp; bisa dibeli</label>'
         +'<div class="row"><button class="btn pri sm" type="submit">Simpan</button><button class="btn ghost sm" type="button" data-a="upl" data-slug="'+esc(p.slug)+'">Unggah versi baru</button></div></form>'}).join("")
       +'<form class="card tj-prod" id="tjNewP"><h3>Produk baru</h3><div class="tj-two"><label class="f"><span>Kode (huruf kecil, angka, strip)</span><input name="slug" pattern="[a-z0-9-]+" maxlength="40" required placeholder="gwm-premium"></label><label class="f"><span>Nama</span><input name="name" maxlength="80" required></label></div>'
       +'<div class="tj-two"><label class="f"><span>Harga (Rp)</span><input name="price" type="number" min="0" step="1000" required value="99000"></label><label class="f"><span>Slogan singkat</span><input name="tagline" maxlength="160"></label></div><div class="row"><button class="btn pri sm" type="submit">Tambah produk</button></div></form>'}
+
+  function drawLics(){
+    return '<p class="meta">Satu lisensi terkunci ke satu domain (blog pertama yang memakainya). Reset bila pembeli pindah blog.</p>'
+      +(lics.length?lics.map(function(l){var d=doms[l.id],o=orders.filter(function(x){return x.id===l.order_id})[0];
+        return'<div class="tj-item"><div class="tj-top"><b>'+esc(l.license_key)+'</b><span class="badge '+(l.status==="active"?"pub":"")+'">'+(l.status==="active"?"Aktif":"Dicabut")+'</span></div>'
+        +'<div class="meta">'+esc(l.slug)+' · '+esc(o?o.buyer_name+" ("+o.order_no+")":"tanpa pesanan")+' · '+wib(l.created_at)+'</div>'
+        +'<div class="tj-kv"><span>Domain</span><b>'+(d?esc(d.domain):"Belum dipakai")+'</b>'+(d?'<span>Terakhir dicek</span><b>'+wib(d.last_seen)+'</b>':'')+'</div>'
+        +(d?'<div class="row"><button class="btn ghost sm" type="button" data-a="dreset" data-id="'+esc(l.id)+'">Reset domain</button></div>':'')+'</div>'}).join(""):'<p class="meta">Belum ada lisensi.</p>')}
 
   function drawCoupons(){
     return '<form class="card tj-prod" id="tjNewC"><h3>Kupon baru</h3><div class="tj-two"><label class="f"><span>Kode (A-Z, 0-9, _ -)</span><input name="code" pattern="[A-Za-z0-9_-]{3,24}" maxlength="24" required placeholder="HEMAT20"></label>'
@@ -119,6 +134,8 @@
     if(a==="lic"&&o)return run(function(){return sb.from("tpl_licenses").select("license_key,status").eq("order_id",o.id).maybeSingle().then(need).then(function(l){say(l?"Lisensi "+o.order_no+": "+l.license_key+" ("+l.status+")":"Lisensi tidak ditemukan.",!l)})});
     if(a==="ctog"||a==="cdel"){var c=coupons.filter(function(x){return x.code===t.dataset.code})[0];if(!c)return;
       return run(function(){var qy=sb.from("tpl_coupons");return(a==="cdel"?qy.delete():qy.update({is_active:!c.is_active})).eq("code",c.code).then(need).then(loadAll)})}
+    if(a==="dreset"){var lid=t.dataset.id;return admAsk({title:"Reset domain lisensi ini?",text:"Blog berikutnya yang memakai kunci ini akan menjadi domain barunya.",ok:"Reset domain"}).then(function(ok){if(ok===null)return;
+      run(function(){return sb.rpc("tpl_admin_reset_domain",{p_license:lid}).then(need).then(loadAll).then(function(){say("Domain direset.")})})})}
     if(a==="qdel")return run(function(){return sb.from("tpl_pay_settings").update({value:""}).eq("key","qris_path").then(need).then(function(){return sb.storage.from("templates").remove([pay.qris_path]).then(need)}).then(loadAll)});
     if(a==="upl")return upload(t.dataset.slug);
   });
@@ -133,8 +150,14 @@
       else{row.is_active=!!f.querySelector("[name=active]").checked;var cp=parseInt(d.get("compare"),10);row.compare_price_idr=cp>0?cp:null}
       if(!isNew){var old=products.filter(function(p){return p.slug===f.dataset.slug})[0];
         if(old&&old.price_idr===0&&price>0)say("Harga jadi berbayar: unggah ulang berkas versi lewat tombol Unggah versi baru agar masuk bucket terjaga.");}
-      return run(function(){var qy=sb.from("tpl_products");
-        return(isNew?qy.insert(row):qy.update(row).eq("slug",f.dataset.slug)).select().then(need).then(function(r){if(!r.length)throw new Error("forbidden");return loadAll()}).then(function(){say(isNew?"Produk ditambahkan.":"Disimpan.")})});
+      var img=isNew?null:d.get("image");
+      if(!isNew){row.description=String(d.get("description")||"").trim();row.features=String(d.get("features")||"").trim();row.demo_url=String(d.get("demo")||"").trim();
+        if(row.demo_url&&!/^https:\/\//.test(row.demo_url))return say("Tautan demo harus diawali https://",true);
+        if(img&&img.size&&(img.size>2097152||!/^image\/(png|jpeg|webp)$/.test(img.type)))return say("Gambar harus JPG/PNG/WebP, maks 2 MB.",true)}
+      if(isNew)row.is_active=false;
+      return run(function(){
+        var up=img&&img.size?sb.storage.from("tpl-images").upload(f.dataset.slug+"/"+Date.now()+"."+img.type.split("/")[1],img,{contentType:img.type}).then(need).then(function(x){row.image_url=sb.storage.from("tpl-images").getPublicUrl(x.path).data.publicUrl}):Promise.resolve();
+        return up.then(function(){var qy=sb.from("tpl_products");return(isNew?qy.insert(row):qy.update(row).eq("slug",f.dataset.slug)).select()}).then(need).then(function(r){if(!r.length)throw new Error("forbidden");return loadAll()}).then(function(){say(isNew?"Produk ditambahkan (nonaktif). Lengkapi, unggah berkas, lalu centang Tampil.":"Disimpan.")})});
     }
     if(f.id==="tjNewC"){var c=new FormData(f),pct=parseInt(c.get("pct"),10)||null,amt=parseInt(c.get("amt"),10)||null;
       if(!pct&&!amt)return say("Isi persen atau nominal potongan.",true);
@@ -170,7 +193,7 @@
   }
 
   /* ---------- kerangka ---------- */
-  $("tjTabs").innerHTML='<button type="button" data-tab="order" class="on">Pesanan <small id="tjNCheck">0</small></button><button type="button" data-tab="prod">Produk &amp; harga</button><button type="button" data-tab="kupon">Kupon</button><button type="button" data-tab="bayar">Pembayaran</button>';
+  $("tjTabs").innerHTML='<button type="button" data-tab="order" class="on">Pesanan <small id="tjNCheck">0</small></button><button type="button" data-tab="prod">Produk &amp; harga</button><button type="button" data-tab="lis">Lisensi</button><button type="button" data-tab="kupon">Kupon</button><button type="button" data-tab="bayar">Pembayaran</button>';
   $("tjTabs").addEventListener("click",function(ev){var b=ev.target.closest("[data-tab]");if(b){tab=b.dataset.tab;draw()}});
   $("tjRefresh").addEventListener("click",function(){run(function(){return sb.rpc("tpl_admin_sweep").then(function(){return loadAll()})})});
   new MutationObserver(function(){if(!box.hidden&&window.IB_ADMIN&&IB_ADMIN.owner)loadAll()}).observe(box,{attributes:true,attributeFilter:["hidden"]});
