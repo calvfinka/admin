@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-05T17:56:56Z",
+  "judul": "Tambah tab Statistik Toola"
+ },
+ {
   "tanggal": "2026-12-05T12:27:18Z",
   "judul": "Email tanda terima otomatis"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-11-30T03:05:01Z",
   "judul": "Keluarkan skrip pemasangan dari repo"
- },
- {
-  "tanggal": "2026-11-30T02:56:38Z",
-  "judul": "Perbaiki sesi admin: logout lokal, satu klien Supabase"
  }
 ]
