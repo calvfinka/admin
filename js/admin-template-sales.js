@@ -78,7 +78,7 @@
   function drawProducts(){
     return '<p class="meta">Harga 0 = gratis. Harga di atas 0 = berbayar: berkas otomatis disimpan di bucket terjaga <code>templates-paid</code> dan hanya bisa diunduh pemilik lisensi.</p>'
       +products.map(function(p){var paid=p.price_idr>0;
-        return'<form class="tj-item tj-prod" data-slug="'+esc(p.slug)+'"><div class="tj-top"><b>'+esc(p.slug)+'</b><span class="badge '+(paid?'warn':'pub')+'">'+(paid?'Berbayar':'Gratis')+'</span>'+(p.is_active?'':'<span class="badge">Nonaktif</span>')+'</div>'
+        return'<form class="tj-item tj-prod" data-slug="'+esc(p.slug)+'"><div class="tj-top"><b>'+esc(p.slug)+'</b><span class="badge '+(paid?'warn':'pub')+'">'+(paid?'Berbayar':'Gratis')+'</span>'+(p.is_active?'':'<span class="badge">Nonaktif</span>')+'</div>'+(p.is_active?'':'<p class="meta">Belum bisa dibeli. Tekan Unggah versi baru untuk menerbitkan file dan menampilkannya.</p>')
         +'<div class="tj-two"><label class="f"><span>Nama</span><input name="name" maxlength="80" required value="'+esc(p.name)+'"></label><label class="f"><span>Harga (Rp)</span><input name="price" type="number" min="0" max="100000000" step="1000" required value="'+p.price_idr+'"></label></div>'
         +'<div class="tj-two"><label class="f"><span>Harga coret / sebelum diskon (opsional)</span><input name="compare" type="number" min="0" step="1000" value="'+(p.compare_price_idr||"")+'"></label><label class="f"><span>Slogan singkat</span><input name="tagline" maxlength="160" value="'+esc(p.tagline)+'"></label></div>'
         +'<label class="f"><span>Deskripsi halaman produk</span><textarea name="description" rows="3" maxlength="2000">'+esc(p.description||"")+'</textarea></label>'
@@ -179,7 +179,7 @@
     dlg.innerHTML='<form id="tjUp"><h3>Unggah versi — '+esc(p.name)+'</h3><p class="meta">Disimpan di bucket <code>'+p.bucket+'</code>'+(p.price_idr>0?' (hanya pemilik lisensi).':' (gratis).')+'</p>'
       +'<label class="f"><span>Nomor versi</span><input name="ver" placeholder="1.0" maxlength="20" required></label><label class="f"><span>Changelog (satu per baris)</span><textarea name="log" rows="4" maxlength="4000" required></textarea></label>'
       +'<label class="f"><span>Berkas (.xml, maks '+(p.bucket==="templates-paid"?"20":"5")+' MB)</span><input name="file" type="file" accept=".xml,application/xml,text/xml" required></label>'
-      +'<label class="tp-check"><input name="latest" type="checkbox" checked> Jadikan versi terbaru</label><p class="meta" id="tjUpMsg"></p><div class="row"><button class="btn ghost" type="button" id="tjUpX">Batal</button><button class="btn pri" type="submit">Terbitkan</button></div></form>';
+      +'<label class="tp-check"><input name="latest" type="checkbox" checked> Jadikan versi terbaru</label>'+(p.is_active?'':'<label class="tp-check"><input name="show" type="checkbox" checked> Langsung tampilkan &amp; bisa dibeli</label>')+'<p class="meta" id="tjUpMsg"></p><div class="row"><button class="btn ghost" type="button" id="tjUpX">Batal</button><button class="btn pri" type="submit">Terbitkan</button></div></form>';
     dlg.showModal();
     $("tjUpX").onclick=function(){dlg.close()};
     $("tjUp").onsubmit=function(e){e.preventDefault();var d=new FormData(e.target),ver=String(d.get("ver")).trim().toLowerCase().replace(/^v/,""),f=d.get("file"),m=$("tjUpMsg");
@@ -189,7 +189,8 @@
       m.textContent="Mengunggah…";
       sb.storage.from(p.bucket).upload(path,f,{upsert:true,contentType:"application/xml"}).then(need).then(function(){
         return sb.from("tpl_versions").upsert({slug:slug,version:ver,release_date:today,changelog:String(d.get("log")).trim(),file_path:path,is_latest:!!d.get("latest")},{onConflict:"slug,version"}).then(need)})
-      .then(function(){dlg.close();say("v"+ver+" untuk "+p.name+" diterbitkan.")}).catch(function(er){m.textContent=why(er)})}
+      .then(function(){if(p.is_active||!d.get("show")||!d.get("latest"))return;return sb.from("tpl_products").update({is_active:true}).eq("slug",slug).select().then(need).then(function(r){if(!r.length)throw new Error("forbidden")})})
+      .then(function(){dlg.close();return loadAll()}).then(function(){say("v"+ver+" untuk "+p.name+" diterbitkan.")}).catch(function(er){m.textContent=why(er)})}
   }
 
   /* ---------- kerangka ---------- */
