@@ -83,6 +83,19 @@
       +(o.admin_note?'<span>Catatan</span><b>'+esc(o.admin_note)+'</b>':'')+(o.paid_at?'<span>Lunas</span><b>'+wib(o.paid_at)+'</b>':'')+'</div>'
       +(acts?'<div class="row">'+acts+'</div>':'')+'</div>'}
 
+  /* ---------- pratinjau produk (kolom tpl_products.previews) ---------- */
+  function pvItem(x){
+    return '<div class="tj-pvi" data-url="'+esc(x.url)+'"><img src="'+esc(x.url)+'" alt="" width="48" height="84" loading="lazy">'
+      +'<input name="pvcap" maxlength="80" placeholder="Keterangan (opsional)" aria-label="Keterangan gambar" value="'+esc(x.caption||"")+'">'
+      +'<button class="btn ghost sm" type="button" data-a="pvup" aria-label="Pindah ke atas">\u2191</button>'
+      +'<button class="btn ghost sm" type="button" data-a="pvdn" aria-label="Pindah ke bawah">\u2193</button>'
+      +'<button class="btn ghost sm" type="button" data-a="pvdel">Hapus</button></div>'}
+  function pvField(p){
+    var l=(Array.isArray(p.previews)?p.previews:[]).filter(function(x){return x&&/^https:\/\//.test(x.url||"")}).sort(function(a,b){return(a.sort||0)-(b.sort||0)});
+    return '<div class="f tj-pv"><span>Pratinjau halaman produk (maks 8 gambar JPG/PNG/WebP, 2 MB per gambar). Urutan dari atas ke bawah = urutan tampil. Kosong = pakai gambar bawaan halaman.</span>'
+      +'<div class="tj-pvl">'+l.map(pvItem).join("")+'</div>'
+      +'<input name="pvfiles" type="file" multiple accept="image/png,image/jpeg,image/webp"></div>'}
+
   function drawProducts(){
     return '<p class="meta">Harga 0 = gratis. Harga di atas 0 = berbayar: berkas otomatis disimpan di bucket terjaga <code>templates-paid</code> dan hanya bisa diunduh pemilik lisensi.</p>'
       +products.map(function(p){var paid=p.price_idr>0;
@@ -93,6 +106,7 @@
         +'<label class="f"><span>Fitur (satu per baris)</span><textarea name="features" rows="5" maxlength="3000">'+esc(p.features||"")+'</textarea></label>'
         +'<label class="f"><span>Tautan demo (https://…, opsional)</span><input name="demo" type="url" maxlength="300" pattern="https://.*" value="'+esc(p.demo_url||"")+'"></label>'
         +'<label class="f"><span>Gambar produk (JPG/PNG/WebP, maks 2 MB)'+(p.image_url?' — sudah ada, pilih lagi untuk mengganti':'')+'</span><input name="image" type="file" accept="image/png,image/jpeg,image/webp"></label>'
+        +pvField(p)
         +'<label class="tp-check"><input name="active" type="checkbox"'+(p.is_active?' checked':'')+'> Tampil &amp; bisa dibeli</label>'
         +'<div class="row"><button class="btn pri sm" type="submit">Simpan</button><button class="btn ghost sm" type="button" data-a="upl" data-slug="'+esc(p.slug)+'">Unggah versi baru</button></div></form>'}).join("")
       +'<form class="card tj-prod" id="tjNewP"><h3>Produk baru</h3><div class="tj-two"><label class="f"><span>Kode (huruf kecil, angka, strip)</span><input name="slug" pattern="[a-z0-9-]+" maxlength="40" required placeholder="gwm-premium"></label><label class="f"><span>Nama</span><input name="name" maxlength="80" required></label></div>'
@@ -132,6 +146,12 @@
     if(t.dataset.tab){tab=t.dataset.tab;draw();return}
     if(t.dataset.f){filt=t.dataset.f;draw();return}
     var a=t.dataset.a,o=byId(t.dataset.id);
+    if(a==="pvup"||a==="pvdn"||a==="pvdel"){
+      var it=t.closest(".tj-pvi");if(!it)return;
+      if(a==="pvdel")it.remove();
+      else if(a==="pvup"&&it.previousElementSibling)it.parentNode.insertBefore(it,it.previousElementSibling);
+      else if(a==="pvdn"&&it.nextElementSibling)it.parentNode.insertBefore(it.nextElementSibling,it);
+      say("Urutan atau daftar pratinjau berubah. Tekan Simpan untuk menerapkan.");return}
     if(a==="proof"&&o)return run(function(){return sb.storage.from("tpl-proofs").createSignedUrl(o.proof_path,300).then(need).then(function(d){window.open(d.signedUrl,"_blank","noopener")})});
     if(a==="ok"&&o)return admAsk({title:"Konfirmasi "+o.order_no+"?",text:rp(o.total_idr)+" dari "+o.buyer_name+". Lisensi dibuat dan pembeli bisa langsung mengunduh.",ok:"Konfirmasi lunas"}).then(function(ok){if(ok===null)return;
       run(function(){return sb.rpc("tpl_admin_confirm",{p_order:o.id}).then(need).then(function(k){return loadAll().then(function(){say("Lunas. Lisensi: "+k)})})})});
@@ -158,14 +178,23 @@
       else{row.is_active=!!f.querySelector("[name=active]").checked;var cp=parseInt(d.get("compare"),10);row.compare_price_idr=cp>0?cp:null}
       if(!isNew){var old=products.filter(function(p){return p.slug===f.dataset.slug})[0];
         if(old&&old.price_idr===0&&price>0)say("Harga jadi berbayar: unggah ulang berkas versi lewat tombol Unggah versi baru agar masuk bucket terjaga.");}
-      var img=isNew?null:d.get("image");
+      var img=isNew?null:d.get("image"),pvList=[],pvFiles=[];
+      if(!isNew){
+        [].forEach.call(f.querySelectorAll(".tj-pvi"),function(it){pvList.push({url:it.dataset.url,caption:it.querySelector("[name=pvcap]").value.trim().slice(0,80)})});
+        pvFiles=d.getAll("pvfiles").filter(function(x){return x&&x.size});
+        if(pvList.length+pvFiles.length>8)return say("Pratinjau maksimal 8 gambar.",true);
+        for(var k=0;k<pvFiles.length;k++)if(pvFiles[k].size>2097152||!/^image\/(png|jpeg|webp)$/.test(pvFiles[k].type))return say("Gambar pratinjau harus JPG/PNG/WebP, maks 2 MB.",true)}
       if(!isNew){row.description=String(d.get("description")||"").trim();row.features=String(d.get("features")||"").trim();row.demo_url=String(d.get("demo")||"").trim();
         if(row.demo_url&&!/^https:\/\//.test(row.demo_url))return say("Tautan demo harus diawali https://",true);
         if(img&&img.size&&(img.size>2097152||!/^image\/(png|jpeg|webp)$/.test(img.type)))return say("Gambar harus JPG/PNG/WebP, maks 2 MB.",true)}
       if(isNew)row.is_active=false;
       return run(function(){
         var up=img&&img.size?sb.storage.from("tpl-images").upload(f.dataset.slug+"/"+Date.now()+"."+img.type.split("/")[1],img,{contentType:img.type}).then(need).then(function(x){row.image_url=sb.storage.from("tpl-images").getPublicUrl(x.path).data.publicUrl}):Promise.resolve();
-        return up.then(function(){var qy=sb.from("tpl_products");return(isNew?qy.insert(row):qy.update(row).eq("slug",f.dataset.slug)).select()}).then(need).then(function(r){if(!r.length)throw new Error("forbidden");return loadAll()}).then(function(){say(isNew?"Produk ditambahkan (nonaktif). Lengkapi, unggah berkas, lalu centang Tampil.":"Disimpan.")})});
+        var upv=Promise.resolve();
+        pvFiles.forEach(function(file,n){upv=upv.then(function(){
+          return sb.storage.from("tpl-images").upload(f.dataset.slug+"/pv-"+Date.now()+"-"+n+"."+file.type.split("/")[1],file,{contentType:file.type}).then(need).then(function(x){
+            pvList.push({url:sb.storage.from("tpl-images").getPublicUrl(x.path).data.publicUrl,caption:""})})})});
+        return up.then(function(){return upv}).then(function(){if(!isNew)row.previews=pvList.map(function(x,i){return{url:x.url,caption:x.caption,sort:i+1}});var qy=sb.from("tpl_products");return(isNew?qy.insert(row):qy.update(row).eq("slug",f.dataset.slug)).select()}).then(need).then(function(r){if(!r.length)throw new Error("forbidden");return loadAll()}).then(function(){say(isNew?"Produk ditambahkan (nonaktif). Lengkapi, unggah berkas, lalu centang Tampil.":"Disimpan.")})});
     }
     if(f.id==="tjNewC"){var c=new FormData(f),pct=parseInt(c.get("pct"),10)||null,amt=parseInt(c.get("amt"),10)||null;
       if(!pct&&!amt)return say("Isi persen atau nominal potongan.",true);

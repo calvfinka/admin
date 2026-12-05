@@ -25,3 +25,8 @@
 .xm-ver{padding:8px 0;border-bottom:1px solid var(--line)}.xm-ver:last-child{border-bottom:0}
 .xm-bad{color:var(--err)}.xm-ok{color:var(--ok,#15803d)}
 #tjTabs{overflow-x:auto;-webkit-overflow-scrolling:touch}
+
+.tj-pvl{display:grid;gap:8px;margin:8px 0}
+.tj-pvi{display:flex;gap:8px;align-items:center;background:var(--s1);border:1px solid var(--line);border-radius:12px;padding:6px}
+.tj-pvi img{width:48px;height:84px;object-fit:cover;border-radius:8px;flex:none}
+.tj-pvi input{flex:1;min-width:0}
