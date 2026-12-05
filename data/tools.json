@@ -1,0 +1,425 @@
+{
+ "tools": [
+  {
+   "slug": "/image-compressor/",
+   "lang": "en",
+   "cats": [
+    "image"
+   ],
+   "name": "Image Compressor",
+   "desc": "Compress, resize and convert images right in your browser.",
+   "svg": "<svg width=\"30\" height=\"30\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"image-compressor\"><rect x=\"3.5\" y=\"4.5\" width=\"17\" height=\"15\" rx=\"3\" fill=\"currentColor\" fill-opacity=\".16\"/><circle cx=\"9\" cy=\"10\" r=\"1.6\"/><path d=\"m4 17 5-4.5 3.5 3L16 12l4 4.5\"/></svg>"
+  },
+  {
+   "slug": "/word-counter/",
+   "lang": "en",
+   "cats": [
+    "text"
+   ],
+   "name": "Word Counter",
+   "desc": "Count words, characters, and reading time as you type.",
+   "svg": "<svg width=\"30\" height=\"30\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"word-counter\"><rect x=\"4.5\" y=\"3.5\" width=\"15\" height=\"17\" rx=\"3\" fill=\"currentColor\" fill-opacity=\".16\"/><path d=\"M8 8.5h8M8 12h8M8 15.5h4.5\"/></svg>"
+  },
+  {
+   "slug": "/json-formatter/",
+   "lang": "en",
+   "cats": [
+    "text"
+   ],
+   "name": "JSON Formatter",
+   "desc": "Format, validate and minify JSON.",
+   "svg": "<svg width=\"30\" height=\"30\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"json-formatter\"><rect x=\"3.5\" y=\"3.5\" width=\"17\" height=\"17\" rx=\"4\" fill=\"currentColor\" fill-opacity=\".16\"/><path d=\"M9.500 7C8 7 7.500 8 7.500 9v1.500c0 .8-.5 1.500-1.500 1.500 1 0 1.500.7 1.500 1.500V15c0 1 .5 2 2 2M14.500 7c1.500 0 2 1 2 2v1.500c0 .8.500 1.500 1.500 1.500-1 0-1.500.7-1.500 1.500V15c0 1-.5 2-2 2\"/></svg>"
+  },
+  {
+   "slug": "/base64/",
+   "lang": "en",
+   "cats": [
+    "text"
+   ],
+   "name": "Base64 Encoder / Decoder",
+   "desc": "Encode and decode Base64 text.",
+   "svg": "<svg width=\"30\" height=\"30\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"base64\"><rect x=\"3.5\" y=\"3.5\" width=\"17\" height=\"17\" rx=\"4\" fill=\"currentColor\" fill-opacity=\".16\"/><path d=\"M7.500 9.500h9m-2.500-2.500 2.500 2.500L14 12M16.500 14.500h-9m2.500-2.500-2.500 2.500L10 17\"/></svg>"
+  },
+  {
+   "slug": "/case-converter/",
+   "lang": "en",
+   "cats": [
+    "text"
+   ],
+   "name": "Text Case Converter",
+   "desc": "Change text case, camelCase, snake_case and slugs.",
+   "svg": "<svg width=\"30\" height=\"30\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"case-converter\"><rect x=\"3.5\" y=\"3.5\" width=\"17\" height=\"17\" rx=\"4\" fill=\"currentColor\" fill-opacity=\".16\"/><path d=\"m6.500 16.500 3-8 3 8M7.700 13.500h3.600M14.500 12.500a2.200 2.200 0 0 1 4 1.200v2.800M14.500 16.500h3.500\"/></svg>"
+  },
+  {
+   "slug": "/hash-generator/",
+   "lang": "en",
+   "cats": [
+    "text"
+   ],
+   "name": "Hash Generator",
+   "desc": "MD5, SHA-1, SHA-256 and SHA-512 from text or a file.",
+   "svg": "<svg width=\"30\" height=\"30\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"hash-generator\"><rect x=\"3.5\" y=\"3.5\" width=\"17\" height=\"17\" rx=\"4\" fill=\"currentColor\" fill-opacity=\".16\"/><path d=\"M9.500 6.500 8 17.500M16 6.500l-1.500 11M6.500 10h11M6 14h11\"/></svg>"
+  },
+  {
+   "slug": "/password-generator/",
+   "lang": "en",
+   "cats": [
+    "security"
+   ],
+   "name": "Password",
+   "desc": "Strong random passwords, created on your device.",
+   "svg": "<svg width=\"30\" height=\"30\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"password-generator\"><rect x=\"4.5\" y=\"10.5\" width=\"15\" height=\"10\" rx=\"3\" fill=\"currentColor\" fill-opacity=\".16\"/><path d=\"M8 10.5V8a4 4 0 0 1 8 0v2.5\"/><circle cx=\"12\" cy=\"15.5\" r=\"1.3\"/></svg>"
+  },
+  {
+   "slug": "/password-strength-checker/",
+   "lang": "en",
+   "cats": [
+    "security"
+   ],
+   "name": "Password Strength",
+   "desc": "Test how strong a password is and how fast it could be cracked.",
+   "svg": "<svg width=\"30\" height=\"30\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"password-strength-checker\"><path d=\"M12 3.500 19.500 6.500v5.500c0 4.300-3 7.300-7.500 8.800C7.500 19.300 4.500 16.300 4.500 12V6.500z\" fill=\"currentColor\" fill-opacity=\".16\"/><path d=\"m8.800 12.200 2.200 2.200 4.200-4.400\"/></svg>"
+  },
+  {
+   "slug": "/ip-dns-checker/",
+   "lang": "en",
+   "cats": [
+    "network"
+   ],
+   "name": "IP & DNS Checker",
+   "desc": "See your public IP and look up DNS records for any domain.",
+   "svg": "<svg width=\"30\" height=\"30\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"ip-dns-checker\"><circle cx=\"12\" cy=\"12\" r=\"8.5\" fill=\"currentColor\" fill-opacity=\".16\"/><path d=\"M3.5 12h17M12 3.5c2.5 2.3 3.700 5.200 3.700 8.500S14.500 18.200 12 20.500C9.500 18.200 8.300 15.300 8.300 12S9.500 5.800 12 3.500z\"/></svg>"
+  },
+  {
+   "slug": "/user-agent-checker/",
+   "lang": "en",
+   "cats": [
+    "network"
+   ],
+   "name": "Browser Info",
+   "desc": "See your user agent, browser, device and settings.",
+   "svg": "<svg width=\"30\" height=\"30\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"user-agent-checker\"><rect x=\"3.5\" y=\"4.5\" width=\"17\" height=\"11.500\" rx=\"2.500\" fill=\"currentColor\" fill-opacity=\".16\"/><path d=\"M8.500 20h7M12 16v4\"/><circle cx=\"12\" cy=\"10.200\" r=\"1.500\"/></svg>"
+  },
+  {
+   "slug": "/qr-code-generator/",
+   "lang": "en",
+   "cats": [
+    "utility"
+   ],
+   "name": "QR Code",
+   "desc": "Turn any link or text into a QR code you can download.",
+   "svg": "<svg width=\"30\" height=\"30\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"qr-code-generator\"><rect x=\"3.5\" y=\"3.5\" width=\"7\" height=\"7\" rx=\"1.5\" fill=\"currentColor\" fill-opacity=\".16\"/><rect x=\"13.5\" y=\"3.5\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"3.5\" y=\"13.5\" width=\"7\" height=\"7\" rx=\"1.5\"/><path d=\"M14 14h2.5v2.5H14zM18 18h2.5M18 14v1M14 19v1.5\"/></svg>"
+  },
+  {
+   "slug": "/id/terbilang/",
+   "lang": "id",
+   "cats": [
+    "fin"
+   ],
+   "name": "Terbilang: Angka ke Huruf",
+   "desc": "Ubah angka jadi kata, untuk kwitansi dan surat.",
+   "svg": "<svg width=\"30\" height=\"30\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"terbilang\"><path d=\"M6 3.500h12v17l-2-1.500-2 1.500-2-1.500-2 1.500-2-1.500-2 1.500z\" fill=\"currentColor\" fill-opacity=\".16\"/><path d=\"M9 8h6M9 11.500h6M9 15h3.500\"/></svg>"
+  },
+  {
+   "slug": "/id/kalkulator-thr/",
+   "lang": "id",
+   "cats": [
+    "fin"
+   ],
+   "name": "Kalkulator THR",
+   "desc": "Hitung THR penuh atau prorata plus batas bayar.",
+   "svg": "<svg width=\"30\" height=\"30\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"kalkulator-thr\"><rect x=\"4\" y=\"9.500\" width=\"16\" height=\"10.500\" rx=\"2.500\" fill=\"currentColor\" fill-opacity=\".16\"/><path d=\"M3.500 9.500h17v-3h-17zM12 6.500V20M12 6.500C10 6.500 8 5.500 8 4s2.200-1.200 4 2.500zm0 0c2 0 4-1 4-2.500s-2.200-1.200-4 2.500z\"/></svg>"
+  },
+  {
+   "slug": "/id/pace-lari/",
+   "lang": "id",
+   "cats": [
+    "sport"
+   ],
+   "name": "Kalkulator Pace Lari",
+   "desc": "Hitung pace, waktu, jarak, dan prediksi race.",
+   "svg": "<svg width=\"30\" height=\"30\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"pace-lari\"><circle cx=\"12\" cy=\"13.500\" r=\"7.500\" fill=\"currentColor\" fill-opacity=\".16\"/><path d=\"M12 13.500V9M9.500 3.500h5M12 3.500V6M18.200 7l1.300-1.300\"/></svg>"
+  },
+  {
+   "slug": "/id/hitung-umur/",
+   "lang": "id",
+   "cats": [
+    "date"
+   ],
+   "name": "Hitung Umur dan Selisih Tanggal",
+   "desc": "Umur tepat, selisih tanggal, dan weton.",
+   "svg": "<svg width=\"30\" height=\"30\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"hitung-umur\"><rect x=\"3.500\" y=\"5\" width=\"17\" height=\"15.500\" rx=\"3\" fill=\"currentColor\" fill-opacity=\".16\"/><path d=\"M3.500 10h17M8 3v4M16 3v4\"/><circle cx=\"12\" cy=\"15\" r=\"1.500\"/></svg>"
+  },
+  {
+   "slug": "/id/kompres-foto/",
+   "lang": "id",
+   "cats": [
+    "image"
+   ],
+   "name": "Kompres Foto ke Ukuran KB",
+   "desc": "Kecilkan foto ke target KB, plus crop rasio.",
+   "svg": "<svg width=\"30\" height=\"30\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"kompres-foto\"><rect x=\"3.5\" y=\"4.5\" width=\"17\" height=\"15\" rx=\"3\" fill=\"currentColor\" fill-opacity=\".16\"/><circle cx=\"9\" cy=\"9.800\" r=\"1.500\"/><path d=\"m4 17 4.500-4 3 2.500M15.500 10.500v6m0 0-2-2M15.500 16.500l2-2\"/></svg>"
+  },
+  {
+   "slug": "/id/json-csv/",
+   "lang": "id",
+   "cats": [
+    "dev"
+   ],
+   "name": "Konverter JSON ke CSV dan CSV ke JSON",
+   "desc": "JSON ke CSV dan sebaliknya, siap Excel.",
+   "svg": "<svg width=\"30\" height=\"30\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"json-csv\"><rect x=\"3.5\" y=\"4.5\" width=\"17\" height=\"15\" rx=\"3\" fill=\"currentColor\" fill-opacity=\".16\"/><path d=\"M3.500 9.500h17M3.500 14.500h17M9.500 4.500v15M15 4.500v15\"/></svg>"
+  },
+  {
+   "slug": "/exif-remover/",
+   "lang": "en",
+   "cats": [
+    "image",
+    "security"
+   ],
+   "name": "EXIF Remover",
+   "desc": "Strip GPS location and camera data from photos. Pixels stay untouched.",
+   "svg": "<svg width=\"30\" height=\"30\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"exif-remover\"><rect x=\"3.5\" y=\"4.5\" width=\"17\" height=\"15\" rx=\"3\" fill=\"currentColor\" fill-opacity=\".16\"/><path d=\"M8 9h8M8 12.500h5.500\"/><path d=\"M5.500 18.500 18.500 5.500\"/></svg>"
+  },
+  {
+   "slug": "/typing-test/",
+   "lang": "en",
+   "cats": [
+    "utility"
+   ],
+   "name": "Typing Speed Test",
+   "desc": "Test your WPM in 15, 30 or 60 seconds and join the leaderboard.",
+   "svg": "<svg width=\"30\" height=\"30\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"typing-test\"><rect x=\"2.5\" y=\"6.5\" width=\"19\" height=\"11\" rx=\"3\" fill=\"currentColor\" fill-opacity=\".16\"/><path d=\"M6.5 10.5h.01M10 10.5h.01M13.5 10.5h.01M17 10.5h.01M7.5 14h9\"/></svg>"
+  },
+  {
+   "slug": "/id/tes-kecepatan-mengetik/",
+   "lang": "id",
+   "cats": [
+    "util"
+   ],
+   "name": "Tes Kecepatan Mengetik",
+   "desc": "Cek WPM dan akurasi dalam 15, 30, atau 60 detik.",
+   "svg": "<svg width=\"30\" height=\"30\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"tes-kecepatan-mengetik\"><rect x=\"2.5\" y=\"6.5\" width=\"19\" height=\"11\" rx=\"3\" fill=\"currentColor\" fill-opacity=\".16\"/><path d=\"M6.5 10.5h.01M10 10.5h.01M13.5 10.5h.01M17 10.5h.01M7.5 14h9\"/></svg>"
+  },
+  {
+   "slug": "/cps-test/",
+   "lang": "en",
+   "cats": [
+    "utility"
+   ],
+   "name": "CPS Test",
+   "desc": "Click speed test for 1 to 60 seconds, with a leaderboard.",
+   "svg": "<svg width=\"30\" height=\"30\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"cps-test\"><rect x=\"3.5\" y=\"3.5\" width=\"17\" height=\"17\" rx=\"4\" fill=\"currentColor\" fill-opacity=\".16\"/><path d=\"m9 7.500 7 3.500-3 1.200-1.200 3z\"/></svg>"
+  },
+  {
+   "slug": "/reaction-time-test/",
+   "lang": "en",
+   "cats": [
+    "utility"
+   ],
+   "name": "Reaction Time Test",
+   "desc": "Measure your reaction time in milliseconds, with a leaderboard.",
+   "svg": "<svg width=\"30\" height=\"30\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"reaction-time-test\"><rect x=\"3.5\" y=\"3.5\" width=\"17\" height=\"17\" rx=\"4\" fill=\"currentColor\" fill-opacity=\".16\"/><path d=\"M13 6.500 9 12.500h3l-1 5 4-6.500h-3z\"/></svg>"
+  },
+  {
+   "slug": "/instagram-non-followers/",
+   "lang": "en",
+   "cats": [
+    "utility"
+   ],
+   "name": "Instagram Non-Followers Checker",
+   "desc": "See who doesn't follow you back, from your own data export.",
+   "svg": "<svg width=\"30\" height=\"30\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"instagram-non-followers\"><rect x=\"3.5\" y=\"3.5\" width=\"17\" height=\"17\" rx=\"4\" fill=\"currentColor\" fill-opacity=\".16\"/><circle cx=\"10\" cy=\"9.500\" r=\"2.500\"/><path d=\"M5.500 17c.4-2.400 2.300-3.800 4.500-3.800s4.100 1.400 4.500 3.800M15.500 10.500h3.500\"/></svg>"
+  },
+  {
+   "slug": "/pdf-merge/",
+   "lang": "en",
+   "cats": [
+    "pdf"
+   ],
+   "name": "Merge PDF",
+   "desc": "Combine several PDF files into one document, in any order.",
+   "svg": "<svg width=\"30\" height=\"30\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"pdf-merge\"><path d=\"M7 3.5h7l4.5 4.5v11a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5z\" fill=\"currentColor\" fill-opacity=\".16\"/><path d=\"M14 3.5V8h4.5\"/><path d=\"M9 13h6M12 10v6\"/></svg>"
+  },
+  {
+   "slug": "/pdf-split/",
+   "lang": "en",
+   "cats": [
+    "pdf"
+   ],
+   "name": "Split PDF",
+   "desc": "Split a PDF by ranges, extract pages or remove pages.",
+   "svg": "<svg width=\"30\" height=\"30\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"pdf-split\"><path d=\"M7 3.5h7l4.5 4.5v11a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5z\" fill=\"currentColor\" fill-opacity=\".16\"/><path d=\"M14 3.5V8h4.5\"/><path d=\"M8 13h8\" stroke-dasharray=\"2 2\"/></svg>"
+  },
+  {
+   "slug": "/pdf-organizer/",
+   "lang": "en",
+   "cats": [
+    "pdf"
+   ],
+   "name": "Organize PDF",
+   "desc": "Rotate, delete and reorder PDF pages with thumbnails.",
+   "svg": "<svg width=\"30\" height=\"30\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"pdf-organizer\"><path d=\"M7 3.5h7l4.5 4.5v11a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5z\" fill=\"currentColor\" fill-opacity=\".16\"/><path d=\"M14 3.5V8h4.5\"/><path d=\"M9 12.5h6M9 15.5h4\"/></svg>"
+  },
+  {
+   "slug": "/pdf-compress/",
+   "lang": "en",
+   "cats": [
+    "pdf"
+   ],
+   "name": "Compress PDF",
+   "desc": "Make a PDF smaller for email and uploads.",
+   "svg": "<svg width=\"30\" height=\"30\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"pdf-compress\"><path d=\"M7 3.5h7l4.5 4.5v11a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5z\" fill=\"currentColor\" fill-opacity=\".16\"/><path d=\"M14 3.5V8h4.5\"/><path d=\"M12 9v6m0 0-2-2m2 2 2-2\"/></svg>"
+  },
+  {
+   "slug": "/jpg-to-pdf/",
+   "lang": "en",
+   "cats": [
+    "pdf"
+   ],
+   "name": "Image to PDF",
+   "desc": "Turn JPG, PNG and WebP images into one PDF.",
+   "svg": "<svg width=\"30\" height=\"30\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"jpg-to-pdf\"><rect x=\"3.5\" y=\"4.5\" width=\"17\" height=\"15\" rx=\"3\" fill=\"currentColor\" fill-opacity=\".16\"/><circle cx=\"9\" cy=\"10\" r=\"1.6\"/><path d=\"m4 17 5-4.5 3.5 3L16 12l4 4.5\"/></svg>"
+  },
+  {
+   "slug": "/pdf-to-jpg/",
+   "lang": "en",
+   "cats": [
+    "pdf"
+   ],
+   "name": "PDF to Image",
+   "desc": "Convert PDF pages to JPG, PNG or WebP images.",
+   "svg": "<svg width=\"30\" height=\"30\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"pdf-to-jpg\"><path d=\"M7 3.5h7l4.5 4.5v11a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5z\" fill=\"currentColor\" fill-opacity=\".16\"/><path d=\"M14 3.5V8h4.5\"/><circle cx=\"10\" cy=\"14\" r=\"1.2\"/><path d=\"m8 18 3-2.5 2 1.5 2.5-2.5\"/></svg>"
+  },
+  {
+   "slug": "/pdf-to-text/",
+   "lang": "en",
+   "cats": [
+    "pdf"
+   ],
+   "name": "PDF to Text",
+   "desc": "Extract the text from a PDF and copy or save it.",
+   "svg": "<svg width=\"30\" height=\"30\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"pdf-to-text\"><path d=\"M7 3.5h7l4.5 4.5v11a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5z\" fill=\"currentColor\" fill-opacity=\".16\"/><path d=\"M14 3.5V8h4.5\"/><path d=\"M9 12h6M9 15h6M9 18h3\"/></svg>"
+  },
+  {
+   "slug": "/pdf-page-numbers/",
+   "lang": "en",
+   "cats": [
+    "pdf"
+   ],
+   "name": "Add Page Numbers to PDF",
+   "desc": "Add page numbers to a PDF in any position and style.",
+   "svg": "<svg width=\"30\" height=\"30\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"pdf-page-numbers\"><path d=\"M7 3.5h7l4.5 4.5v11a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5z\" fill=\"currentColor\" fill-opacity=\".16\"/><path d=\"M14 3.5V8h4.5\"/><path d=\"M10 17.5h4\"/></svg>"
+  },
+  {
+   "slug": "/pdf-watermark/",
+   "lang": "en",
+   "cats": [
+    "pdf"
+   ],
+   "name": "Watermark PDF",
+   "desc": "Stamp text or a logo across every page of a PDF.",
+   "svg": "<svg width=\"30\" height=\"30\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"pdf-watermark\"><path d=\"M7 3.5h7l4.5 4.5v11a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5z\" fill=\"currentColor\" fill-opacity=\".16\"/><path d=\"M14 3.5V8h4.5\"/><path d=\"M8.5 16.5l7-5.5\" /><path d=\"M8 12.5h3\"/></svg>"
+  },
+  {
+   "slug": "/pdf-sign/",
+   "lang": "en",
+   "cats": [
+    "pdf"
+   ],
+   "name": "Sign PDF",
+   "desc": "Draw, type or upload a signature and place it on a PDF.",
+   "svg": "<svg width=\"30\" height=\"30\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"pdf-sign\"><path d=\"M7 3.5h7l4.5 4.5v11a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5z\" fill=\"currentColor\" fill-opacity=\".16\"/><path d=\"M14 3.5V8h4.5\"/><path d=\"M8 17c1.5-3 2.5-3 3-1s1.5 1 2.5-1 2 0 2.5 0\"/></svg>"
+  },
+  {
+   "slug": "/url-encoder/",
+   "lang": "en",
+   "cats": [
+    "text"
+   ],
+   "name": "URL Encoder / Decoder",
+   "desc": "Encode or decode URLs and see the parts of a link.",
+   "svg": "<svg width=\"30\" height=\"30\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"url-encoder\"><path d=\"M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1\"/><path d=\"M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1\"/></svg>"
+  },
+  {
+   "slug": "/uuid-generator/",
+   "lang": "en",
+   "cats": [
+    "text"
+   ],
+   "name": "UUID Generator",
+   "desc": "Generate random UUID v4 and time-ordered v7 identifiers.",
+   "svg": "<svg width=\"30\" height=\"30\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"uuid-generator\"><rect x=\"4\" y=\"6\" width=\"16\" height=\"12\" rx=\"3\" fill=\"currentColor\" fill-opacity=\".16\"/><path d=\"M8 10v4M12 10v4M16 10v4\"/></svg>"
+  },
+  {
+   "slug": "/timestamp-converter/",
+   "lang": "en",
+   "cats": [
+    "text"
+   ],
+   "name": "Unix Timestamp Converter",
+   "desc": "Convert Unix timestamps to dates and dates back.",
+   "svg": "<svg width=\"30\" height=\"30\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"timestamp-converter\"><circle cx=\"12\" cy=\"12\" r=\"8\" fill=\"currentColor\" fill-opacity=\".16\"/><path d=\"M12 7.5V12l3 2\"/></svg>"
+  },
+  {
+   "slug": "/color-converter/",
+   "lang": "en",
+   "cats": [
+    "utility"
+   ],
+   "name": "Color Converter",
+   "desc": "Convert HEX, RGB and HSL, check contrast, get shades.",
+   "svg": "<svg width=\"30\" height=\"30\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"color-converter\"><circle cx=\"12\" cy=\"12\" r=\"8\" fill=\"currentColor\" fill-opacity=\".16\"/><circle cx=\"9.5\" cy=\"10\" r=\"1.2\"/><circle cx=\"14.5\" cy=\"10\" r=\"1.2\"/><circle cx=\"12\" cy=\"15\" r=\"1.2\"/></svg>"
+  },
+  {
+   "slug": "/diff-checker/",
+   "lang": "en",
+   "cats": [
+    "text"
+   ],
+   "name": "Text Diff Checker",
+   "desc": "Compare two texts and see what was added or removed.",
+   "svg": "<svg width=\"30\" height=\"30\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"diff-checker\"><rect x=\"3.5\" y=\"5\" width=\"7.5\" height=\"14\" rx=\"2\" fill=\"currentColor\" fill-opacity=\".16\"/><rect x=\"13\" y=\"5\" width=\"7.5\" height=\"14\" rx=\"2\"/><path d=\"M6 10h2.5M15 12h3\"/></svg>"
+  },
+  {
+   "slug": "/regex-tester/",
+   "lang": "en",
+   "cats": [
+    "text"
+   ],
+   "name": "Regex Tester",
+   "desc": "Test regular expressions with live highlighting and groups.",
+   "svg": "<svg width=\"30\" height=\"30\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"regex-tester\"><rect x=\"3.5\" y=\"5\" width=\"17\" height=\"14\" rx=\"3\" fill=\"currentColor\" fill-opacity=\".16\"/><path d=\"M8 15.5h.01M11 9v5M9 10l4 3M13 10l-4 3\"/></svg>"
+  },
+  {
+   "slug": "/lorem-ipsum-generator/",
+   "lang": "en",
+   "cats": [
+    "text"
+   ],
+   "name": "Lorem Ipsum Generator",
+   "desc": "Generate placeholder text in paragraphs, sentences or words.",
+   "svg": "<svg width=\"30\" height=\"30\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"lorem-ipsum-generator\"><path d=\"M5 7h14M5 11h14M5 15h9\"/></svg>"
+  },
+  {
+   "slug": "/unit-converter/",
+   "lang": "en",
+   "cats": [
+    "utility"
+   ],
+   "name": "Unit Converter",
+   "desc": "Convert length, weight, volume, temperature, speed and more.",
+   "svg": "<svg width=\"30\" height=\"30\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" role=\"img\" aria-label=\"unit-converter\"><path d=\"M4 8h13m0 0-3-3m3 3-3 3M20 16H7m0 0 3-3m-3 3 3 3\"/></svg>"
+  }
+ ],
+ "site": {
+  "en": {
+   "description": "Free online tools that run in your browser: image compressor, QR code, password generator, word counter, PDF tools and more. Files are never uploaded.",
+   "og": "/og.png"
+  },
+  "id": {
+   "description": "Kumpulan alat online gratis dalam bahasa Indonesia: terbilang, kalkulator THR, pace lari, hitung umur, kompres foto, konverter JSON CSV. Berjalan di browser.",
+   "og": "/og/id.jpg"
+  }
+ }
+}

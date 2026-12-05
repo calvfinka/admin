@@ -1,0 +1,16 @@
+{
+  "origin": "https://boombastis.gowithdme.com",
+  "studio": {
+    "name": "Jurkon Studio",
+    "founder": "Kalfin Agus Setiawan",
+    "email": "calvfinka@yahoo.com"
+  },
+  "supabase": {
+    "url": "https://jhqkylnqvhrljpaknjcg.supabase.co",
+    "anonKey": "sb_publishable_WEpourxfk4IKga2XyxKucQ_hkmxuJnY"
+  },
+  "analytics": {
+    "url": "https://jhqkylnqvhrljpaknjcg.supabase.co",
+    "anonKey": "sb_publishable_WEpourxfk4IKga2XyxKucQ_hkmxuJnY"
+  }
+}
