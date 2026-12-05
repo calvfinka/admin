@@ -65,6 +65,7 @@
       if(t.proof_path)a+='<button class="btn ghost sm" type="button" data-x="proof" data-id="'+t.id+'">Lihat bukti</button>';
       if(t.status==="menunggu_pembayaran")a+='<button class="btn pri sm" type="button" data-x="bayar" data-id="'+t.id+'">Sudah Bayar</button><button class="btn ghost sm" type="button" data-x="tolak" data-id="'+t.id+'">Tolak</button>';
       if(t.status==="sudah_bayar")a+='<button class="btn pri sm" type="button" data-x="selesai" data-id="'+t.id+'">Selesai</button><button class="btn ghost sm" type="button" data-x="tolak" data-id="'+t.id+'">Tolak &amp; cabut lisensi</button>';
+      if((t.status==="sudah_bayar"||t.status==="selesai")&&l&&l.status!=="revoked")a+='<button class="btn ghost sm" type="button" data-x="resi" data-id="'+t.id+'">Kirim ulang tanda terima</button>';
       return '<div class="tj-item"><div class="tj-top"><b>'+esc(t.trx_no)+'</b><span class="badge '+cls+'">'+esc(ST[t.status]||t.status)+'</span>'+(t.status==="menunggu_pembayaran"&&t.proof_path?'<span class="badge warn">Bukti masuk</span>':'')+'<span class="tj-amt">'+rp(t.total_idr)+'</span></div>'
        +'<div class="meta">'+esc(t.product_name)+' · '+(t.method==="qris"?"QRIS":"Transfer bank")+' · '+wib(t.created_at)+'</div>'
        +'<div class="tj-kv"><span>Pembeli</span><b>'+esc(t.buyer_name)+'</b><span>Email</span><b>'+esc(t.buyer_email)+'</b><span>Domain</span><b>'+esc(t.domain)+'</b>'
@@ -77,12 +78,41 @@
       $("tjBody").innerHTML=stats()+'<div class="tj-tools"><div class="seg" id="trxFilt">'+F.map(function(f){return'<button type="button" data-xf="'+f[0]+'"'+(filt===f[0]?' class="on"':'')+'>'+f[1]+'</button>'}).join("")+'</div>'
         +'<label class="f"><span>Cari (no., nama, email, domain)</span><input id="trxQ" type="search" maxlength="80" autocomplete="off" value="'+esc(q)+'"></label></div>'
         +(list.length?list.map(card).join(""):'<p class="meta">'+(rows.length?"Tidak ada transaksi di filter ini.":"Belum ada transaksi.")+'</p>')}
+    /* ---- Email tanda terima ke pembeli (lewat Worker gwm-mail, pengirim info@gowithdme.com) ---- */
+    var MAIL_API="https://gwm-mail.calvfinka.workers.dev",GUIDE="https://template.gowithdme.com/cara-pasang.html";
+    function resiTeks(t,key,dom,when){
+      var tgl=new Date(when||Date.now()).toLocaleString("id-ID",{timeZone:"Asia/Jakarta",day:"numeric",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit"})+" WIB";
+      return "Halo "+t.buyer_name+",\n\nTerima kasih sudah membeli "+t.product_name+"! Pembayaranmu sudah kami konfirmasi.\n\n"
+       +"TANDA TERIMA\n------------------------------\n"
+       +"No. transaksi : "+t.trx_no+"\nProduk        : "+t.product_name+"\nTotal dibayar : "+rp(t.total_idr)+" ("+(t.method==="qris"?"QRIS":"Transfer bank")+")\n"
+       +"Tanggal       : "+tgl+"\nDomain blog   : "+dom+"\nKunci lisensi : "+key+"\n------------------------------\n\n"
+       +"CARA PASANG (singkat)\n1. Login di template.gowithdme.com, buka menu Pembelian saya, lalu unduh file template (.xml).\n"
+       +"2. Blogger > Tema > panah di samping tombol Sesuaikan > Cadangkan/Pulihkan > Pulihkan > pilih file tadi.\n"
+       +"3. Blogger > Tata Letak > Kunci Lisensi GWM > Edit > tempel kunci di atas > Simpan.\n\n"
+       +"Panduan lengkap: "+GUIDE+"\n\n"
+       +"PENTING\n- Kunci ini hanya berlaku untuk blog "+dom+". Jangan dibagikan ke orang lain.\n"
+       +"- Mau pindah blog atau ada kendala? Balas email ini atau tulis ke info@gowithdme.com, sebutkan kunci dan alamat blog barumu.\n\n"
+       +"Salam,\nGoWithDME\nhttps://template.gowithdme.com"}
+    function kirimResi(t,key,dom,when){
+      if(!t||!t.buyer_email)return Promise.reject(new Error("Email pembeli kosong."));
+      if(!key)return Promise.reject(new Error("Kunci lisensi belum ada."));
+      return sb.auth.getSession().then(function(r){
+        var se=r.data&&r.data.session;if(!se)throw new Error("Sesi habis, masuk ulang.");
+        return fetch(MAIL_API,{method:"POST",headers:{authorization:"Bearer "+se.access_token,"content-type":"application/json"},
+          body:JSON.stringify({aksi:"kirim",to:t.buyer_email,subject:"Tanda terima pembelian "+t.product_name+" ("+t.trx_no+")",text:resiTeks(t,key,dom||t.domain,when)})})
+      }).then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok)throw new Error(j.error||("HTTP "+r.status))})})}
     function setStatus(id,st,note){
       if(busy)return;busy=true;say("Menyimpan…");
+      var t0=rows.filter(function(x){return x.id===id})[0];
       sb.rpc("tpl_trx_admin_set_status",{p_trx:id,p_status:st,p_note:note||""}).then(function(r){
         if(r.error)throw r.error;var d=r.data||{};
-        say(st==="sudah_bayar"?"Sudah Bayar. Lisensi "+(d.license_key||"")+" dibuat dan domain "+(d.domain||"")+" didaftarkan"+(d.latest_version?". Versi terbaru: v"+d.latest_version+".":". Catatan: belum ada versi template yang diterbitkan."):"Status diubah: "+ST[st]+".");
-        return load()}).catch(function(er){say(why(er),true)}).then(function(){busy=false})}
+        var m1=st==="sudah_bayar"?"Sudah Bayar. Lisensi "+(d.license_key||"")+" dibuat dan domain "+(d.domain||"")+" didaftarkan"+(d.latest_version?". Versi terbaru: v"+d.latest_version+".":". Catatan: belum ada versi template yang diterbitkan."):"Status diubah: "+ST[st]+".";
+        if(st!=="sudah_bayar"||!t0)return load().then(function(){say(m1)});
+        say(m1+" Mengirim tanda terima…");
+        return kirimResi(t0,d.license_key,d.domain,Date.now()).then(
+          function(){return load().then(function(){say(m1+" Tanda terima terkirim ke "+t0.buyer_email+".")})},
+          function(e){return load().then(function(){say(m1+" TAPI email tanda terima GAGAL ("+(e&&e.message||e)+"). Tekan Kirim ulang tanda terima.",true)})})
+      }).catch(function(er){say(why(er),true)}).then(function(){busy=false})}
     $("tjBody").addEventListener("click",function(ev){
       if(!on)return;
       var f=ev.target.closest("[data-xf]");if(f){filt=f.dataset.xf;draw();return}
@@ -92,6 +122,8 @@
         var w=window.open("","_blank");
         sb.storage.from("tpl-proofs").createSignedUrl(t.proof_path,300).then(function(r){if(r.error||!r.data){if(w)w.close();say("Bukti tidak bisa dibuka.",true);return}if(w)w.location=r.data.signedUrl;else say("Pop-up diblokir. Izinkan pop-up lalu coba lagi.",true)});return}
       if(b.dataset.x==="bayar"){if(confirm("Tandai SUDAH BAYAR?\n\nLisensi dibuat dan domain "+t.domain+" langsung masuk whitelist."))setStatus(id,"sudah_bayar");return}
+      if(b.dataset.x==="resi"){var lk=keys[t.id];if(!lk||!confirm("Kirim ulang tanda terima ke "+t.buyer_email+"?"))return;
+        say("Mengirim tanda terima…");kirimResi(t,lk.license_key,t.domain,t.paid_at).then(function(){say("Tanda terima terkirim ke "+t.buyer_email+".")},function(e){say("Email gagal: "+(e&&e.message||e),true)});return}
       if(b.dataset.x==="selesai"){if(confirm("Tandai SELESAI?"))setStatus(id,"selesai");return}
       if(b.dataset.x==="tolak"){var n=prompt("Alasan penolakan (tampil ke pembeli, boleh kosong):","");if(n===null)return;setStatus(id,"ditolak",n)}});
     $("tjBody").addEventListener("input",function(ev){if(!on||ev.target.id!=="trxQ")return;q=ev.target.value.trim().toLowerCase();var p=ev.target.selectionStart;draw();var i=$("trxQ");if(i){i.focus();try{i.setSelectionRange(p,p)}catch(x){}}});
