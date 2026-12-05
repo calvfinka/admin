@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-05T08:29:38Z",
+  "judul": "Fitur 2: tab Transaksi di Penjualan Template"
+ },
+ {
   "tanggal": "2026-12-05T08:11:56Z",
   "judul": "Feat: kelola XML template (tahap 1)"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-11-29T20:30:45Z",
   "judul": "Menu Notifikasi: naikkan versi cache"
- },
- {
-  "tanggal": "2026-11-29T20:07:00Z",
-  "judul": "Menu Notifikasi"
  }
 ]
