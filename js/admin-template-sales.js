@@ -13,11 +13,19 @@
   function why(e){var m=e&&e.message||String(e);
     if(/tpl_orders|tpl_products|schema cache|does not exist/i.test(m))return "Jalankan supabase/schema_sales.sql di SQL Editor dulu.";
     if(/forbidden|permission|row-level/i.test(m))return "Ditolak. Hanya Pemilik yang boleh melakukan ini.";
+    if(/version_stale/.test(m))return "Versi baru saja berubah (admin lain menerbitkan). Muat ulang lalu coba lagi.";
+    if(/note_required/.test(m))return "Catatan update wajib diisi (minimal 3 huruf).";
+    if(/file_not_found/.test(m))return "Berkas belum masuk ke penyimpanan. Coba lagi.";
+    if(/product_not_found/.test(m))return "Produk tidak ditemukan. Muat ulang.";
+    if(/tpl_next_version|tpl_admin_publish_version/.test(m)&&/does not exist|schema cache/i.test(m))return "Jalankan supabase/patch_xml_manage.sql di SQL Editor dulu.";
     if(/order_refunded/.test(m))return "Pesanan ini sudah dikembalikan dananya.";
     if(/order_not_found/.test(m))return "Status pesanan sudah berubah. Muat ulang.";
     if(/tpl_paid_bucket/.test(m))return "Produk berbayar harus memakai bucket templates-paid.";
     return m}
   function run(fn){if(busy)return;busy=true;return Promise.resolve().then(fn).catch(function(e){say(why(e),true)}).then(function(){busy=false})}
+
+  /* dipakai js/admin-template-xml.js (tab Kelola XML) */
+  window.TJ_API={products:function(){return products},reload:function(){return loadAll()},say:say,run:run,need:need,why:why,wib:wib};
 
   /* ---------- data ---------- */
   function loadAll(){
@@ -41,7 +49,7 @@
   /* ---------- gambar ---------- */
   function draw(){
     [].forEach.call(document.querySelectorAll("#tjTabs button"),function(b){b.classList.toggle("on",b.dataset.tab===tab)});
-    $("tjBody").innerHTML=tab==="order"?drawOrders():tab==="prod"?drawProducts():tab==="kupon"?drawCoupons():tab==="lis"?drawLics():drawPay();
+    $("tjBody").innerHTML=tab==="order"?drawOrders():tab==="prod"?drawProducts():tab==="xml"?(window.TJ_XML?TJ_XML.draw():'<p class="meta">Modul Kelola XML belum dimuat.</p>'):tab==="kupon"?drawCoupons():tab==="lis"?drawLics():drawPay();
   }
   function stats(){
     var paid=orders.filter(function(o){return o.status==="paid"}),sum=paid.reduce(function(a,o){return a+o.total_idr},0);
@@ -194,7 +202,7 @@
   }
 
   /* ---------- kerangka ---------- */
-  $("tjTabs").innerHTML='<button type="button" data-tab="order" class="on">Pesanan <small id="tjNCheck">0</small></button><button type="button" data-tab="prod">Produk &amp; harga</button><button type="button" data-tab="lis">Lisensi</button><button type="button" data-tab="kupon">Kupon</button><button type="button" data-tab="bayar">Pembayaran</button>';
+  $("tjTabs").innerHTML='<button type="button" data-tab="order" class="on">Pesanan <small id="tjNCheck">0</small></button><button type="button" data-tab="prod">Produk &amp; harga</button><button type="button" data-tab="xml">Kelola XML</button><button type="button" data-tab="lis">Lisensi</button><button type="button" data-tab="kupon">Kupon</button><button type="button" data-tab="bayar">Pembayaran</button>';
   $("tjTabs").addEventListener("click",function(ev){var b=ev.target.closest("[data-tab]");if(b){tab=b.dataset.tab;draw()}});
   $("tjRefresh").addEventListener("click",function(){run(function(){return sb.rpc("tpl_admin_sweep").then(function(){return loadAll()})})});
   new MutationObserver(function(){if(!box.hidden&&window.IB_ADMIN&&IB_ADMIN.owner)loadAll()}).observe(box,{attributes:true,attributeFilter:["hidden"]});

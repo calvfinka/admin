@@ -16,3 +16,12 @@
 .tj-dlg{max-width:440px;width:calc(100% - 32px)}
 #tjTabs small{margin-left:4px}
 @media(max-width:480px){.tj-amt{margin-left:0;width:100%}}
+/* Kelola XML */
+.xm-dlg{max-width:none;width:calc(100% - 16px);max-height:94vh;overflow:auto}
+.xm-dlg.xm-wide{max-width:980px}
+.xm-ta{width:100%;min-height:46vh;max-height:60vh;box-sizing:border-box;font:12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre;overflow:auto;tab-size:2;border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--s1);color:inherit}
+.xm-note,.xm-log{white-space:pre-line}
+.xm-hist{margin-top:10px;border-top:1px dashed var(--line);padding-top:6px}
+.xm-ver{padding:8px 0;border-bottom:1px solid var(--line)}.xm-ver:last-child{border-bottom:0}
+.xm-bad{color:var(--err)}.xm-ok{color:var(--ok,#15803d)}
+#tjTabs{overflow-x:auto;-webkit-overflow-scrolling:touch}
