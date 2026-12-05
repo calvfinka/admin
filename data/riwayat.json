@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-05T07:44:10Z",
+  "judul": "Unggah sekaligus terbitkan"
+ },
+ {
   "tanggal": "2026-12-05T07:39:03Z",
   "judul": "Lisensi dan katalog template"
  },
@@ -233,10 +237,6 @@
  },
  {
   "tanggal": "2026-11-29T16:21:38Z",
-  "judul": "Obrolan admin kiri + diagnosa login"
- },
- {
-  "tanggal": "2026-11-29T16:16:31Z",
   "judul": "Obrolan admin kiri + diagnosa login"
  }
 ]
