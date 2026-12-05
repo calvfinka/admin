@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-05T08:04:09Z",
+  "judul": "Fix: logika owner, tombol debug, set_owner.sql"
+ },
+ {
   "tanggal": "2026-12-05T07:50:27Z",
   "judul": "Deploy ulang panel admin"
  },
@@ -233,10 +237,6 @@
  },
  {
   "tanggal": "2026-11-29T16:31:47Z",
-  "judul": "Obrolan admin kiri + diagnosa login"
- },
- {
-  "tanggal": "2026-11-29T16:28:38Z",
   "judul": "Obrolan admin kiri + diagnosa login"
  }
 ]
