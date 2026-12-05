@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-05T10:54:44Z",
+  "judul": "Pratinjau produk dari panel admin"
+ },
+ {
   "tanggal": "2026-12-05T08:50:58Z",
   "judul": "Pesan toast untuk panel Penjualan"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-11-30T00:18:41Z",
   "judul": "Menu Email untuk Pemilik"
- },
- {
-  "tanggal": "2026-11-29T23:35:43Z",
-  "judul": "Notifikasi email untuk Pemilik"
  }
 ]
