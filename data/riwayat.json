@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-05T07:50:27Z",
+  "judul": "Deploy ulang panel admin"
+ },
+ {
   "tanggal": "2026-12-05T07:44:10Z",
   "judul": "Unggah sekaligus terbitkan"
  },
@@ -233,10 +237,6 @@
  },
  {
   "tanggal": "2026-11-29T16:28:38Z",
-  "judul": "Obrolan admin kiri + diagnosa login"
- },
- {
-  "tanggal": "2026-11-29T16:21:38Z",
   "judul": "Obrolan admin kiri + diagnosa login"
  }
 ]
