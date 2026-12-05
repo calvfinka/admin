@@ -39,6 +39,7 @@ Semua aman dijalankan ulang. Sebelum SQL-nya dijalankan, menu terkait menampilka
 | Statistik > Moderasi | `schema_moderasi.sql` (setelah `schema_browser.sql`) | browser |
 | Iklan & Lencana | `schema_iklan.sql` | situs utama |
 | AI (Dea) > Ringkasan, Tinjau jawaban, Pelatihan | `admin_ai.sql` (setelah `schema.sql` dan `learning.sql`) | Dea |
+| Penjualan Template (pesanan, produk, kupon, rekening) | `supabase/schema_sales.sql` (setelah `supabase/schema_template.sql`) | repo ini |
 | AI (Dea) > Percakapan | `supabase/admin_ai_chat.sql` (setelah `schema_rbac.sql` dan `admin_ai.sql`) | repo ini |
 | AI (Dea) > Log Dea | `supabase/dea_log.sql` | repo ini |
 | Kelola Postingan > Dea di latar belakang | `supabase/event_lengkapi_queue.sql` (setelah `schema_rbac.sql`) | repo ini |

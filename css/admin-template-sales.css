@@ -1,0 +1,18 @@
+/* Panel Admin > Penjualan Template */
+#v_tpljual .btn{border-radius:999px}
+.tj-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 14px}
+.tj-stats div{background:var(--s1);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.tj-stats b{display:block;font-size:19px;letter-spacing:-.01em}
+.tj-stats span{font-size:12.5px;color:var(--mute,#6b7280)}
+.tj-tools{display:grid;gap:8px;margin-bottom:12px}
+.tj-item,.tj-prod{background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:10px}
+.tj-prod.card{margin-bottom:14px}
+.tj-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:2px}
+.tj-amt{margin-left:auto;font-weight:800}
+.tj-kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:8px 0 10px;font-size:14px}
+.tj-kv span{color:var(--mute,#6b7280)}.tj-kv b{font-weight:600;overflow-wrap:anywhere}
+.tj-item .row,.tj-prod .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.tj-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 12px}
+.tj-dlg{max-width:440px;width:calc(100% - 32px)}
+#tjTabs small{margin-left:4px}
+@media(max-width:480px){.tj-amt{margin-left:0;width:100%}}

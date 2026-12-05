@@ -1,0 +1,180 @@
+/* Panel Admin > Penjualan Template: pesanan, produk & harga, kupon, rekening pembayaran.
+   Semua tulis data dijaga RLS + fungsi tpl_admin_* (supabase/schema_sales.sql di repo template). Khusus Pemilik. */
+(function(){
+  var box=document.getElementById("v_tpljual");
+  if(!box||!window.sb)return;
+  var $=function(i){return document.getElementById(i)},esc=window.esc;
+  var tab="order",orders=[],products=[],coupons=[],pay={},filt="check",q="",busy=false;
+  var ST={pending:"Menunggu",paid:"Lunas",cancelled:"Dibatalkan",expired:"Kedaluwarsa",refunded:"Dikembalikan"};
+  function rp(n){return "Rp "+Number(n||0).toLocaleString("id-ID")}
+  function wib(t){return t?new Date(t).toLocaleString("id-ID",{timeZone:"Asia/Jakarta",day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"})+" WIB":"-"}
+  function say(t,bad){var e=$("tjMsg");e.textContent=t||"";e.style.color=bad?"var(--err)":""}
+  function need(r){if(r.error)throw r.error;return r.data}
+  function why(e){var m=e&&e.message||String(e);
+    if(/tpl_orders|tpl_products|schema cache|does not exist/i.test(m))return "Jalankan supabase/schema_sales.sql di SQL Editor dulu.";
+    if(/forbidden|permission|row-level/i.test(m))return "Ditolak. Hanya Pemilik yang boleh melakukan ini.";
+    if(/order_refunded/.test(m))return "Pesanan ini sudah dikembalikan dananya.";
+    if(/order_not_found/.test(m))return "Status pesanan sudah berubah. Muat ulang.";
+    if(/tpl_paid_bucket/.test(m))return "Produk berbayar harus memakai bucket templates-paid.";
+    return m}
+  function run(fn){if(busy)return;busy=true;return Promise.resolve().then(fn).catch(function(e){say(why(e),true)}).then(function(){busy=false})}
+
+  /* ---------- data ---------- */
+  function loadAll(){
+    say("Memuat…");
+    return Promise.all([
+      sb.from("tpl_orders").select("*").order("created_at",{ascending:false}).limit(500),
+      sb.from("tpl_products").select("*").order("sort").order("created_at"),
+      sb.from("tpl_coupons").select("*").order("created_at",{ascending:false}),
+      sb.from("tpl_pay_settings").select("*")
+    ]).then(function(r){
+      orders=need(r[0]);products=need(r[1]);coupons=need(r[2]);pay={};need(r[3]).forEach(function(x){pay[x.key]=x.value});
+      say("");badge();draw();
+    }).catch(function(e){$("tjBody").innerHTML='<p class="meta">'+esc(why(e))+'</p>';say("")});
+  }
+  function needCheck(o){return o.status==="pending"&&!!o.proof_path}
+  function badge(){var n=orders.filter(needCheck).length,d=$("sTplJ");if(d){d.hidden=!n;d.textContent=n}var c=$("tjNCheck");if(c)c.textContent=n}
+
+  /* ---------- gambar ---------- */
+  function draw(){
+    [].forEach.call(document.querySelectorAll("#tjTabs button"),function(b){b.classList.toggle("on",b.dataset.tab===tab)});
+    $("tjBody").innerHTML=tab==="order"?drawOrders():tab==="prod"?drawProducts():tab==="kupon"?drawCoupons():drawPay();
+  }
+  function stats(){
+    var paid=orders.filter(function(o){return o.status==="paid"}),sum=paid.reduce(function(a,o){return a+o.total_idr},0);
+    var month=new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Jakarta"}).slice(0,7);
+    var sm=paid.filter(function(o){return o.paid_at&&new Date(o.paid_at).toLocaleDateString("en-CA",{timeZone:"Asia/Jakarta"}).slice(0,7)===month}).reduce(function(a,o){return a+o.total_idr},0);
+    return '<div class="tj-stats"><div><b>'+rp(sum)+'</b><span>Total pendapatan</span></div><div><b>'+rp(sm)+'</b><span>Bulan ini</span></div><div><b>'+paid.length+'</b><span>Pesanan lunas</span></div><div><b>'+orders.filter(needCheck).length+'</b><span>Perlu dicek</span></div></div>'}
+  function matchF(o){
+    if(filt==="check"&&!needCheck(o))return false;
+    if(filt==="wait"&&!(o.status==="pending"&&!o.proof_path))return false;
+    if(filt==="paid"&&o.status!=="paid")return false;
+    if(filt==="other"&&["cancelled","expired","refunded"].indexOf(o.status)<0)return false;
+    if(q){var s=(o.order_no+" "+o.buyer_name+" "+(o.buyer_email||"")+" "+o.product_name+" "+(o.blog_url||"")).toLowerCase();if(s.indexOf(q)<0)return false}
+    return true}
+  function drawOrders(){
+    var F=[["check","Perlu dicek"],["wait","Menunggu bayar"],["paid","Lunas"],["other","Batal/lainnya"],["all","Semua"]];
+    var list=orders.filter(matchF);
+    return stats()+'<div class="tj-tools"><div class="seg" id="tjFilt">'+F.map(function(f){return'<button type="button" data-f="'+f[0]+'"'+(filt===f[0]?' class="on"':'')+'>'+f[1]+'</button>'}).join("")+'</div>'
+      +'<label class="f"><span>Cari (no. pesanan, nama, email, blog)</span><input id="tjQ" type="search" maxlength="80" autocomplete="off" value="'+esc(q)+'"></label></div>'
+      +(list.length?list.map(orderCard).join(""):'<p class="meta">'+(orders.length?'Tidak ada pesanan di filter ini.':'Belum ada pesanan.')+'</p>')}
+  function orderCard(o){
+    var cls={paid:"pub",pending:"warn"}[o.status]||"";
+    var acts='';
+    if(o.proof_path)acts+='<button class="btn ghost sm" type="button" data-a="proof" data-id="'+o.id+'">Lihat bukti</button>';
+    if(o.status==="pending"||o.status==="expired")acts+='<button class="btn pri sm" type="button" data-a="ok" data-id="'+o.id+'">Konfirmasi lunas</button><button class="btn ghost sm" type="button" data-a="no" data-id="'+o.id+'">Tolak</button>';
+    if(o.status==="cancelled"&&o.proof_path)acts+='<button class="btn sm" type="button" data-a="ok" data-id="'+o.id+'">Konfirmasi (bayar terlambat)</button>';
+    if(o.status==="paid")acts+='<button class="btn ghost sm" type="button" data-a="lic" data-id="'+o.id+'">Lihat lisensi</button><button class="btn ghost sm" type="button" data-a="refund" data-id="'+o.id+'">Kembalikan dana</button>';
+    return'<div class="tj-item"><div class="tj-top"><b>'+esc(o.order_no)+'</b><span class="badge '+cls+'">'+esc(ST[o.status]||o.status)+'</span>'+(needCheck(o)?'<span class="badge warn">Bukti masuk</span>':'')+'<span class="tj-amt">'+rp(o.total_idr)+'</span></div>'
+      +'<div class="meta">'+esc(o.product_name)+' · '+(o.method==="qris"?"QRIS":"Transfer bank")+' · '+wib(o.created_at)+'</div>'
+      +'<div class="tj-kv"><span>Pembeli</span><b>'+esc(o.buyer_name)+'</b><span>Email</span><b>'+esc(o.buyer_email||"-")+'</b>'+(o.blog_url?'<span>Blog</span><b>'+esc(o.blog_url)+'</b>':'')
+      +'<span>Rincian</span><b>'+rp(o.price_idr)+(o.discount_idr?' − '+rp(o.discount_idr)+(o.coupon_code?' ('+esc(o.coupon_code)+')':''):'')+' + kode unik '+o.unique_code+'</b>'
+      +(o.admin_note?'<span>Catatan</span><b>'+esc(o.admin_note)+'</b>':'')+(o.paid_at?'<span>Lunas</span><b>'+wib(o.paid_at)+'</b>':'')+'</div>'
+      +(acts?'<div class="row">'+acts+'</div>':'')+'</div>'}
+
+  function drawProducts(){
+    return '<p class="meta">Harga 0 = gratis. Harga di atas 0 = berbayar: berkas otomatis disimpan di bucket terjaga <code>templates-paid</code> dan hanya bisa diunduh pemilik lisensi.</p>'
+      +products.map(function(p){var paid=p.price_idr>0;
+        return'<form class="tj-item tj-prod" data-slug="'+esc(p.slug)+'"><div class="tj-top"><b>'+esc(p.slug)+'</b><span class="badge '+(paid?'warn':'pub')+'">'+(paid?'Berbayar':'Gratis')+'</span>'+(p.is_active?'':'<span class="badge">Nonaktif</span>')+'</div>'
+        +'<div class="tj-two"><label class="f"><span>Nama</span><input name="name" maxlength="80" required value="'+esc(p.name)+'"></label><label class="f"><span>Harga (Rp)</span><input name="price" type="number" min="0" max="100000000" step="1000" required value="'+p.price_idr+'"></label></div>'
+        +'<div class="tj-two"><label class="f"><span>Harga coret / sebelum diskon (opsional)</span><input name="compare" type="number" min="0" step="1000" value="'+(p.compare_price_idr||"")+'"></label><label class="f"><span>Slogan singkat</span><input name="tagline" maxlength="160" value="'+esc(p.tagline)+'"></label></div>'
+        +'<label class="tp-check"><input name="active" type="checkbox"'+(p.is_active?' checked':'')+'> Tampil &amp; bisa dibeli</label>'
+        +'<div class="row"><button class="btn pri sm" type="submit">Simpan</button><button class="btn ghost sm" type="button" data-a="upl" data-slug="'+esc(p.slug)+'">Unggah versi baru</button></div></form>'}).join("")
+      +'<form class="card tj-prod" id="tjNewP"><h3>Produk baru</h3><div class="tj-two"><label class="f"><span>Kode (huruf kecil, angka, strip)</span><input name="slug" pattern="[a-z0-9-]+" maxlength="40" required placeholder="gwm-premium"></label><label class="f"><span>Nama</span><input name="name" maxlength="80" required></label></div>'
+      +'<div class="tj-two"><label class="f"><span>Harga (Rp)</span><input name="price" type="number" min="0" step="1000" required value="99000"></label><label class="f"><span>Slogan singkat</span><input name="tagline" maxlength="160"></label></div><div class="row"><button class="btn pri sm" type="submit">Tambah produk</button></div></form>'}
+
+  function drawCoupons(){
+    return '<form class="card tj-prod" id="tjNewC"><h3>Kupon baru</h3><div class="tj-two"><label class="f"><span>Kode (A-Z, 0-9, _ -)</span><input name="code" pattern="[A-Za-z0-9_-]{3,24}" maxlength="24" required placeholder="HEMAT20"></label>'
+      +'<label class="f"><span>Untuk produk</span><select name="slug"><option value="">Semua produk berbayar</option>'+products.filter(function(p){return p.price_idr>0}).map(function(p){return'<option value="'+esc(p.slug)+'">'+esc(p.name)+'</option>'}).join("")+'</select></label></div>'
+      +'<div class="tj-two"><label class="f"><span>Potongan persen (1-100)</span><input name="pct" type="number" min="1" max="100"></label><label class="f"><span>atau potongan Rp</span><input name="amt" type="number" min="0" step="1000"></label></div>'
+      +'<div class="tj-two"><label class="f"><span>Batas pemakaian (opsional)</span><input name="max" type="number" min="1"></label><label class="f"><span>Berlaku sampai (opsional)</span><input name="exp" type="date"></label></div>'
+      +'<div class="row"><button class="btn pri sm" type="submit">Buat kupon</button></div></form>'
+      +(coupons.length?coupons.map(function(c){return'<div class="tj-item"><div class="tj-top"><b>'+esc(c.code)+'</b><span class="badge '+(c.is_active?'pub':'')+'">'+(c.is_active?'Aktif':'Nonaktif')+'</span></div><div class="meta">'
+        +(c.percent_off?c.percent_off+'%':'')+(c.percent_off&&c.amount_off?' + ':'')+(c.amount_off?rp(c.amount_off):'')+' · dipakai '+c.used+(c.max_uses?'/'+c.max_uses:'')+' · '+(c.slug?esc(c.slug):'semua produk')+(c.expires_at?' · sampai '+wib(c.expires_at).replace(/ \d\d.\d\d WIB/,''):'')+'</div>'
+        +'<div class="row"><button class="btn ghost sm" type="button" data-a="ctog" data-code="'+esc(c.code)+'">'+(c.is_active?'Nonaktifkan':'Aktifkan')+'</button><button class="btn ghost sm" type="button" data-a="cdel" data-code="'+esc(c.code)+'">Hapus</button></div></div>'}).join(""):'<p class="meta">Belum ada kupon.</p>')}
+
+  function drawPay(){
+    var v=function(k){return esc(pay[k]||"")};
+    return '<form class="card tj-prod" id="tjPay"><h3>Rekening &amp; cara bayar</h3><p class="meta">Ditampilkan ke pembeli di halaman pesanan. Kosongkan bila belum dipakai.</p>'
+      +'<div class="tj-two"><label class="f"><span>Nama bank / e-wallet</span><input name="bank_name" maxlength="40" value="'+v("bank_name")+'" placeholder="BCA"></label><label class="f"><span>Nomor rekening</span><input name="account_no" maxlength="40" inputmode="numeric" value="'+v("account_no")+'"></label></div>'
+      +'<div class="tj-two"><label class="f"><span>Atas nama</span><input name="account_name" maxlength="80" value="'+v("account_name")+'"></label><label class="f"><span>WhatsApp konfirmasi (628…)</span><input name="whatsapp" maxlength="20" inputmode="numeric" value="'+v("whatsapp")+'"></label></div>'
+      +'<label class="f"><span>Petunjuk pembayaran</span><textarea name="instructions" rows="3" maxlength="600">'+v("instructions")+'</textarea></label>'
+      +'<label class="f"><span>Gambar QRIS (JPG/PNG/WebP, maks 2 MB)'+(pay.qris_path?' — sudah ada, pilih lagi untuk mengganti':'')+'</span><input name="qris" type="file" accept="image/png,image/jpeg,image/webp"></label>'
+      +'<div class="row"><button class="btn pri sm" type="submit">Simpan</button>'+(pay.qris_path?'<button class="btn ghost sm" type="button" data-a="qdel">Hapus QRIS</button>':'')+'</div></form>'}
+
+  /* ---------- aksi ---------- */
+  function byId(id){return orders.filter(function(o){return o.id===id})[0]}
+  box.addEventListener("click",function(ev){
+    var t=ev.target.closest("[data-tab],[data-f],[data-a]");if(!t)return;
+    if(t.dataset.tab){tab=t.dataset.tab;draw();return}
+    if(t.dataset.f){filt=t.dataset.f;draw();return}
+    var a=t.dataset.a,o=byId(t.dataset.id);
+    if(a==="proof"&&o)return run(function(){return sb.storage.from("tpl-proofs").createSignedUrl(o.proof_path,300).then(need).then(function(d){window.open(d.signedUrl,"_blank","noopener")})});
+    if(a==="ok"&&o)return admAsk({title:"Konfirmasi "+o.order_no+"?",text:rp(o.total_idr)+" dari "+o.buyer_name+". Lisensi dibuat dan pembeli bisa langsung mengunduh.",ok:"Konfirmasi lunas"}).then(function(ok){if(ok===null)return;
+      run(function(){return sb.rpc("tpl_admin_confirm",{p_order:o.id}).then(need).then(function(k){return loadAll().then(function(){say("Lunas. Lisensi: "+k)})})})});
+    if(a==="no"&&o)return admAsk({title:"Tolak "+o.order_no+"?",text:"Pesanan dibatalkan dan pembeli melihat catatan Anda.",input:true,ph:"Alasan (mis. nominal tidak sesuai)…",presets:["Nominal transfer tidak sesuai","Bukti bayar tidak terbaca","Pembayaran tidak ditemukan"],ok:"Tolak"}).then(function(n){if(n===null)return;
+      run(function(){return sb.rpc("tpl_admin_reject",{p_order:o.id,p_note:n===true?"":n}).then(need).then(loadAll)})});
+    if(a==="refund"&&o)return admAsk({title:"Kembalikan dana "+o.order_no+"?",text:"Lisensi dicabut dan pembeli tidak bisa mengunduh lagi. Transfer dana dilakukan manual di luar panel.",input:true,ph:"Alasan refund…",ok:"Kembalikan"}).then(function(n){if(n===null)return;
+      run(function(){return sb.rpc("tpl_admin_refund",{p_order:o.id,p_note:n===true?"":n}).then(need).then(loadAll)})});
+    if(a==="lic"&&o)return run(function(){return sb.from("tpl_licenses").select("license_key,status").eq("order_id",o.id).maybeSingle().then(need).then(function(l){say(l?"Lisensi "+o.order_no+": "+l.license_key+" ("+l.status+")":"Lisensi tidak ditemukan.",!l)})});
+    if(a==="ctog"||a==="cdel"){var c=coupons.filter(function(x){return x.code===t.dataset.code})[0];if(!c)return;
+      return run(function(){var qy=sb.from("tpl_coupons");return(a==="cdel"?qy.delete():qy.update({is_active:!c.is_active})).eq("code",c.code).then(need).then(loadAll)})}
+    if(a==="qdel")return run(function(){return sb.from("tpl_pay_settings").update({value:""}).eq("key","qris_path").then(need).then(function(){return sb.storage.from("templates").remove([pay.qris_path]).then(need)}).then(loadAll)});
+    if(a==="upl")return upload(t.dataset.slug);
+  });
+  box.addEventListener("input",function(ev){if(ev.target.id==="tjQ"){q=ev.target.value.trim().toLowerCase();var s=ev.target.selectionStart;draw();var n=$("tjQ");if(n){n.focus();try{n.setSelectionRange(s,s)}catch(e){}}}});
+
+  box.addEventListener("submit",function(ev){
+    var f=ev.target;ev.preventDefault();
+    if(f.id==="tjNewP"||f.classList.contains("tj-prod")&&f.dataset.slug){
+      var isNew=f.id==="tjNewP",d=new FormData(f),price=parseInt(d.get("price"),10)||0;
+      var row={name:String(d.get("name")).trim(),tagline:String(d.get("tagline")||"").trim(),price_idr:price,bucket:price>0?"templates-paid":"templates"};
+      if(isNew){row.slug=String(d.get("slug")).trim()}
+      else{row.is_active=!!f.querySelector("[name=active]").checked;var cp=parseInt(d.get("compare"),10);row.compare_price_idr=cp>0?cp:null}
+      if(!isNew){var old=products.filter(function(p){return p.slug===f.dataset.slug})[0];
+        if(old&&old.price_idr===0&&price>0)say("Harga jadi berbayar: unggah ulang berkas versi lewat tombol Unggah versi baru agar masuk bucket terjaga.");}
+      return run(function(){var qy=sb.from("tpl_products");
+        return(isNew?qy.insert(row):qy.update(row).eq("slug",f.dataset.slug)).select().then(need).then(function(r){if(!r.length)throw new Error("forbidden");return loadAll()}).then(function(){say(isNew?"Produk ditambahkan.":"Disimpan.")})});
+    }
+    if(f.id==="tjNewC"){var c=new FormData(f),pct=parseInt(c.get("pct"),10)||null,amt=parseInt(c.get("amt"),10)||null;
+      if(!pct&&!amt)return say("Isi persen atau nominal potongan.",true);
+      var cr={code:String(c.get("code")).trim().toUpperCase(),percent_off:pct,amount_off:amt,slug:c.get("slug")||null,max_uses:parseInt(c.get("max"),10)||null,expires_at:c.get("exp")?c.get("exp")+"T23:59:59+07:00":null};
+      return run(function(){return sb.from("tpl_coupons").insert(cr).then(need).then(loadAll).then(function(){say("Kupon dibuat.")})})}
+    if(f.id==="tjPay"){var p=new FormData(f),file=p.get("qris");
+      if(file&&file.size){if(file.size>2097152)return say("QRIS lebih dari 2 MB.",true);if(!/^image\/(png|jpeg|webp)$/.test(file.type))return say("QRIS harus JPG/PNG/WebP.",true)}
+      return run(function(){
+        var rows=["bank_name","account_no","account_name","whatsapp","instructions"].map(function(k){return{key:k,value:String(p.get(k)||"").trim()}});
+        var up=(file&&file.size)?sb.storage.from("templates").upload("qris/qris-"+Date.now()+".png",file,{contentType:file.type}).then(need).then(function(d){rows.push({key:"qris_path",value:d.path})}):Promise.resolve();
+        return up.then(function(){return sb.from("tpl_pay_settings").upsert(rows).then(need)}).then(loadAll).then(function(){say("Pengaturan pembayaran disimpan.")})});}
+  });
+
+  /* unggah versi baru produk (bucket mengikuti harga produk) */
+  var dlg=null;
+  function upload(slug){
+    var p=products.filter(function(x){return x.slug===slug})[0];if(!p)return;
+    if(!dlg){dlg=document.createElement("dialog");dlg.className="adm-dlg tj-dlg";document.body.appendChild(dlg)}
+    dlg.innerHTML='<form id="tjUp"><h3>Unggah versi — '+esc(p.name)+'</h3><p class="meta">Disimpan di bucket <code>'+p.bucket+'</code>'+(p.price_idr>0?' (hanya pemilik lisensi).':' (gratis).')+'</p>'
+      +'<label class="f"><span>Nomor versi</span><input name="ver" placeholder="1.0" maxlength="20" required></label><label class="f"><span>Changelog (satu per baris)</span><textarea name="log" rows="4" maxlength="4000" required></textarea></label>'
+      +'<label class="f"><span>Berkas (.xml, maks '+(p.bucket==="templates-paid"?"20":"5")+' MB)</span><input name="file" type="file" accept=".xml,application/xml,text/xml" required></label>'
+      +'<label class="tp-check"><input name="latest" type="checkbox" checked> Jadikan versi terbaru</label><p class="meta" id="tjUpMsg"></p><div class="row"><button class="btn ghost" type="button" id="tjUpX">Batal</button><button class="btn pri" type="submit">Terbitkan</button></div></form>';
+    dlg.showModal();
+    $("tjUpX").onclick=function(){dlg.close()};
+    $("tjUp").onsubmit=function(e){e.preventDefault();var d=new FormData(e.target),ver=String(d.get("ver")).trim().toLowerCase().replace(/^v/,""),f=d.get("file"),m=$("tjUpMsg");
+      if(!/^\d+(\.\d+){0,3}(-[a-z0-9.]+)?$/.test(ver)){m.textContent="Format versi: 1.0 atau 10.3";return}
+      if(!/\.xml$/i.test(f.name)||!f.size||f.size>(p.bucket==="templates-paid"?20971520:5242880)){m.textContent="Berkas harus .xml dan tidak melebihi batas.";return}
+      var path=slug+"/v"+ver+".xml",today=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jakarta"}).format(new Date());
+      m.textContent="Mengunggah…";
+      sb.storage.from(p.bucket).upload(path,f,{upsert:true,contentType:"application/xml"}).then(need).then(function(){
+        return sb.from("tpl_versions").upsert({slug:slug,version:ver,release_date:today,changelog:String(d.get("log")).trim(),file_path:path,is_latest:!!d.get("latest")},{onConflict:"slug,version"}).then(need)})
+      .then(function(){dlg.close();say("v"+ver+" untuk "+p.name+" diterbitkan.")}).catch(function(er){m.textContent=why(er)})}
+  }
+
+  /* ---------- kerangka ---------- */
+  $("tjTabs").innerHTML='<button type="button" data-tab="order" class="on">Pesanan <small id="tjNCheck">0</small></button><button type="button" data-tab="prod">Produk &amp; harga</button><button type="button" data-tab="kupon">Kupon</button><button type="button" data-tab="bayar">Pembayaran</button>';
+  $("tjTabs").addEventListener("click",function(ev){var b=ev.target.closest("[data-tab]");if(b){tab=b.dataset.tab;draw()}});
+  $("tjRefresh").addEventListener("click",function(){run(function(){return sb.rpc("tpl_admin_sweep").then(function(){return loadAll()})})});
+  new MutationObserver(function(){if(!box.hidden&&window.IB_ADMIN&&IB_ADMIN.owner)loadAll()}).observe(box,{attributes:true,attributeFilter:["hidden"]});
+  /* titik merah di menu: berapa bukti bayar yang menunggu */
+  if(window.IB_ADMIN_P)IB_ADMIN_P.then(function(x){if(x&&x.a&&x.a.owner){
+    sb.from("tpl_orders").select("id",{count:"exact",head:true}).eq("status","pending").not("proof_path","is",null).then(function(r){var d=$("sTplJ");if(d&&!r.error&&r.count){d.hidden=false;d.textContent=r.count}})}});
+})();
