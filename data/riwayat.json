@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-05T08:11:56Z",
+  "judul": "Feat: kelola XML template (tahap 1)"
+ },
+ {
   "tanggal": "2026-12-05T08:04:09Z",
   "judul": "Fix: logika owner, tombol debug, set_owner.sql"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-11-29T20:07:00Z",
   "judul": "Menu Notifikasi"
- },
- {
-  "tanggal": "2026-11-29T16:31:47Z",
-  "judul": "Obrolan admin kiri + diagnosa login"
  }
 ]
