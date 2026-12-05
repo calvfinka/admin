@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-05T08:50:58Z",
+  "judul": "Pesan toast untuk panel Penjualan"
+ },
+ {
   "tanggal": "2026-12-05T08:29:38Z",
   "judul": "Fitur 2: tab Transaksi di Penjualan Template"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-11-29T23:35:43Z",
   "judul": "Notifikasi email untuk Pemilik"
- },
- {
-  "tanggal": "2026-11-29T20:30:45Z",
-  "judul": "Menu Notifikasi: naikkan versi cache"
  }
 ]
