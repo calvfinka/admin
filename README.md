@@ -38,6 +38,7 @@ Semua aman dijalankan ulang. Sebelum SQL-nya dijalankan, menu terkait menampilka
 | Statistik > Browser | `schema_browser.sql` | browser |
 | Statistik > Moderasi | `schema_moderasi.sql` (setelah `schema_browser.sql`) | browser |
 | Iklan & Lencana | `schema_iklan.sql` | situs utama |
+| Statistik > Toola | `schema_toola.sql` | boombastis (toola) |
 | AI (Dea) > Ringkasan, Tinjau jawaban, Pelatihan | `admin_ai.sql` (setelah `schema.sql` dan `learning.sql`) | Dea |
 | Penjualan Template (pesanan, produk, kupon, rekening) | `supabase/schema_sales.sql` (setelah `supabase/schema_template.sql`) | repo ini |
 | AI (Dea) > Percakapan | `supabase/admin_ai_chat.sql` (setelah `schema_rbac.sql` dan `admin_ai.sql`) | repo ini |
