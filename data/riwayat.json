@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-05T07:39:03Z",
+  "judul": "Lisensi dan katalog template"
+ },
+ {
   "tanggal": "2026-12-05T06:42:19Z",
   "judul": "feat: tambah modul penjualan template di admin"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-11-29T16:16:31Z",
   "judul": "Obrolan admin kiri + diagnosa login"
- },
- {
-  "tanggal": "2026-11-29T16:07:56Z",
-  "judul": "Panel obrolan admin"
  }
 ]
