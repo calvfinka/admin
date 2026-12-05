@@ -21,6 +21,16 @@
       if(/status_invalid/.test(m))return "Perpindahan status itu tidak diizinkan. Muat ulang.";
       if(/order_not_found/.test(m))return "Transaksi tidak ditemukan. Muat ulang.";
       return m}
+    // Pesan hasil aksi (Tersimpan / galat) dari SEMUA tab Penjualan ditampilkan sebagai toast melayang,
+    // karena baris #tjMsg ada di atas halaman dan tidak terlihat saat form di bawah ditekan Simpan.
+    var tm=$("tjMsg");
+    if(tm&&window.toast){var last="";
+      new MutationObserver(function(){
+        var t=(tm.textContent||"").trim();
+        if(!t){last="";return}
+        if(t===last||/^(Memuat|Menyimpan)/.test(t))return;
+        last=t;window.toast(t,t.length>80?7000:null,!/err/.test(tm.style.color||""))
+      }).observe(tm,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:["style"]})}
     // tombol tab (dipasang tanpa mengubah modul penjualan)
     var btn=document.createElement("button");btn.type="button";btn.dataset.tab="trx";btn.innerHTML='Transaksi <small id="trxN">0</small>';tabs.appendChild(btn);
     tabs.addEventListener("click",function(ev){
