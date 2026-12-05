@@ -10,9 +10,11 @@ var ADMIN=null,staff=[],editing=null,found=null;
 window.IB_ADMIN_P=getMe().then(function(m){
   if(!m)return{m:null,a:null};
   return sb.rpc("my_admin").then(function(r){
-    var a=r&&!r.error?r.data:null,legacy=false;
-    if(!a&&m.profile&&m.profile.role==="admin"){a={active:true,owner:true,role:"owner",label:"Pemilik",perms:R.ALL.slice()};legacy=true}
+    var a=r&&!r.error?r.data:null,legacy=false,rpcRaw=a;
+    /* Pemilik = profiles.role='admin'. Bila my_admin() gagal ATAU menjawab bukan-pemilik padahal profil akun ini 'admin', tetap pemilik (hanya tampilan; RLS di database tetap yang menegakkan). */
+    if((!a||!a.owner)&&m.profile&&m.profile.role==="admin"){a={active:true,owner:true,role:"owner",label:"Pemilik",perms:R.ALL.slice()};legacy=true}
     if(a)a.legacy=legacy;
+    window.IB_ADMIN_DBG={email:m.user&&m.user.email||null,uid:m.user&&m.user.id||null,profileRole:m.profile&&m.profile.role||null,rpc:rpcRaw,rpcErr:r&&r.error?String(r.error.message||r.error.code||"galat"):null,fallback:legacy};
     return{m:m,a:a&&a.active?a:null,why:a&&!a.active?a.reason:null,dbErr:r&&r.error?String(r.error.message||r.error.code||"galat"):null,empty:!a&&!(r&&r.error)}
   },function(){
     var ok=m.profile&&m.profile.role==="admin";
