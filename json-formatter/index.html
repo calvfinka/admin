@@ -23,7 +23,7 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://boombastis.gowithdme.com/"},{"@type":"ListItem","position":2,"name":"JSON Formatter","item":"https://boombastis.gowithdme.com/json-formatter/"}]}</script>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4061736664415123" crossorigin="anonymous"></script>
 <script src="/assets/theme-init.js?v=1980df2f"></script>
-<link rel="stylesheet" href="/assets/site.css?v=7aea8574">
+<link rel="stylesheet" href="/assets/site.css?v=cfce3afa">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -50,6 +50,7 @@
 <h2>Frequently asked questions</h2>
 <details><summary>Is my JSON uploaded anywhere?</summary><p>No. Parsing and formatting run entirely in your browser tab.</p></details><details><summary>Why do I get an error for single quotes or trailing commas?</summary><p>Strict JSON requires double quotes and does not allow trailing commas or comments. JavaScript object literals are more relaxed than JSON.</p></details><details><summary>Does formatting change my data?</summary><p>No. Only whitespace changes. Very large integers beyond JavaScript&#x27;s safe range may lose precision because the browser parses numbers as floating point.</p></details><details><summary>Are keys re-ordered?</summary><p>No. Keys keep their original order, except that integer-like keys are listed first by JavaScript.</p></details><details><summary>How large a file can I paste?</summary><p>A few megabytes works on most devices. Very large inputs may slow your browser.</p></details>
 </div>
+<div class="about" style="margin-top:8px"><h2>Tips and common uses</h2><ul><li><b>Common errors:</b> trailing commas, single quotes, unquoted keys and comments are not allowed in strict JSON. The error message points near the problem.</li><li><b>Minify before sending</b> to remove whitespace and reduce payload size. Format again when you need to read it.</li><li><b>Compare two responses:</b> format both, then paste them into the <a href="/diff-checker/">Diff Checker</a> to see exactly what changed.</li><li><b>Encoded values?</b> Decode Base64 strings with the <a href="/base64/">Base64 tool</a> and percent-encoded text with the <a href="/url-encoder/">URL Encoder</a>.</li><li><b>Very large files</b> can feel slow because your own device does the work. Split the data or close other tabs.</li></ul></div>
 <div class="related"><h2>Related tools</h2><div><a href="/base64/"><b>Base64 Encoder / Decoder</b><span>Encode and decode Base64 text.</span></a><a href="/case-converter/"><b>Text Case Converter</b><span>Change text case, camelCase, snake_case and slugs.</span></a><a href="/hash-generator/"><b>Hash Generator</b><span>MD5, SHA-1, SHA-256 hashes.</span></a></div></div>
 </div>
 </main>
