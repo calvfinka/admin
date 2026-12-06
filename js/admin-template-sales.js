@@ -8,7 +8,9 @@
   var ST={pending:"Menunggu",paid:"Lunas",cancelled:"Dibatalkan",expired:"Kedaluwarsa",refunded:"Dikembalikan"};
   function rp(n){return "Rp "+Number(n||0).toLocaleString("id-ID")}
   function wib(t){return t?new Date(t).toLocaleString("id-ID",{timeZone:"Asia/Jakarta",day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"})+" WIB":"-"}
-  function say(t,bad){var e=$("tjMsg");e.textContent=t||"";e.style.color=bad?"var(--err)":""}
+  function say(t,bad){var e=$("tjMsg");e.textContent=t||"";e.style.color=bad?"var(--err)":"";
+    var g=$("tjToast");if(!g){g=document.createElement("div");g.id="tjToast";g.setAttribute("role","status");document.body.appendChild(g)}
+    clearTimeout(g._t);if(!t){g.className="";return}g.textContent=t;g.className="on"+(bad?" bad":"");g._t=setTimeout(function(){g.className=""},bad?7000:3500)}
   function need(r){if(r.error)throw r.error;return r.data}
   function why(e){var m=e&&e.message||String(e);
     if(/tpl_orders|tpl_products|schema cache|does not exist/i.test(m))return "Jalankan supabase/schema_sales.sql di SQL Editor dulu.";
@@ -92,25 +94,40 @@
       +'<button class="btn ghost sm" type="button" data-a="pvdel">Hapus</button></div>'}
   function pvField(p){
     var l=(Array.isArray(p.previews)?p.previews:[]).filter(function(x){return x&&/^https:\/\//.test(x.url||"")}).sort(function(a,b){return(a.sort||0)-(b.sort||0)});
-    return '<div class="f tj-pv"><span>Pratinjau halaman produk (maks 8 gambar JPG/PNG/WebP, 2 MB per gambar). Urutan dari atas ke bawah = urutan tampil. Kosong = pakai gambar bawaan halaman.</span>'
+    return '<div class="f tj-pv"><span>Pratinjau halaman produk <small class="meta">maks 8 gambar JPG/PNG/WebP, 2 MB per gambar. Urutan atas ke bawah = urutan tampil. Kosong = pakai gambar bawaan.</small></span>'
       +'<div class="tj-pvl">'+l.map(pvItem).join("")+'</div>'
       +'<input name="pvfiles" type="file" multiple accept="image/png,image/jpeg,image/webp"></div>'}
 
+  /* ---------- produk: kartu lipat (ringkas di atas, detail di dalam) ---------- */
+  var openP={};
+  function oa(k,def){return(openP[k]===undefined?def:openP[k])?" open":""}
+  function pvTotal(p){return(Array.isArray(p.previews)?p.previews:[]).filter(function(x){return x&&/^https:\/\//.test(x.url||"")}).length}
+  function sec(slug,key,title,hint,body,def){var k=slug+":"+key;
+    return'<details class="tj-sec" data-k="'+esc(k)+'"'+oa(k,def)+'><summary><span>'+title+'</span>'+(hint?'<small>'+hint+'</small>':'')+'</summary><div class="tj-sb">'+body+'</div></details>'}
+  function cnt(v,max){return'<em class="tj-cnt" data-max="'+max+'">'+String(v||"").length+'/'+max+'</em>'}
   function drawProducts(){
-    return '<p class="meta">Harga 0 = gratis. Harga di atas 0 = berbayar: berkas otomatis disimpan di bucket terjaga <code>templates-paid</code> dan hanya bisa diunduh pemilik lisensi.</p>'
-      +products.map(function(p){var paid=p.price_idr>0;
-        return'<form class="tj-item tj-prod" data-slug="'+esc(p.slug)+'"><div class="tj-top"><b>'+esc(p.slug)+'</b><span class="badge '+(paid?'warn':'pub')+'">'+(paid?'Berbayar':'Gratis')+'</span>'+(p.is_active?'':'<span class="badge">Nonaktif</span>')+'</div>'+(p.is_active?'':'<p class="meta">Belum bisa dibeli. Tekan Unggah versi baru untuk menerbitkan file dan menampilkannya.</p>')
-        +'<div class="tj-two"><label class="f"><span>Nama</span><input name="name" maxlength="80" required value="'+esc(p.name)+'"></label><label class="f"><span>Harga (Rp)</span><input name="price" type="number" min="0" max="100000000" step="1000" required value="'+p.price_idr+'"></label></div>'
-        +'<div class="tj-two"><label class="f"><span>Harga coret / sebelum diskon (opsional)</span><input name="compare" type="number" min="0" step="1000" value="'+(p.compare_price_idr||"")+'"></label><label class="f"><span>Slogan singkat</span><input name="tagline" maxlength="160" value="'+esc(p.tagline)+'"></label></div>'
-        +'<label class="f"><span>Deskripsi halaman produk</span><textarea name="description" rows="3" maxlength="2000">'+esc(p.description||"")+'</textarea></label>'
-        +'<label class="f"><span>Fitur (satu per baris)</span><textarea name="features" rows="5" maxlength="3000">'+esc(p.features||"")+'</textarea></label>'
-        +'<label class="f"><span>Tautan demo (https://…, opsional)</span><input name="demo" type="url" maxlength="300" pattern="https://.*" value="'+esc(p.demo_url||"")+'"></label>'
-        +'<label class="f"><span>Gambar produk (JPG/PNG/WebP, maks 2 MB)'+(p.image_url?' — sudah ada, pilih lagi untuk mengganti':'')+'</span><input name="image" type="file" accept="image/png,image/jpeg,image/webp"></label>'
-        +pvField(p)
-        +'<label class="tp-check"><input name="active" type="checkbox"'+(p.is_active?' checked':'')+'> Tampil &amp; bisa dibeli</label>'
-        +'<div class="row"><button class="btn pri sm" type="submit">Simpan</button><button class="btn ghost sm" type="button" data-a="upl" data-slug="'+esc(p.slug)+'">Unggah versi baru</button></div></form>'}).join("")
-      +'<form class="card tj-prod" id="tjNewP"><h3>Produk baru</h3><div class="tj-two"><label class="f"><span>Kode (huruf kecil, angka, strip)</span><input name="slug" pattern="[a-z0-9-]+" maxlength="40" required placeholder="gwm-premium"></label><label class="f"><span>Nama</span><input name="name" maxlength="80" required></label></div>'
-      +'<div class="tj-two"><label class="f"><span>Harga (Rp)</span><input name="price" type="number" min="0" step="1000" required value="99000"></label><label class="f"><span>Slogan singkat</span><input name="tagline" maxlength="160"></label></div><div class="row"><button class="btn pri sm" type="submit">Tambah produk</button></div></form>'}
+    return'<div class="tj-bar"><p class="meta">Harga 0 = gratis. Harga di atas 0 = berbayar: berkas otomatis disimpan di bucket terjaga <code>templates-paid</code> dan hanya bisa diunduh pemilik lisensi.</p><div class="row"><button class="btn ghost sm" type="button" data-a="pexp">Buka semua</button><button class="btn ghost sm" type="button" data-a="pcol">Tutup semua</button></div></div>'
+      +products.map(function(p){var paid=p.price_idr>0,k=p.slug,n=pvTotal(p);
+        var th=/^https:\/\//.test(p.image_url||"")?'<img src="'+esc(p.image_url)+'" alt="" loading="lazy">':'<span class="tj-ph" aria-hidden="true">&#9638;</span>';
+        var sum='<summary class="tj-sum"><span class="tj-th">'+th+'</span><span class="tj-nm"><b>'+esc(p.name)+'</b><small>'+esc(p.slug)+' &middot; '+n+' pratinjau</small></span>'
+          +'<span class="tj-pr"><b>'+(paid?rp(p.price_idr):'Gratis')+'</b>'+(p.compare_price_idr>p.price_idr?'<s>'+rp(p.compare_price_idr)+'</s>':'')+'</span>'
+          +'<span class="tj-bd"><span class="badge '+(p.is_active?'pub':'')+'">'+(p.is_active?'Aktif':'Nonaktif')+'</span><span class="badge '+(paid?'warn':'')+'">'+(paid?'Berbayar':'Gratis')+'</span><span class="tj-dot" hidden>Belum disimpan</span></span><i class="tj-chev" aria-hidden="true"></i></summary>';
+        var info='<div class="tj-two"><label class="f"><span>Nama</span><input name="name" maxlength="80" required value="'+esc(p.name)+'"></label><label class="f"><span>Harga (Rp)</span><input name="price" type="number" inputmode="numeric" min="0" max="100000000" step="1000" required value="'+p.price_idr+'"></label></div>'
+          +'<div class="tj-two"><label class="f"><span>Harga coret (opsional)</span><input name="compare" type="number" inputmode="numeric" min="0" step="1000" value="'+(p.compare_price_idr||"")+'"></label><label class="f"><span>Tautan demo (https://…, opsional)</span><input name="demo" type="url" maxlength="300" pattern="https://.*" value="'+esc(p.demo_url||"")+'"></label></div>'
+          +'<label class="f"><span>Slogan singkat '+cnt(p.tagline,160)+'</span><input name="tagline" maxlength="160" value="'+esc(p.tagline)+'"></label>';
+        var txt='<label class="f"><span>Deskripsi halaman produk '+cnt(p.description,2000)+'</span><textarea name="description" rows="4" maxlength="2000">'+esc(p.description||"")+'</textarea></label>'
+          +'<label class="f"><span>Fitur (satu per baris) '+cnt(p.features,3000)+'</span><textarea name="features" rows="7" maxlength="3000">'+esc(p.features||"")+'</textarea></label>';
+        var med='<label class="f"><span>Gambar utama (JPG/PNG/WebP, maks 2 MB)'+(p.image_url?' &mdash; sudah ada, pilih lagi untuk mengganti':'')+'</span><input name="image" type="file" accept="image/png,image/jpeg,image/webp"></label>'+pvField(p);
+        return'<form class="tj-p tj-prod" data-slug="'+esc(k)+'"><details class="tj-card" data-k="'+esc(k)+'"'+oa(k,false)+'>'+sum+'<div class="tj-body">'
+          +(p.is_active?'':'<p class="tj-warn">Belum bisa dibeli. Tekan <b>Unggah versi baru</b> untuk menerbitkan file, lalu aktifkan.</p>')
+          +sec(k,"info","Info &amp; harga","nama, harga, demo",info,true)
+          +sec(k,"txt","Deskripsi &amp; fitur","teks halaman produk",txt,false)
+          +sec(k,"med","Gambar &amp; pratinjau",n+"/8 pratinjau",med,false)
+          +'<div class="tj-foot"><label class="tj-sw"><input name="active" type="checkbox"'+(p.is_active?' checked':'')+'><span class="tj-knob"></span><b>Tampil &amp; bisa dibeli</b></label><div class="row"><button class="btn pri sm" type="submit">Simpan</button><button class="btn ghost sm" type="button" data-a="upl" data-slug="'+esc(k)+'">Unggah versi baru</button></div></div>'
+          +'</div></details></form>'}).join("")
+      +'<form class="tj-p tj-prod" id="tjNewP"><details class="tj-card tj-new" data-k="__new"'+oa("__new",false)+'><summary class="tj-sum"><span class="tj-th"><span class="tj-ph" aria-hidden="true">+</span></span><span class="tj-nm"><b>Produk baru</b><small>Buat produk, lalu unggah berkas &amp; aktifkan</small></span><i class="tj-chev" aria-hidden="true"></i></summary><div class="tj-body">'
+      +'<div class="tj-two"><label class="f"><span>Kode (huruf kecil, angka, strip)</span><input name="slug" pattern="[a-z0-9-]+" maxlength="40" required placeholder="gwm-premium"></label><label class="f"><span>Nama</span><input name="name" maxlength="80" required></label></div>'
+      +'<div class="tj-two"><label class="f"><span>Harga (Rp)</span><input name="price" type="number" inputmode="numeric" min="0" step="1000" required value="99000"></label><label class="f"><span>Slogan singkat</span><input name="tagline" maxlength="160"></label></div><div class="tj-foot"><div class="row"><button class="btn pri sm" type="submit">Tambah produk</button></div></div></div></details></form>'}
 
   function drawLics(){
     return '<p class="meta">Satu lisensi terkunci ke satu domain (blog pertama yang memakainya). Reset bila pembeli pindah blog.</p>'
@@ -146,12 +163,13 @@
     if(t.dataset.tab){tab=t.dataset.tab;draw();return}
     if(t.dataset.f){filt=t.dataset.f;draw();return}
     var a=t.dataset.a,o=byId(t.dataset.id);
+    if(a==="pexp"||a==="pcol"){[].forEach.call(box.querySelectorAll(".tj-card"),function(d){d.open=a==="pexp"});return}
     if(a==="pvup"||a==="pvdn"||a==="pvdel"){
       var it=t.closest(".tj-pvi");if(!it)return;
       if(a==="pvdel")it.remove();
       else if(a==="pvup"&&it.previousElementSibling)it.parentNode.insertBefore(it,it.previousElementSibling);
       else if(a==="pvdn"&&it.nextElementSibling)it.parentNode.insertBefore(it.nextElementSibling,it);
-      say("Urutan atau daftar pratinjau berubah. Tekan Simpan untuk menerapkan.");return}
+      var dt=it.closest("form").querySelector(".tj-dot");if(dt)dt.hidden=false;say("Urutan atau daftar pratinjau berubah. Tekan Simpan untuk menerapkan.");return}
     if(a==="proof"&&o)return run(function(){return sb.storage.from("tpl-proofs").createSignedUrl(o.proof_path,300).then(need).then(function(d){window.open(d.signedUrl,"_blank","noopener")})});
     if(a==="ok"&&o)return admAsk({title:"Konfirmasi "+o.order_no+"?",text:rp(o.total_idr)+" dari "+o.buyer_name+". Lisensi dibuat dan pembeli bisa langsung mengunduh.",ok:"Konfirmasi lunas"}).then(function(ok){if(ok===null)return;
       run(function(){return sb.rpc("tpl_admin_confirm",{p_order:o.id}).then(need).then(function(k){return loadAll().then(function(){say("Lunas. Lisensi: "+k)})})})});
@@ -169,6 +187,11 @@
   });
   box.addEventListener("input",function(ev){if(ev.target.id==="tjQ"){q=ev.target.value.trim().toLowerCase();var s=ev.target.selectionStart;draw();var n=$("tjQ");if(n){n.focus();try{n.setSelectionRange(s,s)}catch(e){}}}});
 
+  /* ingat kartu yang terbuka, tandai perubahan belum disimpan, hitung karakter */
+  box.addEventListener("toggle",function(ev){var d=ev.target;if(d&&d.dataset&&d.dataset.k)openP[d.dataset.k]=d.open},true);
+  function dirty(ev){var f=ev.target.closest&&ev.target.closest("form.tj-prod");if(!f||f.id==="tjNewP")return;var d=f.querySelector(".tj-dot");if(d)d.hidden=false;
+    var c=ev.target.parentNode&&ev.target.parentNode.querySelector&&ev.target.parentNode.querySelector(".tj-cnt");if(c&&ev.target.maxLength>0)c.textContent=ev.target.value.length+"/"+c.dataset.max}
+  box.addEventListener("input",dirty);box.addEventListener("change",dirty);
   box.addEventListener("submit",function(ev){
     var f=ev.target;ev.preventDefault();
     if(f.id==="tjNewP"||f.classList.contains("tj-prod")&&f.dataset.slug){
