@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-06T01:55:14Z",
+  "judul": "Event dari Poster: kolom caption, simpan otomatis sebagai draft"
+ },
+ {
   "tanggal": "2026-12-05T18:23:36Z",
   "judul": "Revert \"perubahan UI tahap1\""
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-11-30T09:11:47Z",
   "judul": "Draf artis: terbit otomatis dan email laporan"
- },
- {
-  "tanggal": "2026-11-30T06:34:43Z",
-  "judul": "Admin: kartu pengukuran notifikasi"
  }
 ]
