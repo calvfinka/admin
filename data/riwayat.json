@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-06T03:57:31Z",
+  "judul": "Gabung menu template jadi satu"
+ },
+ {
   "tanggal": "2026-12-06T03:50:53Z",
   "judul": "Revert \"perubahan UI tahap1\""
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-11-30T09:31:35Z",
   "judul": "Draf artis: validasi tautan dan kabar penerbitan"
- },
- {
-  "tanggal": "2026-11-30T09:19:10Z",
-  "judul": "Perbaiki tampilan AI Dea di PWA"
  }
 ]
