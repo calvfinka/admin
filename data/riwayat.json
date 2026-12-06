@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-06T12:54:33Z",
+  "judul": "pasang notif langsung"
+ },
+ {
   "tanggal": "2026-12-06T12:07:17Z",
   "judul": "Ringkasan pembaruan repo sebagai notifikasi push ke HP Pemilik"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-12-02T05:39:44Z",
   "judul": "Event dari poster: banyak slide, lengkapi event lama"
- },
- {
-  "tanggal": "2026-12-02T05:19:15Z",
-  "judul": "Event dari poster: cukup tempel URL"
  }
 ]
