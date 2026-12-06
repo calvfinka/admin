@@ -8,7 +8,7 @@
     if(!tabs||!tabs.children.length){if(++tries<40)setTimeout(init,250);return}
     if(tabs.querySelector('[data-tab="trx"]'))return;
     var $=function(i){return document.getElementById(i)},esc=window.esc||function(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};
-    var rows=[],keys={},filt="menunggu",q="",busy=false,on=false;
+    var rows=[],keys={},filt="menunggu",q="",so="new",openT={},busy=false,on=false;
     var ST={menunggu_pembayaran:"Menunggu Pembayaran",sudah_bayar:"Sudah Bayar",selesai:"Selesai",ditolak:"Ditolak"};
     var F=[["menunggu","Menunggu"],["bayar","Sudah Bayar"],["selesai","Selesai"],["tolak","Ditolak"],["all","Semua"]];
     function rp(n){return "Rp "+Number(n||0).toLocaleString("id-ID")}
@@ -66,17 +66,21 @@
       if(t.status==="menunggu_pembayaran")a+='<button class="btn pri sm" type="button" data-x="bayar" data-id="'+t.id+'">Sudah Bayar</button><button class="btn ghost sm" type="button" data-x="tolak" data-id="'+t.id+'">Tolak</button>';
       if(t.status==="sudah_bayar")a+='<button class="btn pri sm" type="button" data-x="selesai" data-id="'+t.id+'">Selesai</button><button class="btn ghost sm" type="button" data-x="tolak" data-id="'+t.id+'">Tolak &amp; cabut lisensi</button>';
       if((t.status==="sudah_bayar"||t.status==="selesai")&&l&&l.status!=="revoked")a+='<button class="btn ghost sm" type="button" data-x="resi" data-id="'+t.id+'">Kirim ulang tanda terima</button>';
-      return '<div class="tj-item"><div class="tj-top"><b>'+esc(t.trx_no)+'</b><span class="badge '+cls+'">'+esc(ST[t.status]||t.status)+'</span>'+(t.status==="menunggu_pembayaran"&&t.proof_path?'<span class="badge warn">Bukti masuk</span>':'')+'<span class="tj-amt">'+rp(t.total_idr)+'</span></div>'
-       +'<div class="meta">'+esc(t.product_name)+' · '+(t.method==="qris"?"QRIS":"Transfer bank")+' · '+wib(t.created_at)+'</div>'
-       +'<div class="tj-kv"><span>Pembeli</span><b>'+esc(t.buyer_name)+'</b><span>Email</span><b>'+esc(t.buyer_email)+'</b><span>Domain</span><b>'+esc(t.domain)+'</b>'
+      if(t.buyer_email)a+='<a class="btn ghost sm" href="mailto:'+esc(t.buyer_email)+'">Hubungi email</a>';
+      return '<details class="ac-card tj-trx" data-id="'+t.id+'"'+(openT[t.id]?' open':'')+'><summary>'
+       +'<div class="bk-r1"><b class="bk-ti" title="'+esc(t.buyer_name)+'">'+esc(t.buyer_name)+'</b><b class="tj-amt">'+rp(t.total_idr)+'</b></div>'
+       +'<div class="bk-bd"><span class="badge '+cls+'">'+esc(ST[t.status]||t.status)+'</span>'+(t.status==="menunggu_pembayaran"&&t.proof_path?'<span class="badge warn">Bukti masuk</span>':'')+'</div>'
+       +'<div class="bk-r2">'+esc(t.product_name)+' · '+wib(t.created_at)+'</div></summary>'
+       +'<div class="ac-body"><div class="tj-kv"><span>No. transaksi</span><b>'+esc(t.trx_no)+'</b><span>Email</span><b>'+esc(t.buyer_email)+'</b><span>Domain</span><b>'+esc(t.domain)+'</b><span>Metode</span><b>'+(t.method==="qris"?"QRIS":"Transfer bank")+'</b>'
        +'<span>Rincian</span><b>'+rp(t.price_idr)+' + kode unik '+t.unique_code+'</b>'
        +(l?'<span>Lisensi</span><b>'+esc(l.license_key)+(l.status==="revoked"?" (dicabut)":"")+'</b>':'')
        +(t.admin_note?'<span>Catatan</span><b>'+esc(t.admin_note)+'</b>':'')+(t.paid_at?'<span>Dibayar</span><b>'+wib(t.paid_at)+'</b>':'')+'</div>'
-       +(a?'<div class="row">'+a+'</div>':'')+'</div>'}
+       +(a?'<div class="bk-act">'+a+'</div>':'')+'</div></details>'}
     function draw(){
-      var list=rows.filter(match);
+      var list=rows.filter(match).sort(function(x,y){return so==="old"?new Date(x.created_at)-new Date(y.created_at):so==="amt"?(y.total_idr-x.total_idr):new Date(y.created_at)-new Date(x.created_at)});
       $("tjBody").innerHTML=stats()+'<div class="tj-tools"><div class="seg" id="trxFilt">'+F.map(function(f){return'<button type="button" data-xf="'+f[0]+'"'+(filt===f[0]?' class="on"':'')+'>'+f[1]+'</button>'}).join("")+'</div>'
-        +'<label class="f"><span>Cari (no., nama, email, domain)</span><input id="trxQ" type="search" maxlength="80" autocomplete="off" value="'+esc(q)+'"></label></div>'
+        +'<label class="f"><span>Cari (no., nama, email, domain, produk)</span><input id="trxQ" type="search" maxlength="80" autocomplete="off" value="'+esc(q)+'"></label>'
+        +'<div class="bk-bar2"><select id="trxSo" aria-label="Urutan" class="ac-sel"><option value="new"'+(so==="new"?" selected":"")+'>Terbaru</option><option value="old"'+(so==="old"?" selected":"")+'>Terlama</option><option value="amt"'+(so==="amt"?" selected":"")+'>Nominal tertinggi</option></select><span class="bk-ea"><button class="btn ghost sm" type="button" data-xa="open">Buka semua</button><button class="btn ghost sm" type="button" data-xa="close">Tutup semua</button></span></div></div>'
         +(list.length?list.map(card).join(""):'<p class="meta">'+(rows.length?"Tidak ada transaksi di filter ini.":"Belum ada transaksi.")+'</p>')}
     /* ---- Email tanda terima ke pembeli (lewat Worker gwm-mail, pengirim info@gowithdme.com) ---- */
     var MAIL_API="https://gwm-mail.calvfinka.workers.dev",GUIDE="https://template.gowithdme.com/cara-pasang.html";
@@ -116,6 +120,7 @@
     $("tjBody").addEventListener("click",function(ev){
       if(!on)return;
       var f=ev.target.closest("[data-xf]");if(f){filt=f.dataset.xf;draw();return}
+      var xa=ev.target.closest("[data-xa]");if(xa){[].forEach.call($("tjBody").querySelectorAll(".tj-trx"),function(d){d.open=xa.dataset.xa==="open";openT[d.dataset.id]=d.open});return}
       var b=ev.target.closest("[data-x]");if(!b)return;
       var id=b.dataset.id,t=rows.filter(function(x){return x.id===id})[0];if(!t)return;
       if(b.dataset.x==="proof"){
@@ -126,6 +131,8 @@
         say("Mengirim tanda terima…");kirimResi(t,lk.license_key,t.domain,t.paid_at).then(function(){say("Tanda terima terkirim ke "+t.buyer_email+".")},function(e){say("Email gagal: "+(e&&e.message||e),true)});return}
       if(b.dataset.x==="selesai"){if(confirm("Tandai SELESAI?"))setStatus(id,"selesai");return}
       if(b.dataset.x==="tolak"){var n=prompt("Alasan penolakan (tampil ke pembeli, boleh kosong):","");if(n===null)return;setStatus(id,"ditolak",n)}});
+    $("tjBody").addEventListener("toggle",function(ev){var d=ev.target;if(on&&d&&d.classList&&d.classList.contains("tj-trx"))openT[d.dataset.id]=d.open},true);
+    $("tjBody").addEventListener("change",function(ev){if(on&&ev.target.id==="trxSo"){so=ev.target.value;draw()}});
     $("tjBody").addEventListener("input",function(ev){if(!on||ev.target.id!=="trxQ")return;q=ev.target.value.trim().toLowerCase();var p=ev.target.selectionStart;draw();var i=$("trxQ");if(i){i.focus();try{i.setSelectionRange(p,p)}catch(x){}}});
     load();   // isi angka badge tab saat panel dibuka
   }

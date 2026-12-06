@@ -1,13 +1,5 @@
 [
  {
-  "tanggal": "2026-12-06T06:16:51Z",
-  "judul": "pasang admin panel rapi"
- },
- {
-  "tanggal": "2026-12-06T06:08:04Z",
-  "judul": "Rapikan Artikel Blog + traffic pengunjung"
- },
- {
   "tanggal": "2026-12-06T05:54:17Z",
   "judul": "Rapikan panel template jadi kartu lipat"
  },
@@ -238,5 +230,13 @@
  {
   "tanggal": "2026-11-30T10:02:24Z",
   "judul": "Genre dan kota tayang otomatis bila dua sumber"
+ },
+ {
+  "tanggal": "2026-11-30T10:00:53Z",
+  "judul": "Kartu halaman artis belum lengkap"
+ },
+ {
+  "tanggal": "2026-11-30T09:58:10Z",
+  "judul": "Riwayat pembaruan otomatis di Beranda admin"
  }
 ]
