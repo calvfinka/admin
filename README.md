@@ -151,3 +151,11 @@ node tests/noindex.test.js
 ```
 
 Uji browser (Playwright): `tests/mobile-360.js`, `tests/ads-browser.js`, `tests/browser-smoke.js`.
+
+## Ringkasan pembaruan ke HP Pemilik
+Tiap malam ±20.00 WIB HP Pemilik menerima ringkasan perubahan di 8 repo (calvfinka: admin, gowithdme, search, gowithdme-blog, template-gowithdme, dea-statis, docs, gowithdme-artis); alur kerja yang gagal di cabang utama dikabari ≤15 menit. Tanpa perubahan = tidak ada kiriman. Diketuk, membuka `/?buka=push-riwayat` (panel > Notifikasi > Riwayat).
+- Alur: `.github/workflows/ringkasan.yml` → `tools/ringkasan.mjs` (GitHub API, logika di `tools/ringkasan-core.js`) → Edge Function `push-ringkasan` (header `x-cron-secret` = `RINGKASAN_SECRET`) → perangkat akun Pemilik saja (`push_owner_subs`).
+- Pesan commit: baris pertama, ≤60 karakter, tanpa nama berkas/alamat/email/token; commit bot dan teknis tidak dihitung. Server membersihkan ulang.
+- Anti-ganda di server (`push_ringkasan_seen`): satu ringkasan per tanggal WIB, satu kabar per kegagalan (repo + nomor run).
+- Pasang: `supabase/admin_push_ringkasan.sql` (jalankan SETELAH `admin_push_kelola.sql`; constraint `push_activity.source` ikut diperbarui), deploy `supabase functions deploy push-ringkasan --no-verify-jwt`, secret `RINGKASAN_SECRET` (Supabase) dan `RINGKASAN_SECRET` + `GH_PANTAU_TOKEN` (GitHub, repo admin).
+- Uji: `node tests/ringkasan.test.js` dan `node tests/push-panel.test.js`. Manual: Actions > "Ringkasan pembaruan" > Run workflow (dry_run), atau tombol "Kirim contoh ringkasan ke HP saya" di panel.

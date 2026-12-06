@@ -20,9 +20,12 @@ function mount(handlers,opt){
   const body={innerHTML:"",listeners:{},addEventListener(e,f){this.listeners[e]=f}};
   const box={hidden:true};const g={};g.window=g;
   const calls={rpc:[],invoke:[]};
-  g.document={getElementById:id=>id==="v_push"?box:id==="pushBody"?body:null};
+  const navBtn={hidden:false,clicked:0,click(){this.clicked++;if(g.obsCb)g.obsCb()}};g.navBtn=navBtn;g.replaced=[];
+  g.document={getElementById:id=>id==="v_push"?box:id==="pushBody"?body:id==="admNavPush"?navBtn:null,querySelector:()=>null};
+  g.location={search:opt.search||"",pathname:"/",hash:""};g.history={replaceState:(a,b,u)=>g.replaced.push(u)};g.URLSearchParams=URLSearchParams;g.setInterval=setInterval;g.clearInterval=clearInterval;
+  g.fetch=opt.fetch||(async()=>({ok:false}));
   g.Intl=Intl;g.Date=Date;g.Promise=Promise;g.console=console;g.setTimeout=setTimeout;g.clearTimeout=clearTimeout;g.Object=Object;g.Number=Number;g.String=String;g.Array=Array;g.JSON=JSON;
-  g.MutationObserver=function(cb){this.observe=()=>{box.hidden=false;cb()}};
+  g.MutationObserver=function(cb){this.observe=()=>{box.hidden=false;g.obsCb=cb;cb()}};
   g.sb={rpc:async(fn,a)=>{calls.rpc.push([fn,J(a)]);const h=handlers[fn];if(!h)return{error:{message:"Could not find the function public."+fn+" in the schema cache"}};return h(a)},
     functions:{invoke:async(name,o)=>{calls.invoke.push([name,J(o.body)]);return(opt.invoke||(()=>({data:{}})))(o.body)}}};
   const RB=require("../js/rbac-core.js");g.RBAC=RB;g.IB_ADMIN=opt.admin||{active:true,owner:true,perms:RB.ALL};
@@ -199,5 +202,55 @@ t("semua isi dari server di-escape (XSS) di daftar, template, dan riwayat",async
   h0.admin_push_templates=ok([{key:"digest_one",lang:"id",title:evil,body:evil,updated_at:null}]);
   const m=mount(h0);await settle();
   for(const tb of["perangkat","template","riwayat","umumkan"]){await m.click("tab",{t:tb});await settle();assert.ok(!m.body.innerHTML.includes("<img src=x"),tb)}
+});
+
+/* ---- Ringkasan pembaruan ke HP ---- */
+const RIWAYAT=[{tanggal:new Date().toISOString(),judul:"Panel Notifikasi: tab riwayat"},{tanggal:new Date(Date.now()-36e5).toISOString(),judul:"Perbaiki tombol"},{tanggal:"2020-01-01T00:00:00Z",judul:"Lama"}];
+t("Riwayat: kartu ringkasan, tombol contoh (Pemilik) dan sumber 'ringkasan' diberi nama Indonesia",async()=>{
+  const h0=base();h0.admin_push_activity=ok([{id:9,created_at:"2026-12-06T13:00:00Z",source:"ringkasan",kind:"harian",status:"ok",subs:1,sent:1,dead:0,failed:0,codes:[],note:"Pembaruan hari ini: 5 perubahan di 2 repo",mine:false,email:null}]);
+  const m=mount(h0);await settle();await m.click("tab",{t:"riwayat"});await settle();
+  const h=m.body.innerHTML;
+  assert.ok(h.includes("Ringkasan pembaruan ke HP")&&h.includes("Kirim contoh ringkasan ke HP saya")&&h.includes("20.00 WIB"));
+  assert.ok(h.includes("Terakhir:")&&h.includes("Ringkasan pembaruan · harian"));
+});
+t("Riwayat: staf non-Pemilik tidak melihat tombol contoh",async()=>{
+  const RB=require("../js/rbac-core.js");
+  const m=mount(base(),{admin:{active:true,owner:false,perms:RB.expand(["push.view"])}});await settle();await m.click("tab",{t:"riwayat"});await settle();
+  assert.ok(m.body.innerHTML.includes("Ringkasan pembaruan ke HP")&&!m.body.innerHTML.includes('data-a="ringtes"'));
+});
+t("Tombol contoh: memanggil push-ringkasan dengan ringkasan_tes dan data dari riwayat.json, hasil ditampilkan",async()=>{
+  const m=mount(base(),{fetch:async()=>({ok:true,json:async()=>RIWAYAT}),invoke:()=>({data:{test:true,subs:1,sent:1,dead:0,failed:0,preview:"[TEST] Pembaruan hari ini: 2 perubahan di 1 repo | admin 2"}})});
+  await settle();await m.click("tab",{t:"riwayat"});await settle();await m.click("ringtes");await settle();
+  assert.strictEqual(m.calls.invoke.length,1);
+  const [fn,b]=m.calls.invoke[0];assert.strictEqual(fn,"push-ringkasan");
+  assert.strictEqual(b.ringkasan_tes,true);assert.strictEqual(b.ringkasan.jenis,"harian");
+  assert.strictEqual(b.ringkasan.repos[0].nama,"admin");assert.strictEqual(b.ringkasan.repos[0].jumlah,2);assert.strictEqual(b.ringkasan.repos[0].terbaru,"Panel Notifikasi: tab riwayat");
+  assert.ok(!("url" in b)&&!("path" in b),"alamat tujuan tidak dikirim dari browser");
+  assert.ok(m.body.innerHTML.includes("Contoh terkirim ke 1 dari 1 perangkat"));
+});
+t("Tombol contoh: tanpa riwayat.json tetap mengirim (server memakai contoh bawaan); Pemilik tanpa langganan diberi petunjuk",async()=>{
+  const m=mount(base(),{invoke:()=>({data:{test:true,subs:0,sent:0,dead:0,failed:0}})});
+  await settle();await m.click("tab",{t:"riwayat"});await settle();await m.click("ringtes");await settle();
+  assert.deepStrictEqual(m.calls.invoke[0][1],{ringkasan_tes:true});
+  assert.ok(m.body.innerHTML.includes("belum punya perangkat berlangganan")&&m.body.innerHTML.includes("Profil"));
+});
+t("Tombol contoh: 403 dan Edge Function belum terpasang menampilkan pesan jelas",async()=>{
+  const m=mount(base(),{invoke:()=>({error:{message:"x",context:{status:403,json:async()=>({error:"tes ringkasan khusus Pemilik"})}}})});
+  await settle();await m.click("tab",{t:"riwayat"});await settle();await m.click("ringtes");await settle();
+  assert.ok(m.body.innerHTML.includes("Contoh gagal dikirim: tes ringkasan khusus Pemilik"));
+});
+t("Tautan notifikasi ?buka=push-riwayat: menekan menu Notifikasi, membuka tab Riwayat, parameter dibuang",async()=>{
+  const m=mount(base(),{search:"?buka=push-riwayat&source=pwa"});
+  await new Promise(r=>setTimeout(r,1000));
+  assert.strictEqual(m.g.navBtn.clicked,1);
+  assert.deepStrictEqual(m.g.replaced,["/?source=pwa"]);
+  await settle();assert.ok(m.body.innerHTML.includes("Ringkasan pembaruan ke HP"),"tab Riwayat terbuka");
+});
+t("Tanpa parameter tautan, panel tidak berpindah sendiri",async()=>{
+  const m=mount(base());await new Promise(r=>setTimeout(r,1000));assert.strictEqual(m.g.navBtn.clicked,0);
+});
+t("isi ringkasan dari server di-escape (XSS) di kartu ringkasan",async()=>{
+  const h0=base();h0.admin_push_activity=ok([{id:1,created_at:null,source:"ringkasan",kind:"<b>x</b>",status:"ok",subs:0,sent:0,dead:0,failed:0,codes:[],note:'<img src=x onerror=alert(1)>',mine:false,email:null}]);
+  const m=mount(h0);await settle();await m.click("tab",{t:"riwayat"});await settle();assert.ok(!m.body.innerHTML.includes("<img src=x")&&!m.body.innerHTML.includes("<b>x</b>"));
 });
 Promise.all(out).then(()=>console.log(n+" tes lolos"));

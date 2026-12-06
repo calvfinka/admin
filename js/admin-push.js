@@ -8,7 +8,7 @@ var box=document.getElementById("v_push"),body=document.getElementById("pushBody
 if(!box||!body||!window.sb)return;
 var esc=window.esc||function(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};
 var PAGE=25,NOTIF_KINDS=[["ping","Notifikasi polos"],["digest","Ringkasan 1 event"],["digest_many","Ringkasan beberapa event"],["status_ok","Event disetujui"],["status_no","Event ditolak"],["saved_start","Pengingat mulai"],["saved_end","Pengingat berakhir"],["saved_many","Pengingat beberapa"]];
-var SRC={test:"Tes",digest:"Ringkasan harian",queue_status:"Kabar pengajuan",queue_saved:"Pengingat tersimpan",announce:"Pengumuman"};
+var SRC={test:"Tes",digest:"Ringkasan harian",queue_status:"Kabar pengajuan",queue_saved:"Pengingat tersimpan",announce:"Pengumuman",ringkasan:"Ringkasan pembaruan"};
 var PATHS=[["/id/event","Daftar event"],["/id/","Beranda"],["/id/?terbaru=1","Yang baru di daerahmu"],["/id/ajukan","Ajukan event"]];
 var S={tab:"ringkas",d:null,load:false,fail:"",note:"",busy:false,selS:{},selT:{},st:null,stFail:"",pp:null,ppFail:"",
   q:{q:"",city:"",status:"all",off:0},subs:null,subsFail:"",subsBusy:false,pickKind:"ping",
@@ -28,8 +28,8 @@ function msgOf(e){return(e&&e.message)||"gagal"}
 
 /* ---------- Edge Function ---------- */
 /* Panggil push-digest; galat non-2xx dibaca isinya ({error}) supaya pesan 403/409/429 jelas, bukan "non-2xx". */
-function call(b){
-  return window.sb.functions.invoke("push-digest",{body:b}).then(function(r){
+function call(b,fn){
+  return window.sb.functions.invoke(fn||"push-digest",{body:b}).then(function(r){
     if(!r.error)return{ok:true,data:r.data||{}};
     var c=r.error.context;
     if(c&&typeof c.json==="function")return c.json().then(function(j){return{ok:false,status:c.status,data:j||{},msg:(j&&j.error)||msgOf(r.error)}},function(){return{ok:false,msg:msgOf(r.error)}});
@@ -200,10 +200,31 @@ function updateAnn(){
   var pv=body.querySelector&&body.querySelector("#annPv"),ac=body.querySelector&&body.querySelector("#annAct");
   if(pv&&ac){pv.innerHTML=annPv();ac.innerHTML=annAct()}else render()}
 
+/* ---------- Contoh ringkasan ---------- */
+/* Contoh dibuat dari data/riwayat.json repo ini (commit 24 jam terakhir, atau 3 terbaru). Server tetap memvalidasi dan membersihkan ulang. */
+function ringSample(){
+  return fetch("data/riwayat.json",{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){
+    var l=(Array.isArray(j)?j:[]).filter(function(x){return x&&x.judul&&x.tanggal});if(!l.length)return null;
+    var t0=Date.now()-864e5,dayN=l.filter(function(x){return Date.parse(x.tanggal)>=t0}).length;
+    return{jenis:"harian",tanggal:new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jakarta"}).format(new Date()),repos:[{nama:"admin",jumlah:Math.max(1,Math.min(dayN||3,9999)),terbaru:String(l[0].judul),waktu:l[0].tanggal}]}
+  }).catch(function(){return null})}
+function ringMsg(x){
+  if(x.error)return"Contoh ditolak: "+x.error;
+  if(x.subs===0)return"Akun Pemilik belum punya perangkat berlangganan. Buka situs utama dengan akun Pemilik di HP, lalu Profil > Notifikasi konser > aktifkan.";
+  return"Contoh terkirim ke "+x.sent+" dari "+x.subs+" perangkat"+(x.dead?(", "+x.dead+" mati dan dihapus"):"")+(x.failed?(", "+x.failed+" gagal (kode "+(x.codes||[]).join(",")+")"):"")+". Cek HP, lalu ketuk untuk membuka tab Riwayat."+(x.preview?' Isi: "'+x.preview+'"':"")}
+
 /* ---------- Tab Riwayat ---------- */
 function ago(ts){return dt(ts)}
+/* Kartu "Ringkasan pembaruan ke HP": penjelasan, kiriman terakhir, dan tombol contoh (Pemilik). Kirim nyata dikerjakan workflow, bukan panel. */
+function ringCard(){
+  var last=null;(S.act||[]).some(function(a){if(a.source==="ringkasan"&&a.kind!=="tes"){last=a;return true}return false});
+  var h='<div class="card"><h3>Ringkasan pembaruan ke HP</h3><p class="meta">Tiap malam sekitar 20.00 WIB, HP Pemilik dikabari jumlah perubahan di 8 repo dan pesan terbarunya. Kegagalan deploy dikabari langsung (dicek tiap 15 menit). Tanpa perubahan, tidak ada kiriman. Diketuk, notifikasi membuka tab Riwayat ini.</p>';
+  h+=last?'<p class="meta">Terakhir: '+ago(last.created_at)+' · '+(last.status==="error"?'<b>gagal</b>':esc(last.status))+(last.kind?' · '+esc(last.kind):'')+(last.note?' · '+esc(last.note):'')+'</p>':'<p class="meta">Belum ada kiriman di 50 catatan terakhir.</p>';
+  if(isOwner())h+='<p><button class="btn pri" data-a="ringtes" type="button" style="width:100%;min-height:44px"'+(S.busy?' disabled':'')+'>Kirim contoh ringkasan ke HP saya</button></p><p class="meta">Contoh memakai pembaruan terbaru repo ini, hanya dikirim ke perangkat akun Pemilik, berjudul [TEST].</p>';
+  else h+='<p class="meta">Tombol contoh khusus Pemilik.</p>';
+  return h+'</div>'}
 function tabRiwayat(){
-  var h='<div class="card"><h3>Antrean dan jadwal</h3>';
+  var h=ringCard()+'<div class="card"><h3>Antrean dan jadwal</h3>';
   if(S.queueFail)h+='<p class="meta">'+(missing(S.queueFail)?'Belum dipasang.':'Gagal memuat: '+esc(S.queueFail))+'</p>';
   else if(!S.queue)h+='<p class="meta">Memuat…</p>';
   else{var q=S.queue;
@@ -300,6 +321,11 @@ body.addEventListener("click",function(ev){
   if(a==="page"){var no=S.q.off+Number(b.dataset.d)*PAGE;S.q.off=Math.max(0,no);return loadSubs(true)}
   if(a==="pickfail"){((S.subs&&S.subs.rows)||[]).forEach(function(s){if(s.fail_count>0)S.selS[s.id]=true});return updateList()}
   if(a==="actreload")return loadAct();
+  if(a==="ringtes"){
+    if(!isOwner()){S.note="Tes ringkasan khusus Pemilik.";return render()}
+    if(S.busy)return;S.busy=true;S.note="Mengirim contoh ringkasan ke HP…";render();
+    return ringSample().then(function(sample){return call(sample?{ringkasan_tes:true,ringkasan:sample}:{ringkasan_tes:true},"push-ringkasan")}).then(function(r){
+      S.busy=false;S.note=r.ok?ringMsg(r.data):("Contoh gagal dikirim: "+r.msg+(r.status===403?"":". Pastikan Edge Function push-ringkasan sudah terpasang."));return loadAct()})}
 
   if(a==="test"){if(S.busy)return;S.busy=true;S.note="Mengirim tes…";render();
     return runTest(b.dataset.k||"ping").then(function(r){S.busy=false;S.note=r.ok?testMsg(r.data):("Tes gagal: "+r.msg+(r.status===403?"":". Pastikan Edge Function push-digest versi terbaru sudah aktif."));return load()})}
@@ -356,6 +382,18 @@ body.addEventListener("click",function(ev){
         var x=r.data;S.note=x.queued?("Pengumuman diproses di latar belakang untuk "+x.recipients+" perangkat. Lihat hasilnya di tab Riwayat dalam beberapa menit."):("Terkirim ke "+x.sent+" dari "+x.recipients+" perangkat"+(x.dead?", "+x.dead+" mati":"")+(x.failed?", "+x.failed+" gagal":"")+".");
         return load()})})}
 });
+
+/* Tautan dari notifikasi: /?buka=push-riwayat membuka menu Notifikasi > Riwayat setelah panel siap (login selesai). Parameter dibuang setelah dipakai. */
+(function(){
+  var want;try{want=new URLSearchParams(location.search).get("buka")==="push-riwayat"}catch(e){want=false}
+  if(!want)return;
+  var n=0,iv=setInterval(function(){
+    n++;
+    var btn=document.querySelector('#admSide button[data-v="push"]')||document.querySelector('#bnav button[data-v="push"]')||document.getElementById("admNavPush");
+    if(window.IB_ADMIN&&btn&&!btn.hidden){
+      clearInterval(iv);S.tab="riwayat";btn.click();
+      try{var q=new URLSearchParams(location.search);q.delete("buka");history.replaceState(null,"",location.pathname+(q.toString()?"?"+q:"")+location.hash)}catch(e){}
+    }else if(n>150)clearInterval(iv)},800)})();
 
 function ensure(){if(!box.hidden&&!S.d&&!S.load&&!S.fail)load();else if(!box.hidden&&S.d)load()}
 new MutationObserver(ensure).observe(box,{attributes:true,attributeFilter:["hidden"]});

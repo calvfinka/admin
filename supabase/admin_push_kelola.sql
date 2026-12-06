@@ -17,7 +17,7 @@ alter table push_templates enable row level security;   -- tanpa policy: hanya l
 
 -- Log: sumber 'announce' harus diizinkan (tanpa ini log pengumuman gagal tersimpan dan jeda 30 detik antar pengumuman tidak bekerja)
 alter table push_activity drop constraint if exists push_activity_source_check;
-alter table push_activity add constraint push_activity_source_check check (source in ('test','digest','queue_status','queue_saved','announce'));
+alter table push_activity add constraint push_activity_source_check check (source in ('test','digest','queue_status','queue_saved','announce','ringkasan'));
 
 create or replace function admin_push_templates() returns jsonb
 language plpgsql security definer set search_path = public as $$
@@ -117,7 +117,7 @@ create table if not exists push_activity (
 );
 alter table push_activity enable row level security;   -- tanpa policy: hanya lewat fungsi
 alter table push_activity drop constraint if exists push_activity_source_check;
-alter table push_activity add constraint push_activity_source_check check (source in ('test','digest','queue_status','queue_saved','announce'));
+alter table push_activity add constraint push_activity_source_check check (source in ('test','digest','queue_status','queue_saved','announce','ringkasan'));
 
 -- Dipanggil Edge Function (service_role). Mencatat log tidak boleh menggagalkan pengiriman; catatan lebih dari 30 hari dibuang.
 create or replace function push_activity_add(p_source text, p_kind text default null, p_actor uuid default null, p_status text default 'ok',
