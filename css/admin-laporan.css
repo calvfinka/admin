@@ -1,0 +1,97 @@
+/* Laporan Dea: kartu laporan "selama Anda pergi". CSS modern (dialog, @starting-style, color-mix, :has, container query, @property).
+   Semua dengan cadangan: bila fitur belum didukung, tampilan tetap rapi (tanpa animasi / warna campuran). */
+@property --dl-ring{syntax:"<angle>";inherits:false;initial-value:0deg}
+.dl-sheet{--g1:#0a3d2f;--g2:#0e5a46;--g3:#16805f;--sun:#f5b416;
+  padding:0;border:0;color:var(--ink);background:var(--bg);width:100%;max-width:none;max-height:94dvh;margin:auto 0 0;border-radius:26px 26px 0 0;overflow:hidden;
+  box-shadow:0 -10px 60px rgb(0 0 0/.35);overscroll-behavior:contain;
+  opacity:0;translate:0 36px;transition:opacity .3s ease,translate .38s cubic-bezier(.2,.85,.2,1),overlay .38s allow-discrete,display .38s allow-discrete}
+.dl-sheet[open]{display:flex;flex-direction:column;opacity:1;translate:0 0}
+@starting-style{.dl-sheet[open]{opacity:0;translate:0 56px}}
+.dl-sheet::backdrop{background:rgb(4 18 14/.58);backdrop-filter:blur(7px) saturate(1.2);-webkit-backdrop-filter:blur(7px);opacity:0;transition:opacity .3s,overlay .3s allow-discrete,display .3s allow-discrete}
+.dl-sheet[open]::backdrop{opacity:1}
+@starting-style{.dl-sheet[open]::backdrop{opacity:0}}
+@media(min-width:720px){.dl-sheet{width:min(780px,94vw);max-height:90dvh;margin:auto;border-radius:28px;box-shadow:0 30px 90px rgb(0 0 0/.45)}}
+.dl-sheet *{box-sizing:border-box}
+.dl-sheet h2,.dl-sheet h3,.dl-sheet p{margin:0}
+
+/* ---- hero ---- */
+.dl-hero{position:relative;flex:none;color:#fff;padding:20px 18px 16px;display:grid;grid-template-columns:auto 1fr auto;gap:4px 14px;align-items:start;
+  background:radial-gradient(120% 140% at 100% 0%,color-mix(in oklab,var(--sun) 38%,transparent),transparent 55%),linear-gradient(135deg,var(--g1),var(--g2) 55%,var(--g3));overflow:hidden}
+.dl-hero::after{content:"";position:absolute;inset:auto -20% -60% auto;width:70%;aspect-ratio:1;border-radius:50%;background:radial-gradient(closest-side,rgb(255 255 255/.14),transparent);pointer-events:none}
+.dl-av{position:relative;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:rgb(255 255 255/.14);backdrop-filter:blur(6px);color:#fff}
+.dl-av::before{content:"";position:absolute;inset:-3px;border-radius:50%;padding:2px;background:conic-gradient(from var(--dl-ring),var(--sun),#fff 25%,transparent 55%,var(--sun));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:dl-spin 5s linear infinite}
+@keyframes dl-spin{to{--dl-ring:360deg}}
+.dl-avi{width:26px;height:26px}
+.dl-k{font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:color-mix(in oklab,#fff 78%,var(--sun))}
+.dl-hd h2{font-size:clamp(20px,4.6vw,26px);line-height:1.15;margin:2px 0 6px;text-wrap:balance}
+.dl-sum{font-size:13.5px;line-height:1.5;color:rgb(255 255 255/.88);text-wrap:pretty;max-width:60ch}
+.dl-x{all:unset;box-sizing:border-box;width:36px;height:36px;display:grid;place-items:center;border-radius:50%;cursor:pointer;background:rgb(255 255 255/.14);color:#fff;transition:background .15s}
+.dl-x:hover{background:rgb(255 255 255/.26)}.dl-x:focus-visible{outline:2px solid #fff;outline-offset:2px}.dl-x .dl-i{width:18px;height:18px}
+.dl-kpi{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.dl-kp{padding:10px 12px;border-radius:16px;background:rgb(255 255 255/.12);border:1px solid rgb(255 255 255/.16);backdrop-filter:blur(8px);display:grid;gap:2px;min-width:0}
+.dl-kp b{font-size:clamp(18px,5vw,24px);line-height:1.1;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dl-kp span{font-size:11.5px;color:rgb(255 255 255/.78)}
+.dl-kp.warn{background:color-mix(in oklab,var(--sun) 30%,rgb(255 255 255/.1));border-color:color-mix(in oklab,var(--sun) 60%,transparent)}
+.dl-kp.ok b::before{content:"✓ ";color:#9cf0c8}
+
+/* ---- isi ---- */
+.dl-body{flex:1;overflow:auto;padding:14px 16px 8px;display:grid;gap:16px;align-content:start;scrollbar-width:thin}
+.dl-sec h3{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);margin-bottom:8px;font-weight:700}
+.dl-ic{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;flex:none;color:oklch(.45 .14 var(--h,150));background:oklch(.94 .05 var(--h,150))}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .dl-ic{background:oklch(.32 .07 var(--h,150));color:oklch(.85 .12 var(--h,150))}}
+:root[data-theme="dark"] .dl-ic{background:oklch(.32 .07 var(--h,150));color:oklch(.85 .12 var(--h,150))}
+.dl-i{width:19px;height:19px}
+.dl-act{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.dl-act button{all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:16px;cursor:pointer;background:var(--side);border:1px solid var(--line);
+  border-inline-start:4px solid oklch(.68 .17 var(--h,150));transition:transform .15s,background .15s,box-shadow .15s}
+.dl-act button:hover{background:var(--hover);transform:translateY(-1px);box-shadow:0 6px 18px -10px rgb(0 0 0/.35)}
+.dl-act button:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.dl-tx{flex:1;min-width:0;display:grid}.dl-tx b{font-size:14px;text-wrap:balance}.dl-tx small{color:var(--mute);font-size:12px}
+.dl-go{width:16px;height:16px;color:var(--mute);flex:none}
+.dl-clear{display:flex;gap:12px;align-items:center;padding:14px;border-radius:18px;background:color-mix(in oklab,var(--ok) 12%,var(--bg));border:1px solid color-mix(in oklab,var(--ok) 35%,var(--line))}
+.dl-ci{width:30px;height:30px;color:var(--ok);flex:none}.dl-clear b{font-size:14.5px}.dl-clear p{color:var(--mute);font-size:13px}
+
+/* kartu panel (grid mengikuti lebar wadah) */
+.dl-grid{container-type:inline-size;display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.dl-card{--h:150;border:1px solid var(--line);border-radius:18px;background:var(--bg);overflow:clip;animation:dl-rise .45s both;animation-delay:calc(var(--i,0)*45ms)}
+@keyframes dl-rise{from{opacity:0;transform:translateY(10px)}}
+.dl-card:has(.dl-r.hot){border-color:color-mix(in oklab,oklch(.7 .16 var(--h)) 55%,var(--line))}
+.dl-card summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:11px 12px}
+.dl-card summary::-webkit-details-marker{display:none}.dl-card summary:focus-visible{outline:2px solid var(--brand);outline-offset:-2px;border-radius:18px}
+.dl-t{flex:1;min-width:0;font-weight:650;font-size:14px;text-wrap:balance}
+.dl-pill{font-style:normal;font-size:11px;font-weight:700;padding:3px 8px;border-radius:99px;background:color-mix(in oklab,var(--accent) 16%,transparent);color:var(--accent);white-space:nowrap}
+.dl-chev{width:16px;height:16px;color:var(--mute);transition:rotate .2s}.dl-card[open] .dl-chev{rotate:90deg}
+.dl-rows{padding:0 12px 12px;display:grid;gap:2px}
+.dl-r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:7px 0;border-top:1px dashed var(--line);font-size:13px;align-items:baseline}
+.dl-r span{color:var(--mute)}.dl-r b{font-variant-numeric:tabular-nums;font-size:14px}
+.dl-r small{grid-column:1/-1;font-size:11.5px}.dl-r small.up{color:var(--ok)}.dl-r small.down{color:var(--err)}
+.dl-r.hot b{color:var(--accent)}.dl-r.hot span{color:var(--ink)}
+.dl-spark{width:100%;height:34px;fill:color-mix(in oklab,oklch(.65 .14 var(--h)) 80%,transparent);margin:2px 0 6px}
+.dl-note{font-size:11.5px;color:var(--mute);margin-top:4px}
+.dl-open{all:unset;box-sizing:border-box;margin-top:8px;display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:650;color:var(--brand);cursor:pointer;padding:4px 2px}
+.dl-open:hover{text-decoration:underline}.dl-open:focus-visible{outline:2px solid var(--brand);border-radius:6px}.dl-open .dl-go{width:14px;height:14px;color:inherit}
+
+/* pengaturan + kaki */
+.dl-set{border:1px solid var(--line);border-radius:16px}
+.dl-set summary{cursor:pointer;list-style:none;display:flex;gap:8px;align-items:center;padding:10px 12px;font-size:13px;font-weight:600;color:var(--mute)}
+.dl-set summary::-webkit-details-marker{display:none}.dl-set .dl-i{width:16px;height:16px}
+.dl-setb{display:grid;gap:10px;padding:2px 12px 12px;font-size:13px}
+.dl-sel{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.dl-sel select{font:inherit;padding:6px 8px;border-radius:10px;border:1px solid var(--line);background:var(--field);color:var(--ink)}
+.dl-sw{display:flex;gap:10px;align-items:center;cursor:pointer}.dl-sw input{position:absolute;opacity:0}
+.dl-sw span{width:40px;height:23px;border-radius:99px;background:var(--faint);position:relative;transition:background .15s;flex:none}
+.dl-sw span::after{content:"";position:absolute;inset:2px auto 2px 2px;width:19px;border-radius:50%;background:#fff;transition:translate .15s}
+.dl-sw input:checked+span{background:var(--ok)}.dl-sw input:checked+span::after{translate:17px 0}.dl-sw input:focus-visible+span{outline:2px solid var(--brand);outline-offset:2px}
+.dl-foot{font-size:11.5px;color:var(--mute);text-wrap:pretty;padding-bottom:4px}
+.dl-ft{flex:none;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;padding:10px 16px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--bg)}
+.dl-ft .btn{min-height:38px}
+
+/* chip "Dea sedang menyiapkan" (latar belakang) */
+#dlChip{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));translate:-50% 14px;display:none;align-items:center;gap:10px;padding:9px 14px;border-radius:99px;font-size:13px;font-weight:600;background:var(--ink);color:var(--bg);box-shadow:0 10px 30px rgb(0 0 0/.3);z-index:60;opacity:0;transition:opacity .2s,translate .2s,display .2s allow-discrete}
+#dlChip.on{display:flex;opacity:1;translate:-50% 0}
+@starting-style{#dlChip.on{opacity:0;translate:-50% 14px}}
+#dlChip i{width:14px;height:14px;border-radius:50%;border:2px solid color-mix(in oklab,var(--bg) 40%,transparent);border-top-color:var(--sun);animation:dl-r .8s linear infinite}
+@keyframes dl-r{to{rotate:360deg}}
+#dlBtn{color:var(--brand)}
+@media(prefers-reduced-motion:reduce){.dl-sheet,.dl-sheet::backdrop,.dl-card,#dlChip{animation:none!important;transition:none!important}.dl-av::before{animation:none}}
+@media(max-width:380px){.dl-kpi{gap:6px}.dl-kp{padding:8px 9px}}
