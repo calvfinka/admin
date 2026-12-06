@@ -6,10 +6,10 @@
   "start_url": "/?source=pwa",
   "scope": "/",
   "display": "standalone",
-  "orientation": "any",
+  "orientation": "portrait-primary",
   "lang": "id",
-  "background_color": "#0f1412",
-  "theme_color": "#0E5A46",
+  "background_color": "#0B3D2E",
+  "theme_color": "#0B3D2E",
   "icons": [
     {
       "src": "/assets/icons/icon-192.png",
@@ -24,10 +24,20 @@
       "purpose": "any"
     },
     {
-      "src": "/assets/icons/icon-512.png",
+      "src": "/assets/icons/icon-1024.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/icons/icon-maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
     }
+  ],
+  "display_override": [
+    "standalone",
+    "minimal-ui"
   ]
 }

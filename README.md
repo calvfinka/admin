@@ -25,7 +25,15 @@ Panel bisa dipasang di layar utama HP/PC tanpa membuka browser.
 - Android (Chrome/Samsung Internet): buka https://admin.gowithdme.com, ketuk tombol **Pasang** yang muncul di bawah, atau menu ⋮ > **Tambahkan ke layar utama / Instal aplikasi**.
 - iPhone (Safari): tombol Bagikan > **Tambah ke Layar Utama**.
 - Berkas: `manifest.json`, `sw.js`, `js/pwa.js`, `assets/icon-*.png`. Service worker hanya menyimpan berkas situs ini (jaringan dulu, cache cadangan). Data Supabase dan login tidak pernah di-cache.
-- Setelah mengubah banyak berkas, naikkan `VERSI` di `sw.js` agar cache lama dibuang.
+- Setelah mengubah banyak berkas, naikkan `VERSI` di `sw.js` agar cache lama dibuang (sekarang `dme-admin-v21`). Aplikasi yang sudah terpasang memeriksa versi baru tiap dibuka dan memuat ulang sekali.
+- Ikon: `assets/icons/icon-192|512|1024.png` (logo 85% dari kotak, latar #0B3D2E) dan `icon-maskable-512.png` (logo ~74%, aman dari pemotongan bentuk bulat Samsung).
+
+### Notifikasi pesanan baru
+- Menu **Pengaturan > Notifikasi Pesanan**: Aktifkan / Matikan / Test Notifikasi. Izin ditanyakan sekali lewat tombol, tidak dipaksa.
+- Sumber: tabel `tpl_orders` dan `tpl_transactions` lewat Supabase Realtime (cadangan: cek ulang tiap 60 detik). Jalankan `supabase/pwa_notif_pesanan.sql` sekali.
+- Ketuk notifikasi membuka PWA ke Template > Pesanan (atau Transaksi).
+- Batas: notifikasi muncul selama PWA terbuka atau masih hidup di latar belakang. Saat PWA benar-benar ditutup butuh server Web Push (belum dipasang); `sw.js` sudah siap menerimanya.
+- Supabase khusus panel ini bisa diganti di `js/supabase-config.js` (kosong = pakai `js/config.js`). Jangan pernah memasukkan `service_role` key.
 - Uji: `node tests/pwa.test.js`
 
 ## SQL yang dibutuhkan (Supabase > SQL Editor)
