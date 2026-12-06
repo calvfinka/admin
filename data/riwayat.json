@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-06T07:43:58Z",
+  "judul": "PWA: ikon lebih besar, notifikasi pesanan, config Supabase terpisah"
+ },
+ {
   "tanggal": "2026-12-06T07:23:04Z",
   "judul": "PWA: ikon lebih besar, notifikasi pesanan, config Supabase terpisah"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-12-01T13:45:39Z",
   "judul": "event dari poster"
- },
- {
-  "tanggal": "2026-12-01T12:59:23Z",
-  "judul": "Isi artis di latar belakang"
  }
 ]
