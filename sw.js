@@ -2,7 +2,7 @@
    dan menampilkan notifikasi pesanan baru di panel atas HP.
    Data (Supabase, login, API) TIDAK pernah di-cache: hanya berkas milik situs ini (HTML/CSS/JS/ikon).
    Naikkan VERSI bila ingin memaksa semua perangkat membuang cache lama. */
-var VERSI = "dme-admin-v21";
+var VERSI = "dme-admin-v22";
 var SHELL = ["./", "index.html", "manifest.json", "assets/favicon.svg", "assets/icons/icon-192.png", "assets/icons/badge-96.png"];
 
 self.addEventListener("install", function (e) {

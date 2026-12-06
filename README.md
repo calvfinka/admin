@@ -25,8 +25,8 @@ Panel bisa dipasang di layar utama HP/PC tanpa membuka browser.
 - Android (Chrome/Samsung Internet): buka https://admin.gowithdme.com, ketuk tombol **Pasang** yang muncul di bawah, atau menu ⋮ > **Tambahkan ke layar utama / Instal aplikasi**.
 - iPhone (Safari): tombol Bagikan > **Tambah ke Layar Utama**.
 - Berkas: `manifest.json`, `sw.js`, `js/pwa.js`, `assets/icon-*.png`. Service worker hanya menyimpan berkas situs ini (jaringan dulu, cache cadangan). Data Supabase dan login tidak pernah di-cache.
-- Setelah mengubah banyak berkas, naikkan `VERSI` di `sw.js` agar cache lama dibuang (sekarang `dme-admin-v21`). Aplikasi yang sudah terpasang memeriksa versi baru tiap dibuka dan memuat ulang sekali.
-- Ikon: `assets/icons/icon-192|512|1024.png` (logo 85% dari kotak, latar #0B3D2E) dan `icon-maskable-512.png` (logo ~74%, aman dari pemotongan bentuk bulat Samsung).
+- Setelah mengubah banyak berkas, naikkan `VERSI` di `sw.js` agar cache lama dibuang (sekarang `dme-admin-v22`). Aplikasi yang sudah terpasang memeriksa versi baru tiap dibuka dan memuat ulang sekali.
+- Ikon: `assets/icons/icon-192|512|1024.png` (logo 85% dari kotak, latar hijau logo #0E5A46) dan `icon-maskable-512.png` (logo ~74%, aman dari pemotongan bentuk bulat Samsung).
 
 ### Notifikasi pesanan baru
 - Menu **Pengaturan > Notifikasi Pesanan**: Aktifkan / Matikan / Test Notifikasi. Izin ditanyakan sekali lewat tombol, tidak dipaksa.
@@ -162,13 +162,19 @@ Uji browser (Playwright): `tests/mobile-360.js`, `tests/ads-browser.js`, `tests/
 
 ## Catatan pembaruan
 
-### 2026-12-06 — PWA versi final (cache `dme-admin-v21`)
+### 2026-12-06 — PWA versi final (cache `dme-admin-v22`)
 
-- **Tampilan aplikasi:** `manifest.json` standalone (tanpa address bar), `background_color` dan `theme_color` `#0B3D2E`. Di PWA, tampilan selalu mobile dan tidak mengikuti "Situs Desktop" Chrome (`js/pwa.js`).
+- **Tampilan aplikasi:** `manifest.json` standalone (tanpa address bar), `background_color` dan `theme_color` `#0E5A46` (hijau logo). Di PWA, tampilan selalu mobile dan tidak mengikuti "Situs Desktop" Chrome (`js/pwa.js`).
 - **Pembaruan otomatis:** aplikasi terpasang memeriksa versi baru tiap dibuka lalu memuat ulang sekali. Data pesanan dan `data/riwayat.json` tidak diubah.
-- **Ikon:** `assets/icons/icon-192`, `icon-512`, `icon-1024` dibuat ulang, logo 85% dari kotak, latar `#0B3D2E`, desain logo tetap. `icon-maskable-512.png` berkas terpisah (logo sekitar 74%) supaya tidak kepotong di Samsung. Ditambah `badge-96.png` untuk ikon kecil notifikasi.
+- **Ikon:** `assets/icons/icon-192`, `icon-512`, `icon-1024` dibuat ulang, logo 85% dari kotak, latar `#0E5A46` (hijau logo), desain logo tetap. `icon-maskable-512.png` berkas terpisah (logo sekitar 74%) supaya tidak kepotong di Samsung. Ditambah `badge-96.png` untuk ikon kecil notifikasi.
 - **Notifikasi pesanan baru:** menu Pengaturan > Notifikasi Pesanan (Aktifkan, Matikan, Test). Izin ditanya sekali lewat tombol. Ketuk notifikasi membuka Template > Pesanan. Berkas: `js/pwa-notif.js`, `sw.js`.
 - **Supabase:** panel tetap memakai `js/config.js`. `js/supabase-config.js` (kosong) bisa diisi bila panel ini perlu URL/key sendiri. Jangan pernah mengisi `service_role` key. Bila Supabase kosong atau galat, panel tetap jalan.
 - **SQL:** `supabase/pwa_notif_pesanan.sql` mengaktifkan Realtime untuk `tpl_orders` dan `tpl_transactions`. RLS sudah menyala di kedua tabel dan tidak diubah.
 - **Batas:** notifikasi muncul selama PWA terbuka atau hidup di latar belakang. Saat benar-benar ditutup butuh server Web Push (belum dipasang).
 - **Uji:** `node tests/pwa.test.js` dan `node tests/integrity.test.js`.
+
+### 2026-12-06 (susulan) — ikon & pemasangan lebih ringan (cache `dme-admin-v22`)
+
+- Latar ikon dan `theme_color` memakai hijau logo `#0E5A46`; bentuk G tidak diubah.
+- Ikon dikompres (palet warna) sehingga jauh lebih kecil; `icon-1024.png` dikeluarkan dari `manifest.json` (berkasnya tetap ada) supaya unduhan saat pemasangan berkurang.
+- Kecepatan "Instal aplikasi" sebagian besar ditentukan Chrome (membuat paket aplikasi), jadi hanya bagian milik situs yang bisa dipercepat.

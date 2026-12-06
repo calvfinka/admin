@@ -12,8 +12,8 @@ ok(/u\.origin\s*!==\s*self\.location\.origin\)\s*return/.test(sw),"sw.js tidak m
 ok(/r\.method\s*!==\s*"GET"/.test(sw),"sw.js hanya GET");
 var m2=m.icons.find(i=>i.purpose==="maskable");
 ok(m2&&m2.src!==m.icons.find(i=>i.purpose==="any"&&i.sizes==="512x512").src,"ikon maskable memakai berkas sendiri");
-ok(m.background_color==="#0B3D2E","background_color #0B3D2E");
-ok(/dme-admin-v(\d+)/.test(sw)&&+sw.match(/dme-admin-v(\d+)/)[1]>=21,"VERSI cache dinaikkan (>= v21)");
+ok(m.background_color==="#0E5A46","background_color hijau logo #0E5A46");
+ok(/dme-admin-v(\d+)/.test(sw)&&+sw.match(/dme-admin-v(\d+)/)[1]>=22,"VERSI cache dinaikkan (>= v21)");
 ok(/notificationclick/.test(sw)&&/showNotification/.test(sw),"sw.js menangani notifikasi + klik");
 ok(/pwa-notif\.js/.test(h)&&/supabase-config\.js/.test(h),"index.html memuat pwa-notif.js dan supabase-config.js");
 ok(fs.existsSync(path.join(root,"js/pwa-notif.js"))&&fs.existsSync(path.join(root,"js/supabase-config.js")),"berkas notifikasi dan config ada");
