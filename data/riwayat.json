@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-06T12:07:17Z",
+  "judul": "Ringkasan pembaruan repo sebagai notifikasi push ke HP Pemilik"
+ },
+ {
   "tanggal": "2026-12-06T10:41:25Z",
   "judul": "Panel Notifikasi: tab perangkat, template teks, pengumuman, riwayat"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-12-02T05:19:15Z",
   "judul": "Event dari poster: cukup tempel URL"
- },
- {
-  "tanggal": "2026-12-02T03:11:33Z",
-  "judul": "event otomatis, poster, instagram (admin)"
  }
 ]
