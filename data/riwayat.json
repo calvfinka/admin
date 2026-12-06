@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-06T06:42:30Z",
+  "judul": "tambah file icon PWA"
+ },
+ {
   "tanggal": "2026-12-06T06:40:07Z",
   "judul": "ganti icon PWA jadi logo GoWithDME"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-12-01T09:41:54Z",
   "judul": "Tambah edge function log-login"
- },
- {
-  "tanggal": "2026-12-01T09:37:12Z",
-  "judul": "Perbaiki: panel kata terlarang tidak lagi membaca kolom active"
  }
 ]
