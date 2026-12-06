@@ -1,6 +1,6 @@
 {
   "name": "GoWithDME Admin",
-  "short_name": "DME Admin",
+  "short_name": "GoWithDME",
   "description": "Panel admin GoWithDME",
   "id": "/",
   "start_url": "/?source=pwa",
@@ -11,8 +11,23 @@
   "background_color": "#0f1412",
   "theme_color": "#0E5A46",
   "icons": [
-    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "assets/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "/assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }
