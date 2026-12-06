@@ -18,12 +18,17 @@ function kecil(file){
     return enc(0.86).then(function(b){return b.size>1300000?enc(0.7):b})})}
 function toB64(blob){return new Promise(function(ok,no){var r=new FileReader();r.onload=function(){ok(String(r.result).split(",")[1])};r.onerror=no;r.readAsDataURL(blob)})}
 
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
 function show(html){box.hidden=false;box.innerHTML=html}
+/* akun IG dari tautan profil/postingan reel bila ada (instagram.com/akun/p/xxx) */
+function igDariLink(u){var m=/instagram\.com\/([A-Za-z0-9._]{1,30})\/(?:p|reel|tv)\//i.exec(u||"");return m&&!/^(p|reel|reels|tv|stories)$/i.test(m[1])?m[1]:""}
 function urls(t){return(String(t||"").match(/https:\/\/[^\s<>"']{8,}/g)||[]).filter(function(x,i,a){return a.indexOf(x)===i}).slice(0,3)}
 function form(msg){
   show('<h3>Event dari Poster</h3><p class="meta">Tempel tautan postingan (Instagram, halaman web, atau tautan gambar poster) — Dea langsung membaca semua isi posternya. Bisa juga unggah gambar (maks. 3). Hasil selalu tampil sebagai pratinjau dulu; kamu yang memutuskan <b>draft</b> atau <b>terbitkan</b>.</p>'+
    '<label class="f">Tautan postingan (boleh sampai 3, satu per baris — mis. tiap slide)<textarea id="epLink" rows="2" autocomplete="off" placeholder="Tempel https://www.instagram.com/p/... lalu otomatis dibaca" maxlength="900"></textarea></label>'+
    '<label class="f">Atau unggah poster<input id="epFile" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>'+
+   '<label class="f">Caption (opsional, tempel dari Instagram bila poster/caption tidak terbaca otomatis)<textarea id="epCap" rows="3" autocomplete="off" placeholder="Tempel caption postingan di sini" maxlength="3000"></textarea></label>'+
+   '<label class="meta" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="epAuto"'+(ls("gwm_ep_auto")==="1"?" checked":"")+'> Langsung simpan sebagai draft setelah terbaca (tanpa pratinjau)</label>'+
    '<label class="f">Akun Instagram penyelenggara (opsional)<input id="epIg" type="text" placeholder="@namaakun" maxlength="31"></label>'+
    (msg?'<p class="meta" style="color:var(--err)">'+esc(msg)+"</p>":"")+
    '<div class="row" style="gap:8px"><button class="btn pri sm" id="epGo" type="button">Baca poster</button><button class="btn ghost sm" id="epX" type="button">Tutup</button></div>');
@@ -35,10 +40,12 @@ function form(msg){
 
 function baca(ov){
   if(busy)return;
-  var raw=ov?ov.raw:($("epLink").value||"").trim(),links=urls(raw),link=links[0]||"",fl=ov?ov.fl:Array.prototype.slice.call($("epFile").files||[],0,4),ig=ov?ov.ig:($("epIg").value||"").trim().replace(/^@/,"");
-  pending={raw:raw,fl:fl,ig:ig};
+  var raw=ov?ov.raw:($("epLink").value||"").trim(),links=urls(raw),link=links[0]||"",fl=ov?ov.fl:Array.prototype.slice.call($("epFile").files||[],0,4),ig=ov?ov.ig:($("epIg").value||"").trim().replace(/^@/,""),cap=ov?ov.cap:($("epCap")?$("epCap").value:"").trim(),auto=ov?ov.auto:!!($("epAuto")&&$("epAuto").checked);
+  if(!ov&&$("epAuto"))ls("gwm_ep_auto",auto?"1":"0");
+  if(!ig)ig=igDariLink(link);
+  pending={raw:raw,fl:fl,ig:ig,cap:cap,auto:auto};
   if(fl.length>3)return form("Maksimal 3 gambar per postingan.");
-  if(!fl.length&&!link)return form("Unggah poster atau tempel tautan postingan.");
+  if(!fl.length&&!link&&!cap)return form("Unggah poster atau tempel tautan postingan.");
   if(raw&&!links.length)return form("Tautan harus diawali https://");
   if(ig&&!/^[A-Za-z0-9._]{1,30}$/.test(ig))return form("Nama akun Instagram tidak valid.");
   if(quota()>=MAXDAY)return form("Batas "+MAXDAY+" pembacaan poster per hari sudah tercapai. Lanjutkan besok.");
@@ -48,11 +55,13 @@ function baca(ov){
     return U().token().then(function(t){tok=t;return Promise.all([U().allEvents(),sbc.from("cities").select("id,name").order("name")])}).then(function(r){
       rows=r[0];if(r[1].error)throw r[1].error;cities=r[1].data||[];
       return fetch(U().WORKER.replace(/event-auto$/,"event-poster"),{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+tok},
-        body:JSON.stringify({today:U().tdy(),link:link||undefined,links:links.length>1?links:undefined,images:b64.map(function(d){return{mime:"image/jpeg",data:d}}),cities:cities,
+        body:JSON.stringify({today:U().tdy(),link:link||undefined,links:links.length>1?links:undefined,caption:cap||undefined,images:b64.map(function(d){return{mime:"image/jpeg",data:d}}),cities:cities,
           existing:rows.map(function(e){return{title:e.title,city_id:e.city_id,event_date:e.event_date,end_date:e.end_date}}),style:C.pilihGaya(rows,5)})})})
     .then(function(res){return res.json().catch(function(){return{}}).then(function(j){if(!res.ok||!j.ok){var e=new Error(j.message||"Worker menolak (HTTP "+res.status+")");throw e}return j})})
-  }).then(function(j){quota(1);last={ev:j.event,blobs:blobs,tok:tok,ig:ig,dup:j.duplikat,rows:rows,gambar:j.gambar||0};if(ig&&!j.event.source_ig)j.event.source_ig=ig;preview(j)})
-  .catch(function(e){var m=(e&&e.message)||"Gagal membaca poster.",k=/kota\s*["\u201c\u201d\u2018\u2019\x27]([^"\u201c\u201d\u2018\u2019\x27]{2,60})["\u201c\u201d\u2018\u2019\x27]\s*belum ada/i.exec(m);if(k&&pending)kotaBaru(k[1].trim());else form(m)}).then(function(){busy=false})}
+  }).then(function(j){quota(1);last={ev:j.event,blobs:blobs,tok:tok,ig:ig,dup:j.duplikat,rows:rows,gambar:j.gambar||0};if(ig&&!j.event.source_ig)j.event.source_ig=ig;
+    if(auto&&!j.duplikat&&j.event&&j.event.title&&j.event.city_id&&j.event.event_date){preview(j);setTimeout(function(){simpan(false)},60);return}
+    preview(j)})
+  .catch(function(e){var m=(e&&e.message)||"Gagal membaca poster.",k=/kota\s*["\u201c\u201d\u2018\u2019\x27]([^"\u201c\u201d\u2018\u2019\x27]{2,60})["\u201c\u201d\u2018\u2019\x27]\s*belum ada/i.exec(m);if(k&&pending)kotaBaru(k[1].trim());else form(m+(/instagram\.com/i.test(pending&&pending.raw||"")&&!(pending&&pending.cap)?" Instagram kadang menolak dibaca otomatis: tempel caption di kolom Caption atau unggah screenshot posternya, lalu baca lagi.":""))}).then(function(){busy=false})}
 
 /* Kota di poster belum ada di daftar: tambahkan lewat admin_add_city (cukup pilih provinsi), lalu baca ulang otomatis dengan tautan/gambar yang sama */
 function kotaBaru(nama){
