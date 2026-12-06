@@ -8,7 +8,7 @@
   var PKG={free:"Listing Komunitas",city_spotlight:"City Spotlight",national_portal:"Banner Nasional"};
   var BOOST={free:0,city_spotlight:50,national_portal:100};
   var MON=["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
-  var rows=[],events=null,eventsLoading=false,filter="",q="",loaded=false,loading=false,failed="";
+  var so="new",openS={},rows=[],events=null,eventsLoading=false,filter="",q="",loaded=false,loading=false,failed="";
 
   var esc=window.esc;
   function rp(n){return window.IB_MonetizeCore?IB_MonetizeCore.formatRupiah(n):"Rp"+n}
@@ -56,10 +56,11 @@
         '<label class="f">Tayang sampai<input data-f="until" type="date" value="'+until+'" min="'+today()+'"></label>'+
         '<label class="f">Label sponsor<input data-f="label" type="text" maxlength="40" value="'+(r.package==="free"?"":"Partner")+'"></label>'+
         '<button class="btn pri sm" type="button" data-activate="'+esc(r.id)+'">Aktifkan Featured</button></details>';
-    return'<article class="sp-card'+(r.status==="new"?" new":"")+'" data-id="'+esc(r.id)+'">'+
+    return'<details class="sp-card ac-card'+(r.status==="new"?" new":"")+'" data-id="'+esc(r.id)+'"'+(openS[r.id]?" open":"")+'><summary>'+
       '<div class="sp-hd"><div><h3>'+esc(r.organizer_name)+'</h3><p>'+esc(r.event_title||"")+'</p></div>'+
         '<span class="badge'+(r.status==="new"?" adm":r.status==="won"?" pub":"")+'">'+esc(STATUS[r.status]||r.status)+'</span></div>'+
       '<div class="sp-chips">'+chips+'</div>'+
+      '<div class="bk-r2">'+esc(r.order_code||"(tanpa kode)")+' · '+esc(when(r.created_at))+(r.contact_wa?' · WA '+esc(r.contact_wa):'')+'</div></summary><div class="ac-body">'+
       '<div class="sp-contact">'+wa+adb+mail+'<span class="sp-code">'+esc(r.order_code||"(tanpa kode)")+' · '+esc(when(r.created_at))+'</span></div>'+
       (r.budget_note?'<div class="sp-note">Catatan pemohon: '+linkify(r.budget_note)+'</div>':"")+
       '<div class="sp-grid">'+
@@ -74,7 +75,7 @@
       '</div>'+
       live+
       '<div class="sp-ft"><small>'+(r.updated_at?"Diubah "+esc(when(r.updated_at)):"Belum pernah diubah")+'</small><button class="btn pri sm" type="button" data-save="'+esc(r.id)+'">Simpan perubahan</button></div>'+
-    '</article>';
+    '</div></details>';
   }
 
   function draw(){
@@ -89,6 +90,8 @@
       if(filter&&r.status!==filter)return false;
       return!ql||[r.organizer_name,r.event_title,r.order_code,r.contact_wa,r.contact_email,r.city,r.invoice_no].join(" ").toLowerCase().indexOf(ql)>-1;
     });
+    l=l.slice().sort(function(a,b){return so==="old"?new Date(a.created_at)-new Date(b.created_at):so==="amt"?(Number(b.est_total_idr)||0)-(Number(a.est_total_idr)||0):new Date(b.created_at)-new Date(a.created_at)});
+    var cn=$("spCount");if(cn)cn.textContent=l.length+" dari "+rows.length+" lead";
     list.innerHTML=l.length?l.map(card).join(""):'<div class="empty">'+(rows.length?"Tidak ada lead yang cocok dengan filter.":"Belum ada permintaan sponsor. Permintaan dari halaman Promote akan muncul di sini.")+'</div>';
   }
 
@@ -172,6 +175,10 @@
     fillEvents(d.querySelector('[data-f="event"]'));
   },true);
   if($("spQ"))$("spQ").oninput=function(){q=this.value.trim();draw()};
+  if($("spSo"))$("spSo").onchange=function(){so=this.value;draw()};
+  if($("spList"))$("spList").addEventListener("toggle",function(e){var d=e.target;if(d&&d.classList&&d.classList.contains("sp-card"))openS[d.dataset.id]=d.open},true);
+  if($("spExp"))$("spExp").onclick=function(){[].forEach.call(document.querySelectorAll("#spList .sp-card"),function(d){d.open=true})};
+  if($("spCol"))$("spCol").onclick=function(){[].forEach.call(document.querySelectorAll("#spList .sp-card"),function(d){d.open=false})};
 
   /* hitung lead baru untuk titik merah di menu setelah admin terverifikasi */
   var tries=0,iv=setInterval(function(){tries++;
