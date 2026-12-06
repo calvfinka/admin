@@ -159,3 +159,16 @@ node tests/noindex.test.js
 ```
 
 Uji browser (Playwright): `tests/mobile-360.js`, `tests/ads-browser.js`, `tests/browser-smoke.js`.
+
+## Catatan pembaruan
+
+### 2026-12-06 — PWA versi final (cache `dme-admin-v21`)
+
+- **Tampilan aplikasi:** `manifest.json` standalone (tanpa address bar), `background_color` dan `theme_color` `#0B3D2E`. Di PWA, tampilan selalu mobile dan tidak mengikuti "Situs Desktop" Chrome (`js/pwa.js`).
+- **Pembaruan otomatis:** aplikasi terpasang memeriksa versi baru tiap dibuka lalu memuat ulang sekali. Data pesanan dan `data/riwayat.json` tidak diubah.
+- **Ikon:** `assets/icons/icon-192`, `icon-512`, `icon-1024` dibuat ulang, logo 85% dari kotak, latar `#0B3D2E`, desain logo tetap. `icon-maskable-512.png` berkas terpisah (logo sekitar 74%) supaya tidak kepotong di Samsung. Ditambah `badge-96.png` untuk ikon kecil notifikasi.
+- **Notifikasi pesanan baru:** menu Pengaturan > Notifikasi Pesanan (Aktifkan, Matikan, Test). Izin ditanya sekali lewat tombol. Ketuk notifikasi membuka Template > Pesanan. Berkas: `js/pwa-notif.js`, `sw.js`.
+- **Supabase:** panel tetap memakai `js/config.js`. `js/supabase-config.js` (kosong) bisa diisi bila panel ini perlu URL/key sendiri. Jangan pernah mengisi `service_role` key. Bila Supabase kosong atau galat, panel tetap jalan.
+- **SQL:** `supabase/pwa_notif_pesanan.sql` mengaktifkan Realtime untuk `tpl_orders` dan `tpl_transactions`. RLS sudah menyala di kedua tabel dan tidak diubah.
+- **Batas:** notifikasi muncul selama PWA terbuka atau hidup di latar belakang. Saat benar-benar ditutup butuh server Web Push (belum dipasang).
+- **Uji:** `node tests/pwa.test.js` dan `node tests/integrity.test.js`.
