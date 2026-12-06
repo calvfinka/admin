@@ -93,7 +93,7 @@ function origSoon(){clearTimeout(tm);tm=setTimeout(function(){orig();sugRefresh(
 var built=null;
 function loadBuilt(){if(built)return;built={};try{fetch("https://gowithdme.com/blog/index.json",{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.posts){j.posts.forEach(function(x){built[x.k]=1});if(loaded)draw()}}).catch(function(){})}catch(e){}}
 function viewUrl(p){var k=p.category+"/"+p.slug;return built&&built[k]?"https://gowithdme.com/blog/"+esc(k):"https://gowithdme.com/404.html?blog="+encodeURIComponent(p.category)+"%2F"+encodeURIComponent(p.slug)}
-function load(){loadBuilt();loadTraffic();
+function load(){loadBuilt();
   var cols="id,title,slug,category,body,is_html,status,published_at,updated_at",S=",source_name,source_url",combos=[S+",tags",S,",tags",""],n=0;
   function q(c){return sb.from("blog_posts").select(c).order("created_at",{ascending:false}).limit(500)}
   function done(r,withX){if(r.error){msg(hint(r.error),"err");return}posts=r.data||[];loaded=true;
@@ -103,71 +103,10 @@ function load(){loadBuilt();loadTraffic();
     if(r.error&&n<combos.length&&/column|source_|tags|schema cache|does not exist/i.test(r.error.message||""))return next();
     tagCol=/tags/.test(x);return done(r,/source_/.test(x))})}
   return next()}
-/* ---- traffic: data asli dari Supabase (blog_stats + blog_view_log lewat RPC blog_traffic_admin); cadangan localStorage gwm_article_views ---- */
-var traffic=null,trafficOk=false,LSK="gwm_article_views",DAYN=["Min","Sen","Sel","Rab","Kam","Jum","Sab"],openB={},flt={q:"",c:"",s:"",o:"new"},HOT=20;
-function wib(off){return new Date(Date.now()+252e5-(off||0)*864e5).toISOString().slice(0,10)}
-function lsRead(){try{var o=JSON.parse(localStorage.getItem(LSK)||"{}");return o&&typeof o==="object"&&!Array.isArray(o)?o:{}}catch(e){return{}}}
-function lsBump(key){try{var o=lsRead(),t=wib(0),r=o[key]||{total:0,today:0,todayDate:t,last7Days:{}};
-  if(r.todayDate!==t){r.today=0;r.todayDate=t}
-  r.total=(r.total||0)+1;r.today=(r.today||0)+1;
-  if(!r.last7Days||typeof r.last7Days!=="object"||Array.isArray(r.last7Days))r.last7Days={};
-  r.last7Days[t]=(r.last7Days[t]||0)+1;
-  var keep={};for(var i=0;i<7;i++){var d=wib(i);if(r.last7Days[d])keep[d]=r.last7Days[d]}
-  r.last7Days=keep;o[key]=r;localStorage.setItem(LSK,JSON.stringify(o))}catch(e){}}
-function loadTraffic(){
-  var fail=function(){trafficOk=false;traffic=null;if(loaded)draw()};
-  try{return sb.rpc("blog_traffic_admin").then(function(r){
-    if(r.error||!Array.isArray(r.data))return fail();
-    trafficOk=true;traffic={};r.data.forEach(function(x){traffic[x.k]={v:x.v||0,d:x.d||{}}});if(loaded)draw()},fail)}catch(e){fail()}}
-function viewsOf(p){
-  var key=p.category+"/"+p.slug,dm={},total=0,i,days=[];
-  if(trafficOk&&traffic){var s=traffic[key];if(s){dm=s.d;total=s.v}}
-  else{var l=lsRead()[key];if(l){dm=(l.last7Days&&!Array.isArray(l.last7Days))?l.last7Days:{};total=l.total||0}}
-  for(i=6;i>=0;i--){var d=wib(i);days.push({d:d,n:+dm[d]||0})}
-  return{total:total,today:days[6].n,week:days.reduce(function(a,x){return a+x.n},0),days:days}}
-function nf(n){return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,".")}
-/* ---- daftar: kartu lipat ---- */
-function riskOf(p){if(!window.IBOrig)return"";var ck=checks[p.id];return IBOrig.badge(ck?ck.level:IBOrig.quick(p).level,!ck)}
-function chart(v){
-  var mx=1;v.days.forEach(function(x){if(x.n>mx)mx=x.n});
-  return'<div class="bk-ch" role="img" aria-label="Grafik view 7 hari terakhir">'+v.days.map(function(x,i){
-    var h=x.n?Math.max(8,Math.round(x.n/mx*100)):3,dw=new Date(x.d+"T00:00:00Z").getUTCDay();
-    return'<div class="bk-col'+(i===6?" now":"")+'"><span class="bk-n">'+x.n+'</span><span class="bk-tr"><span class="bk-bar'+(x.n?"":" z")+'" style="height:'+h+'%"></span></span><span class="bk-d">'+DAYN[dw]+'</span></div>'}).join("")+'</div>'}
-function card(p,v){
-  var pub=p.status==="published",hot=pub&&v.today>HOT,d=pub?fd(p.published_at):fd(p.updated_at);
-  var tg=(p.tags&&p.tags.length)?p.tags.map(function(t){return'<span class="bk-chip">'+esc(t)+'</span>'}).join(""):'<span class="meta">Belum ada tag</span>';
-  return'<details class="bk-card" data-id="'+p.id+'"'+(openB[p.id]?" open":"")+'><summary>'
-   +'<div class="bk-r1"><b class="bk-ti" title="'+esc(p.title)+'">'+esc(p.title)+'</b><i class="bk-chev" aria-hidden="true"></i></div>'
-   +'<div class="bk-bd"><span class="bk-cat">'+esc(CN[p.category]||p.category)+'</span>'+riskOf(p)+'<span class="bk-st '+(pub?"pub":"drf")+'">'+(pub?"Terbit":"Draft")+'</span>'+(hot?'<span class="bk-hot">🔥 Lagi Ramai</span>':"")+'</div>'
-   +'<div class="bk-r2">'+(pub?"Terbit ":"Diubah ")+d+' · '+nf(p.body.length)+' karakter · '+(p.is_html?"HTML":"Teks")+'</div>'
-   +'<div class="bk-slug">blog/'+esc(p.category)+'/'+esc(p.slug)+'</div>'
-   +'<div class="bk-vw"><span>👁️ <b>'+nf(v.total)+'</b> total</span><span>👁️ <b>'+v.today+'</b> hari ini</span><span>👁️ <b>'+v.week+'</b> 7 hari</span></div>'
-   +'</summary><div class="bk-body"><div class="bk-lb">Tag</div><div class="bk-tg">'+tg+'</div>'
-   +'<div class="bk-lb">View 7 hari terakhir <small>(Sen–Min, hari ini di kanan)</small></div>'+chart(v)
-   +'<div class="bk-act"><button class="btn pri sm" data-bg="edit" data-id="'+p.id+'" type="button">Edit</button>'
-   +(pub?'<a class="btn ghost sm" data-bgview="'+esc(p.category+"/"+p.slug)+'" href="'+viewUrl(p)+'" target="_blank" rel="noopener">Lihat</a>':"")
-   +'<button class="btn ghost sm" data-bg="tog" data-id="'+p.id+'" type="button">'+(pub?"Jadikan draft":"Terbitkan")+'</button>'
-   +'<button class="btn ghost sm bk-del" data-bg="del" data-id="'+p.id+'" type="button">Hapus</button></div></div></details>'}
-function ts(p){return new Date(p.published_at||p.updated_at||p.created_at||0).getTime()||0}
-function rowsNow(vm){
-  var q=flt.q.trim().toLowerCase(),r=posts.filter(function(p){
-    if(flt.c&&p.category!==flt.c)return false;
-    if(flt.s&&p.status!==flt.s)return false;
-    if(q&&(p.title+" "+p.slug).toLowerCase().indexOf(q)<0)return false;return true});
-  r.sort(function(a,b){return flt.o==="old"?ts(a)-ts(b):flt.o==="top"?(vm[b.id].total-vm[a.id].total)||(ts(b)-ts(a)):ts(b)-ts(a)});return r}
-function summary(rows,vm){
-  var pubN=0,tot=0,td=0,top=null;
-  rows.forEach(function(p){var v=vm[p.id];if(p.status==="published")pubN++;tot+=v.total;td+=v.today;if(v.total>0&&(!top||v.total>vm[top.id].total))top=p});
-  $("bgSum").innerHTML='<div class="bk-s"><span>Artikel terbit</span><b>'+nf(pubN)+'</b></div>'
-   +'<div class="bk-s"><span>Total dilihat</span><b>'+nf(tot)+'</b></div>'
-   +'<div class="bk-s"><span>Dilihat hari ini</span><b>'+nf(td)+'</b></div>'
-   +'<div class="bk-s bk-top"><span>Paling ramai</span>'+(top?'<b class="bk-ti" title="'+esc(top.title)+'">'+esc(top.title)+'</b><em>'+nf(vm[top.id].total)+' view</em>':'<b>-</b>')+'</div>';
-  var sr=$("bgSrc");if(sr)sr.textContent=trafficOk?"Data view dari Supabase: pembaca unik per hari (WIB), riwayat 30 hari.":"Data view cadangan dari browser ini (localStorage). Jalankan supabase/blog_traffic_admin.sql agar angka asli tampil."}
 function draw(){
-  var vm={};posts.forEach(function(p){vm[p.id]=viewsOf(p)});
-  var rows=rowsNow(vm);summary(rows,vm);
-  var c=$("bgCount");if(c)c.textContent=rows.length+" dari "+posts.length+" tulisan";
-  $("bgList").innerHTML=!posts.length?'<div class="empty">Belum ada tulisan. Ketuk "Tulisan baru".</div>':!rows.length?'<div class="empty">Tidak ada tulisan yang cocok dengan pencarian atau filter.</div>':rows.map(function(p){return card(p,vm[p.id])}).join("")}
+  $("bgList").innerHTML=posts.length?posts.map(function(p){var pub=p.status==="published";
+    return'<div class="it"><div class="ib"><b>'+esc(p.title)+'</b><div class="meta">'+esc(CN[p.category]||p.category)+" · "+(pub?"Terbit "+fd(p.published_at):"Draft")+" · "+p.body.length+' karakter · '+(p.is_html?"HTML":"Teks")+badgeOf(p)+(p.tags&&p.tags.length?" · "+esc(p.tags.join(", ")):"")+'</div><div class="meta">blog/'+esc(p.category)+"/"+esc(p.slug)+'</div>'+
+    '<div class="bar"><button class="btn ghost" data-bg="edit" data-id="'+p.id+'" type="button">Edit</button><button class="btn ghost" data-bg="tog" data-id="'+p.id+'" type="button">'+(pub?"Jadikan draft":"Terbitkan")+'</button><button class="btn ghost" data-bg="del" data-id="'+p.id+'" type="button">Hapus</button>'+(pub?'<a class="btn ghost" href="'+viewUrl(p)+'" target="_blank" rel="noopener">Lihat</a>':"")+"</div></div></div>"}).join(""):'<div class="empty">Belum ada tulisan. Ketuk "Tulisan baru".</div>'}
 /* ---- form ---- */
 function setMode(m){mode=m;[].forEach.call(document.querySelectorAll("#bgMode button"),function(b){b.classList.toggle("on",b.dataset.m===m)});
   $("bgHelp").innerHTML=m==="html"?"Mode HTML. Tag yang diizinkan: p, br, h2-h4, ul, ol, li, strong, b, em, i, u, a (href), blockquote, code, pre, hr, table. Tag lain dibuang saat tayang.":
@@ -175,7 +114,7 @@ function setMode(m){mode=m;[].forEach.call(document.querySelectorAll("#bgMode bu
   prev()}
 function cc(){var n=$("bgBody").value.length;$("bgCc").textContent=n+" karakter";$("bgCc").style.color=n>MAX?"var(--err)":""}
 function prev(){cc();$("bgPv").innerHTML=render($("bgBody").value,mode==="html")||'<span class="meta">Pratinjau tampil di sini.</span>'}
-function show(f){$("bgForm").hidden=!f;$("bgList").hidden=f;$("bgNew").hidden=f;if($("bgTop"))$("bgTop").hidden=f}
+function show(f){$("bgForm").hidden=!f;$("bgList").hidden=f;$("bgNew").hidden=f}
 function openForm(p){editing=p?p.id:null;cur=p||null;slugDirty=!!p;chunks=[];priorLen=p?p.body.length:0;priorPct=(p&&checks[p.id])?checks[p.id].paste_pct:0;tags=(p&&p.tags)?p.tags.slice(0,MAXT):[];tagsTouched=tags.length>0;if($("bgTagIn"))$("bgTagIn").value="";
   $("bgTitleH").textContent=p?"Edit tulisan":"Tulisan baru";
   $("bgTitle").value=p?p.title:"";$("bgCat").value=p?p.category:CATS[0][0];$("bgSlug").value=p?p.slug:"";$("bgSlug").disabled=!!p;$("bgBody").value=p?p.body:"";
@@ -220,23 +159,15 @@ function bind(){
   $("bgMode").addEventListener("click",function(e){var b=e.target.closest("button");if(b)setMode(b.dataset.m)});
   $("bgSaveD").onclick=function(){save("draft")};$("bgSaveP").onclick=function(){save("published")};
   $("bgDel").onclick=function(){delPost(cur)};
-  var cs=$("bgFc");if(cs)cs.innerHTML='<option value="">Semua kategori</option>'+CATS.map(function(c){return'<option value="'+c[0]+'">'+c[1]+"</option>"}).join("");
-  function fl(){flt.q=$("bgQ").value;flt.c=$("bgFc").value;flt.s=$("bgFs").value;flt.o=$("bgSo").value;if(loaded)draw()}
-  ["bgQ","bgFc","bgFs","bgSo"].forEach(function(i){var el=$(i);if(el){el.addEventListener("input",fl);el.addEventListener("change",fl)}});
-  var lst=$("bgList");lst.addEventListener("toggle",function(e){var d=e.target;if(d&&d.classList&&d.classList.contains("bk-card"))openB[d.dataset.id]=d.open},true);
-  var ex=$("bgExp"),co=$("bgCol");
-  if(ex)ex.onclick=function(){[].forEach.call(lst.querySelectorAll(".bk-card"),function(d){d.open=true})};
-  if(co)co.onclick=function(){[].forEach.call(lst.querySelectorAll(".bk-card"),function(d){d.open=false})};
   var HOME=["panduan-konser","tips-gunung","komunitas"];
   var s=$("bgCat");s.innerHTML=CATS.map(function(c){return'<option value="'+c[0]+'">'+c[1]+(HOME.indexOf(c[0])>=0?" · tampil di beranda":"")+"</option>"}).join("")}
 function delPost(p){if(!p)return;
   var goDel=function(){sb.from("blog_posts").delete().eq("id",p.id).then(function(r){if(r.error)return msg(hint(r.error),"err");try{sessionStorage.removeItem("gwm_blogtab_v1")}catch(e){}load().then(function(){show(false);msg("Tulisan dihapus.","ok")})})};
   if(typeof window.admAsk==="function"){admAsk({title:"Hapus tulisan blog",text:'Hapus "'+p.title+'"? Halaman publik hilang saat sinkron berikutnya.',ok:"Hapus"}).then(function(ok){if(ok)goDel()})}
-  else if(window.confirm('Hapus "'+p.title+'"? Halaman publik hilang saat sinkron berikutnya.'))goDel()}
+  else goDel()}
 document.addEventListener("click",function(ev){
-  var lv=ev.target.closest&&ev.target.closest("a[data-bgview]");if(lv){lsBump(lv.getAttribute("data-bgview"));setTimeout(function(){if(loaded)draw()},0);return}
   var b=ev.target.closest("button");if(!b)return;
-  if(b.dataset.v==="blog"&&!loaded){load()}else if(b.dataset.v==="blog"){loadTraffic()}
+  if(b.dataset.v==="blog"&&!loaded){load()}
   if(b.dataset.v==="blog"){show(false)}
   if(b.dataset.bg){var p=posts.filter(function(x){return x.id===b.dataset.id})[0];if(!p)return;
     if(b.dataset.bg==="edit")openForm(p);

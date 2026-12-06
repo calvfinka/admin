@@ -8,7 +8,9 @@
     if(!tabs||!tabs.children.length){if(++tries<40)setTimeout(init,250);return}
     if(tabs.querySelector('[data-tab="trx"]'))return;
     var $=function(i){return document.getElementById(i)},esc=window.esc||function(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};
-    var rows=[],keys={},filt="menunggu",q="",so="new",openT={},busy=false,on=false;
+    var rows=[],keys={},filt="menunggu",q="",busy=false,on=false,openT={};
+    var rep=function(k,t,l,o){if(window.TJ_API&&TJ_API.report)TJ_API.report(k,t,l,o);else say(t+(l?": "+l.map(function(x){return x[1]}).join(", "):""),k==="bad")};
+    var ask=function(o){if(window.admAsk)return window.admAsk(o);return Promise.resolve(o.input?prompt(o.text,""):(confirm(o.title+"\n\n"+o.text)?true:null))};
     var ST={menunggu_pembayaran:"Menunggu Pembayaran",sudah_bayar:"Sudah Bayar",selesai:"Selesai",ditolak:"Ditolak"};
     var F=[["menunggu","Menunggu"],["bayar","Sudah Bayar"],["selesai","Selesai"],["tolak","Ditolak"],["all","Semua"]];
     function rp(n){return "Rp "+Number(n||0).toLocaleString("id-ID")}
@@ -60,28 +62,25 @@
       var ok=rows.filter(function(t){return t.status==="sudah_bayar"||t.status==="selesai"}),sum=ok.reduce(function(a,t){return a+t.total_idr},0);
       var wait=rows.filter(function(t){return t.status==="menunggu_pembayaran"}),proof=wait.filter(function(t){return t.proof_path}).length;
       return '<div class="tj-stats"><div><b>'+rp(sum)+'</b><span>Total masuk</span></div><div><b>'+wait.length+'</b><span>Menunggu</span></div><div><b>'+proof+'</b><span>Bukti masuk</span></div><div><b>'+ok.length+'</b><span>Dibayar</span></div></div>'}
-    function card(t){
-      var cls={sudah_bayar:"pub",selesai:"pub",menunggu_pembayaran:"warn"}[t.status]||"",a="",l=keys[t.id];
+    function card(t,def){
+      var cls={sudah_bayar:"pub",selesai:"pub",menunggu_pembayaran:"warn"}[t.status]||"",a="",l=keys[t.id],k="t:"+t.id,op=openT[k]===undefined?def:openT[k];
       if(t.proof_path)a+='<button class="btn ghost sm" type="button" data-x="proof" data-id="'+t.id+'">Lihat bukti</button>';
       if(t.status==="menunggu_pembayaran")a+='<button class="btn pri sm" type="button" data-x="bayar" data-id="'+t.id+'">Sudah Bayar</button><button class="btn ghost sm" type="button" data-x="tolak" data-id="'+t.id+'">Tolak</button>';
       if(t.status==="sudah_bayar")a+='<button class="btn pri sm" type="button" data-x="selesai" data-id="'+t.id+'">Selesai</button><button class="btn ghost sm" type="button" data-x="tolak" data-id="'+t.id+'">Tolak &amp; cabut lisensi</button>';
       if((t.status==="sudah_bayar"||t.status==="selesai")&&l&&l.status!=="revoked")a+='<button class="btn ghost sm" type="button" data-x="resi" data-id="'+t.id+'">Kirim ulang tanda terima</button>';
-      if(t.buyer_email)a+='<a class="btn ghost sm" href="mailto:'+esc(t.buyer_email)+'">Hubungi email</a>';
-      return '<details class="ac-card tj-trx" data-id="'+t.id+'"'+(openT[t.id]?' open':'')+'><summary>'
-       +'<div class="bk-r1"><b class="bk-ti" title="'+esc(t.buyer_name)+'">'+esc(t.buyer_name)+'</b><b class="tj-amt">'+rp(t.total_idr)+'</b></div>'
-       +'<div class="bk-bd"><span class="badge '+cls+'">'+esc(ST[t.status]||t.status)+'</span>'+(t.status==="menunggu_pembayaran"&&t.proof_path?'<span class="badge warn">Bukti masuk</span>':'')+'</div>'
-       +'<div class="bk-r2">'+esc(t.product_name)+' · '+wib(t.created_at)+'</div></summary>'
-       +'<div class="ac-body"><div class="tj-kv"><span>No. transaksi</span><b>'+esc(t.trx_no)+'</b><span>Email</span><b>'+esc(t.buyer_email)+'</b><span>Domain</span><b>'+esc(t.domain)+'</b><span>Metode</span><b>'+(t.method==="qris"?"QRIS":"Transfer bank")+'</b>'
+      return '<div class="tj-p"><details class="tj-card" data-k="'+esc(k)+'"'+(op?' open':'')+'><summary class="tj-sum tj-sum2"><span class="tj-nm"><b>'+esc(t.buyer_name)+' \u00b7 '+esc(t.trx_no)+'</b><small>'+esc(t.product_name)+' \u00b7 '+wib(t.created_at)+'</small></span><span class="tj-pr"><b>'+rp(t.total_idr)+'</b></span>'
+       +'<span class="tj-bd"><span class="badge '+cls+'">'+esc(ST[t.status]||t.status)+'</span>'+(t.status==="menunggu_pembayaran"&&t.proof_path?'<span class="badge warn">Bukti masuk</span>':'')+'</span><i class="tj-chev" aria-hidden="true"></i></summary><div class="tj-body">'
+       +'<div class="tj-kv"><span>Pembeli</span><b>'+esc(t.buyer_name)+'</b><span>Email</span><b>'+esc(t.buyer_email)+'</b><span>Domain</span><b>'+esc(t.domain)+'</b><span>Metode</span><b>'+(t.method==="qris"?"QRIS":"Transfer bank")+'</b>'
        +'<span>Rincian</span><b>'+rp(t.price_idr)+' + kode unik '+t.unique_code+'</b>'
        +(l?'<span>Lisensi</span><b>'+esc(l.license_key)+(l.status==="revoked"?" (dicabut)":"")+'</b>':'')
        +(t.admin_note?'<span>Catatan</span><b>'+esc(t.admin_note)+'</b>':'')+(t.paid_at?'<span>Dibayar</span><b>'+wib(t.paid_at)+'</b>':'')+'</div>'
-       +(a?'<div class="bk-act">'+a+'</div>':'')+'</div></details>'}
+       +(a?'<div class="tj-foot"><div class="row">'+a+'</div></div>':'')+'</div></details></div>'}
     function draw(){
-      var list=rows.filter(match).sort(function(x,y){return so==="old"?new Date(x.created_at)-new Date(y.created_at):so==="amt"?(y.total_idr-x.total_idr):new Date(y.created_at)-new Date(x.created_at)});
+      var list=rows.filter(match);
       $("tjBody").innerHTML=stats()+'<div class="tj-tools"><div class="seg" id="trxFilt">'+F.map(function(f){return'<button type="button" data-xf="'+f[0]+'"'+(filt===f[0]?' class="on"':'')+'>'+f[1]+'</button>'}).join("")+'</div>'
-        +'<label class="f"><span>Cari (no., nama, email, domain, produk)</span><input id="trxQ" type="search" maxlength="80" autocomplete="off" value="'+esc(q)+'"></label>'
-        +'<div class="bk-bar2"><select id="trxSo" aria-label="Urutan" class="ac-sel"><option value="new"'+(so==="new"?" selected":"")+'>Terbaru</option><option value="old"'+(so==="old"?" selected":"")+'>Terlama</option><option value="amt"'+(so==="amt"?" selected":"")+'>Nominal tertinggi</option></select><span class="bk-ea"><button class="btn ghost sm" type="button" data-xa="open">Buka semua</button><button class="btn ghost sm" type="button" data-xa="close">Tutup semua</button></span></div></div>'
-        +(list.length?list.map(card).join(""):'<p class="meta">'+(rows.length?"Tidak ada transaksi di filter ini.":"Belum ada transaksi.")+'</p>')}
+        +'<label class="f"><span>Cari (no., nama, email, domain)</span><input id="trxQ" type="search" maxlength="80" autocomplete="off" value="'+esc(q)+'"></label></div>'
+        +'<p class="meta tj-count">'+list.length+' dari '+rows.length+' transaksi</p>'
+        +(list.length?list.map(function(t){return card(t,list.length===1)}).join(""):'<p class="meta">'+(rows.length?"Tidak ada transaksi di filter ini.":"Belum ada transaksi.")+'</p>')}
     /* ---- Email tanda terima ke pembeli (lewat Worker gwm-mail, pengirim info@gowithdme.com) ---- */
     var MAIL_API="https://gwm-mail.calvfinka.workers.dev",GUIDE="https://template.gowithdme.com/cara-pasang.html";
     function resiTeks(t,key,dom,when){
@@ -110,29 +109,35 @@
       var t0=rows.filter(function(x){return x.id===id})[0];
       sb.rpc("tpl_trx_admin_set_status",{p_trx:id,p_status:st,p_note:note||""}).then(function(r){
         if(r.error)throw r.error;var d=r.data||{};
-        var m1=st==="sudah_bayar"?"Sudah Bayar. Lisensi "+(d.license_key||"")+" dibuat dan domain "+(d.domain||"")+" didaftarkan"+(d.latest_version?". Versi terbaru: v"+d.latest_version+".":". Catatan: belum ada versi template yang diterbitkan."):"Status diubah: "+ST[st]+".";
-        if(st!=="sudah_bayar"||!t0)return load().then(function(){say(m1)});
-        say(m1+" Mengirim tanda terima…");
-        return kirimResi(t0,d.license_key,d.domain,Date.now()).then(
-          function(){return load().then(function(){say(m1+" Tanda terima terkirim ke "+t0.buyer_email+".")})},
-          function(e){return load().then(function(){say(m1+" TAPI email tanda terima GAGAL ("+(e&&e.message||e)+"). Tekan Kirim ulang tanda terima.",true)})})
-      }).catch(function(er){say(why(er),true)}).then(function(){busy=false})}
+        function fin(mail){return load().then(function(){
+          var n=rows.filter(function(x){return x.id===id})[0],lk=keys[id],good=!!n&&n.status===st,no=t0?t0.trx_no:"";
+          var L=[["Pembeli",t0?t0.buyer_name:"-"],["Produk",t0?t0.product_name:"-"],["Total",t0?rp(t0.total_idr):"-"],["Status sekarang",n?(ST[n.status]||n.status):"tidak ditemukan"]];
+          if(st==="sudah_bayar")L.push(["Lisensi",lk?lk.license_key:(d.license_key||"belum terbaca")],["Domain",d.domain||(t0?t0.domain:"-")],["Versi template",d.latest_version?"v"+d.latest_version:"belum ada versi diterbitkan"]);
+          if(st==="ditolak")L.push(["Lisensi",lk?(lk.status==="revoked"?"Dicabut":"MASIH AKTIF, cek tab Lisensi"):"tidak ada"],["Catatan",n&&n.admin_note||"(kosong)"]);
+          if(mail)L.push(["Email tanda terima",mail.ok?"Diserahkan ke server email untuk "+t0.buyer_email:"GAGAL: "+mail.msg]);
+          var warn=!good||(mail&&!mail.ok)||(st==="sudah_bayar"&&!d.latest_version)||(st==="ditolak"&&lk&&lk.status!=="revoked");
+          var title=!good?"Status "+no+" belum berubah di server":st==="sudah_bayar"?"Pembayaran "+no+" dikonfirmasi":st==="selesai"?"Transaksi "+no+" selesai":"Transaksi "+no+" ditolak";
+          var next=!good?"Muat ulang lalu coba lagi.":st==="sudah_bayar"?(mail&&!mail.ok?"Email gagal terkirim. Tekan Kirim ulang tanda terima, atau kirim kunci lisensi secara manual.":!d.latest_version?"Belum ada versi XML yang diterbitkan, jadi pembeli belum bisa mengunduh. Terbitkan di tab Kelola XML.":"Pembeli sudah bisa mengunduh. Tanda terima biasanya sampai dalam beberapa menit; bila belum, minta cek folder Spam."):st==="selesai"?"Transaksi ditutup. Lisensi tetap aktif.":"Pembeli melihat catatan Anda di halaman pesanan.";
+          rep(warn?"warn":"ok",title,L,{verified:good,copy:st==="sudah_bayar"&&lk?{label:"Salin lisensi",text:lk.license_key}:null,next:next})})}
+        if(st!=="sudah_bayar"||!t0)return fin(null);
+        say("Mengirim tanda terima…");
+        return kirimResi(t0,d.license_key,d.domain,Date.now()).then(function(){return fin({ok:true})},function(e){return fin({ok:false,msg:e&&e.message||String(e)})})
+      }).catch(function(er){say("");rep("bad","Status tidak berubah",[["Penyebab",why(er)]],{next:"Muat ulang untuk melihat kondisi terakhir di server."})}).then(function(){busy=false})}
+    $("tjBody").addEventListener("toggle",function(ev){var d=ev.target;if(d&&d.dataset&&/^t:/.test(d.dataset.k||""))openT[d.dataset.k]=d.open},true);
     $("tjBody").addEventListener("click",function(ev){
       if(!on)return;
       var f=ev.target.closest("[data-xf]");if(f){filt=f.dataset.xf;draw();return}
-      var xa=ev.target.closest("[data-xa]");if(xa){[].forEach.call($("tjBody").querySelectorAll(".tj-trx"),function(d){d.open=xa.dataset.xa==="open";openT[d.dataset.id]=d.open});return}
       var b=ev.target.closest("[data-x]");if(!b)return;
       var id=b.dataset.id,t=rows.filter(function(x){return x.id===id})[0];if(!t)return;
       if(b.dataset.x==="proof"){
         var w=window.open("","_blank");
-        sb.storage.from("tpl-proofs").createSignedUrl(t.proof_path,300).then(function(r){if(r.error||!r.data){if(w)w.close();say("Bukti tidak bisa dibuka.",true);return}if(w)w.location=r.data.signedUrl;else say("Pop-up diblokir. Izinkan pop-up lalu coba lagi.",true)});return}
-      if(b.dataset.x==="bayar"){if(confirm("Tandai SUDAH BAYAR?\n\nLisensi dibuat dan domain "+t.domain+" langsung masuk whitelist."))setStatus(id,"sudah_bayar");return}
-      if(b.dataset.x==="resi"){var lk=keys[t.id];if(!lk||!confirm("Kirim ulang tanda terima ke "+t.buyer_email+"?"))return;
-        say("Mengirim tanda terima…");kirimResi(t,lk.license_key,t.domain,t.paid_at).then(function(){say("Tanda terima terkirim ke "+t.buyer_email+".")},function(e){say("Email gagal: "+(e&&e.message||e),true)});return}
-      if(b.dataset.x==="selesai"){if(confirm("Tandai SELESAI?"))setStatus(id,"selesai");return}
-      if(b.dataset.x==="tolak"){var n=prompt("Alasan penolakan (tampil ke pembeli, boleh kosong):","");if(n===null)return;setStatus(id,"ditolak",n)}});
-    $("tjBody").addEventListener("toggle",function(ev){var d=ev.target;if(on&&d&&d.classList&&d.classList.contains("tj-trx"))openT[d.dataset.id]=d.open},true);
-    $("tjBody").addEventListener("change",function(ev){if(on&&ev.target.id==="trxSo"){so=ev.target.value;draw()}});
+        sb.storage.from("tpl-proofs").createSignedUrl(t.proof_path,300).then(function(r){if(r.error||!r.data){if(w)w.close();rep("bad","Bukti tidak bisa dibuka",[["Penyebab",r.error?why(r.error):"berkas tidak ada"]]);return}if(w)w.location=r.data.signedUrl;else rep("warn","Pop-up diblokir",[],{next:"Izinkan pop-up untuk situs ini lalu tekan Lihat bukti lagi."})});return}
+      if(b.dataset.x==="bayar"){ask({title:"Tandai Sudah Bayar?",text:"Lisensi dibuat, domain "+t.domain+" masuk whitelist, dan tanda terima dikirim ke "+t.buyer_email+".",ok:"Sudah bayar"}).then(function(ok){if(ok!==null)setStatus(id,"sudah_bayar")});return}
+      if(b.dataset.x==="resi"){var lk=keys[t.id];if(!lk)return;
+        ask({title:"Kirim ulang tanda terima?",text:"Dikirim ke "+t.buyer_email+".",ok:"Kirim"}).then(function(ok){if(ok===null)return;
+          say("Mengirim tanda terima…");kirimResi(t,lk.license_key,t.domain,t.paid_at).then(function(){say("");rep("ok","Tanda terima diserahkan ke server email",[["Transaksi",t.trx_no],["Ke",t.buyer_email],["Lisensi",lk.license_key]],{next:"Biasanya sampai dalam beberapa menit. Bila belum, minta pembeli cek folder Spam."})},function(e){say("");rep("bad","Email tanda terima gagal",[["Ke",t.buyer_email],["Penyebab",e&&e.message||String(e)]],{next:"Coba kirim ulang, atau kirim kunci lisensi secara manual."})})});return}
+      if(b.dataset.x==="selesai"){ask({title:"Tandai Selesai?",text:"Transaksi "+t.trx_no+" ditutup. Lisensi tetap aktif.",ok:"Selesai"}).then(function(ok){if(ok!==null)setStatus(id,"selesai")});return}
+      if(b.dataset.x==="tolak"){ask({title:"Tolak "+t.trx_no+"?",text:"Lisensi (bila ada) dicabut. Alasan tampil ke pembeli, boleh kosong.",input:true,ph:"Alasan penolakan\u2026",presets:["Nominal transfer tidak sesuai","Bukti bayar tidak terbaca","Pembayaran tidak ditemukan"],ok:"Tolak"}).then(function(n){if(n===null)return;setStatus(id,"ditolak",n===true?"":n)})}});
     $("tjBody").addEventListener("input",function(ev){if(!on||ev.target.id!=="trxQ")return;q=ev.target.value.trim().toLowerCase();var p=ev.target.selectionStart;draw();var i=$("trxQ");if(i){i.focus();try{i.setSelectionRange(p,p)}catch(x){}}});
     load();   // isi angka badge tab saat panel dibuka
   }

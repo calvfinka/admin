@@ -25,15 +25,7 @@ Panel bisa dipasang di layar utama HP/PC tanpa membuka browser.
 - Android (Chrome/Samsung Internet): buka https://admin.gowithdme.com, ketuk tombol **Pasang** yang muncul di bawah, atau menu ⋮ > **Tambahkan ke layar utama / Instal aplikasi**.
 - iPhone (Safari): tombol Bagikan > **Tambah ke Layar Utama**.
 - Berkas: `manifest.json`, `sw.js`, `js/pwa.js`, `assets/icon-*.png`. Service worker hanya menyimpan berkas situs ini (jaringan dulu, cache cadangan). Data Supabase dan login tidak pernah di-cache.
-- Setelah mengubah banyak berkas, naikkan `VERSI` di `sw.js` agar cache lama dibuang (sekarang `dme-admin-v23`). Aplikasi yang sudah terpasang memeriksa versi baru tiap dibuka dan memuat ulang sekali.
-- Ikon: `assets/icons/icon-192|512|1024.png` (logo 85% dari kotak, latar hijau logo #0E5A46) dan `icon-maskable-512.png` (logo ~74%, aman dari pemotongan bentuk bulat Samsung).
-
-### Notifikasi pesanan baru
-- Menu **Pengaturan > Notifikasi Pesanan**: Aktifkan / Matikan / Test Notifikasi. Izin ditanyakan sekali lewat tombol, tidak dipaksa.
-- Sumber: tabel `tpl_orders` dan `tpl_transactions` lewat Supabase Realtime (cadangan: cek ulang tiap 60 detik). Jalankan `supabase/pwa_notif_pesanan.sql` sekali.
-- Ketuk notifikasi membuka PWA ke Template > Pesanan (atau Transaksi).
-- Batas: notifikasi muncul selama PWA terbuka atau masih hidup di latar belakang. Saat PWA benar-benar ditutup butuh server Web Push (belum dipasang); `sw.js` sudah siap menerimanya.
-- Supabase khusus panel ini bisa diganti di `js/supabase-config.js` (kosong = pakai `js/config.js`). Jangan pernah memasukkan `service_role` key.
+- Setelah mengubah banyak berkas, naikkan `VERSI` di `sw.js` agar cache lama dibuang.
 - Uji: `node tests/pwa.test.js`
 
 ## SQL yang dibutuhkan (Supabase > SQL Editor)
@@ -159,28 +151,3 @@ node tests/noindex.test.js
 ```
 
 Uji browser (Playwright): `tests/mobile-360.js`, `tests/ads-browser.js`, `tests/browser-smoke.js`.
-
-## Catatan pembaruan
-
-### 2026-12-06 — PWA versi final (cache `dme-admin-v23`)
-
-- **Tampilan aplikasi:** `manifest.json` standalone (tanpa address bar), `background_color` dan `theme_color` `#0E5A46` (hijau logo). Di PWA, tampilan selalu mobile dan tidak mengikuti "Situs Desktop" Chrome (`js/pwa.js`).
-- **Pembaruan otomatis:** aplikasi terpasang memeriksa versi baru tiap dibuka lalu memuat ulang sekali. Data pesanan dan `data/riwayat.json` tidak diubah.
-- **Ikon:** `assets/icons/icon-192`, `icon-512`, `icon-1024` dibuat ulang, logo 85% dari kotak, latar `#0E5A46` (hijau logo), desain logo tetap. `icon-maskable-512.png` berkas terpisah (logo sekitar 74%) supaya tidak kepotong di Samsung. Ditambah `badge-96.png` untuk ikon kecil notifikasi.
-- **Notifikasi pesanan baru:** menu Pengaturan > Notifikasi Pesanan (Aktifkan, Matikan, Test). Izin ditanya sekali lewat tombol. Ketuk notifikasi membuka Template > Pesanan. Berkas: `js/pwa-notif.js`, `sw.js`.
-- **Supabase:** panel tetap memakai `js/config.js`. `js/supabase-config.js` (kosong) bisa diisi bila panel ini perlu URL/key sendiri. Jangan pernah mengisi `service_role` key. Bila Supabase kosong atau galat, panel tetap jalan.
-- **SQL:** `supabase/pwa_notif_pesanan.sql` mengaktifkan Realtime untuk `tpl_orders` dan `tpl_transactions`. RLS sudah menyala di kedua tabel dan tidak diubah.
-- **Batas:** notifikasi muncul selama PWA terbuka atau hidup di latar belakang. Saat benar-benar ditutup butuh server Web Push (belum dipasang).
-- **Uji:** `node tests/pwa.test.js` dan `node tests/integrity.test.js`.
-
-### 2026-12-06 (susulan) — ikon & pemasangan lebih ringan (cache `dme-admin-v23`)
-
-- Latar ikon dan `theme_color` memakai hijau logo `#0E5A46`; bentuk G tidak diubah.
-- Ikon dikompres (palet warna) sehingga jauh lebih kecil; `icon-1024.png` dikeluarkan dari `manifest.json` (berkasnya tetap ada) supaya unduhan saat pemasangan berkurang.
-- Kecepatan "Instal aplikasi" sebagian besar ditentukan Chrome (membuat paket aplikasi), jadi hanya bagian milik situs yang bisa dipercepat.
-
-### 2026-12-06 (susulan 2) — ikon PWA memakai logo lengkap (cache `dme-admin-v23`)
-
-- Ikon PWA kini memakai logo merek lengkap (kotak hijau + tulisan GoWithDME) di latar putih, mengisi sekitar 88% kotak. Ini sengaja dibedakan dari logo kecil di halaman login/favicon (`assets/favicon.svg`), yang tidak diubah.
-- Versi maskable (`icon-maskable-512.png`) memakai logo sekitar 68% supaya aman dari pemotongan bentuk Samsung.
-- `background_color` jadi putih (layar pembuka), `theme_color` tetap hijau `#0E5A46`.

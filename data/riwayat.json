@@ -1,57 +1,5 @@
 [
  {
-  "tanggal": "2026-12-06T07:43:58Z",
-  "judul": "PWA: ikon lebih besar, notifikasi pesanan, config Supabase terpisah"
- },
- {
-  "tanggal": "2026-12-06T07:23:04Z",
-  "judul": "PWA: ikon lebih besar, notifikasi pesanan, config Supabase terpisah"
- },
- {
-  "tanggal": "2026-12-06T07:16:18Z",
-  "judul": "PWA: ikon lebih besar, notifikasi pesanan, config Supabase terpisah"
- },
- {
-  "tanggal": "2026-12-06T06:45:51Z",
-  "judul": "icon PWA background gelap biar keliatan"
- },
- {
-  "tanggal": "2026-12-06T06:42:30Z",
-  "judul": "tambah file icon PWA"
- },
- {
-  "tanggal": "2026-12-06T06:40:07Z",
-  "judul": "ganti icon PWA jadi logo GoWithDME"
- },
- {
-  "tanggal": "2026-12-06T06:38:48Z",
-  "judul": "hapus folder admin-main duplikat"
- },
- {
-  "tanggal": "2026-12-06T06:36:14Z",
-  "judul": "pasang admin rapi ke utama"
- },
- {
-  "tanggal": "2026-12-06T06:33:53Z",
-  "judul": "pasang admin rapi ke utama"
- },
- {
-  "tanggal": "2026-12-06T06:27:11Z",
-  "judul": "pasang admin panel rapi"
- },
- {
-  "tanggal": "2026-12-06T06:16:51Z",
-  "judul": "pasang admin panel rapi"
- },
- {
-  "tanggal": "2026-12-06T06:08:04Z",
-  "judul": "Rapikan Artikel Blog + traffic pengunjung"
- },
- {
-  "tanggal": "2026-12-06T05:54:17Z",
-  "judul": "Rapikan panel template jadi kartu lipat"
- },
- {
   "tanggal": "2026-12-06T04:15:19Z",
   "judul": "Gabung menu template dan rapikan tampilan HP"
  },
@@ -238,5 +186,57 @@
  {
   "tanggal": "2026-12-01T13:45:39Z",
   "judul": "event dari poster"
+ },
+ {
+  "tanggal": "2026-12-01T12:59:23Z",
+  "judul": "Isi artis di latar belakang"
+ },
+ {
+  "tanggal": "2026-12-01T12:20:03Z",
+  "judul": "AI: jadwal hapus 90 hari tercatat, tambah cek_ai.sql"
+ },
+ {
+  "tanggal": "2026-12-01T09:52:23Z",
+  "judul": "Tambah edge function log-login"
+ },
+ {
+  "tanggal": "2026-12-01T09:41:54Z",
+  "judul": "Tambah edge function log-login"
+ },
+ {
+  "tanggal": "2026-12-01T09:37:12Z",
+  "judul": "Perbaiki: panel kata terlarang tidak lagi membaca kolom active"
+ },
+ {
+  "tanggal": "2026-12-01T06:23:19Z",
+  "judul": "event otomatis"
+ },
+ {
+  "tanggal": "2026-12-01T04:59:39Z",
+  "judul": "admin: penjelasan notifikasi dan pemantauan siapa yang aktif"
+ },
+ {
+  "tanggal": "2026-11-30T12:54:47Z",
+  "judul": "Izin push: push.view/test/manage dan peran Pengelola Notifikasi"
+ },
+ {
+  "tanggal": "2026-11-30T10:27:17Z",
+  "judul": "Lengkapi fitur artis di panel admin"
+ },
+ {
+  "tanggal": "2026-11-30T10:02:24Z",
+  "judul": "Genre dan kota tayang otomatis bila dua sumber"
+ },
+ {
+  "tanggal": "2026-11-30T10:00:53Z",
+  "judul": "Kartu halaman artis belum lengkap"
+ },
+ {
+  "tanggal": "2026-11-30T09:58:10Z",
+  "judul": "Riwayat pembaruan otomatis di Beranda admin"
+ },
+ {
+  "tanggal": "2026-11-30T09:44:44Z",
+  "judul": "Draf Dea pakai cek tautan server"
  }
 ]

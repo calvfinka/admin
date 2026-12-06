@@ -1,34 +1,9 @@
 /* PWA panel admin: daftarkan service worker + tombol "Pasang aplikasi" (muncul hanya bila browser mengizinkan). */
 (function () {
-  var standalone = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone;
-  /* Di PWA selalu tampilan mobile: abaikan "Situs Desktop" Chrome. Hanya berlaku di HP (layar kecil + sentuh) yang
-     membuka aplikasi terpasang; di PC / tab biasa tidak diubah. */
-  if (standalone) {
-    try {
-      var small = Math.min(screen.width, screen.height) <= 820, touch = "ontouchstart" in window || navigator.maxTouchPoints > 0;
-      if (small && touch) {
-        var vp = document.querySelector('meta[name="viewport"]');
-        if (!vp) { vp = document.createElement("meta"); vp.name = "viewport"; document.head.appendChild(vp); }
-        vp.setAttribute("content", "width=device-width, initial-scale=1, viewport-fit=cover");
-        document.documentElement.classList.add("pwa-app");
-      }
-    } catch (e) {}
-  }
-  /* Pembaruan: cek versi baru tiap aplikasi dibuka/dikembalikan ke depan, lalu muat ulang sekali bila service worker diganti. */
   if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
-    var hadCtl = !!navigator.serviceWorker.controller, reloaded = false;
-    navigator.serviceWorker.addEventListener("controllerchange", function () {
-      if (!hadCtl || reloaded) return; reloaded = true; location.reload();
-    });
-    window.addEventListener("load", function () {
-      navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(function (reg) {
-        window.DME_SW_REG = reg;
-        var cek = function () { try { reg.update(); } catch (e) {} };
-        document.addEventListener("visibilitychange", function () { if (!document.hidden) cek(); });
-        setInterval(cek, 30 * 60 * 1000);
-      }).catch(function () {});
-    });
+    window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
   }
+  var standalone = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone;
   if (standalone) return;
   var ev = null, KEY = "dmeAdminPwaHide";
   function hidden() { try { return localStorage.getItem(KEY) === "1"; } catch (e) { return false; } }
