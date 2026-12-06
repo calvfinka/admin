@@ -137,3 +137,21 @@ html.pal-open{overflow:hidden}
     linear-gradient(150deg,color-mix(in srgb,var(--brand) 16%,var(--bg)),color-mix(in srgb,var(--sun) 18%,var(--bg)));
   background-position:center;background-size:46% auto,cover;background-repeat:no-repeat}
 .pal-live{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+/* Perbaikan tata letak: item grid tidak boleh melebar melebihi layar (tab panjang tadinya mendorong seluruh halaman ke samping di HP) */
+.adm-frame>*{min-width:0}
+.adm-shell{min-width:0;max-width:100%}
+.adm-main .seg,.adm-main .bar{max-width:100%}
+.adm-main .seg:not([data-g]),.adm-main .ar-tabs{overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.adm-main .seg:not([data-g])::-webkit-scrollbar,.adm-main .ar-tabs::-webkit-scrollbar{display:none}
+.adm-main .seg:not([data-g]) button,.adm-main .ar-tabs button{flex:0 0 auto;white-space:nowrap}
+/* Header HP: tulisan logo tidak boleh menimpa ikon cari */
+.adm-top .logo{min-width:0;overflow:hidden}
+.adm-top .logo span:first-of-type{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:480px){.adm-top .logo span:first-of-type{font-size:14px;letter-spacing:-.04em}.adm-top .logo{gap:6px}.adm-top-in{gap:4px}.adm-top .logo .badge{display:none}}
+/* Menu Template: tombol + (buat event) tidak perlu dan menutupi isi */
+body:has(#v_tpljual:not([hidden])) #fab{display:none}
+/* Tombol di kepala halaman rata dan rapi, tidak bertumpuk lebar */
+.adm-hd>.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+@media (max-width:480px){.adm-hd>.row{width:100%}.adm-hd>.row>.btn{flex:1 1 130px;text-align:center;justify-content:center}}
+@media (max-width:399px){.adm-top .logo span:first-of-type{display:none}}
