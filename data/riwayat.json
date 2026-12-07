@@ -1,5 +1,13 @@
 [
  {
+  "tanggal": "2026-12-07T18:13:06Z",
+  "judul": "perbaikan admin"
+ },
+ {
+  "tanggal": "2026-12-07T18:13:06Z",
+  "judul": "perbaikan admin"
+ },
+ {
   "tanggal": "2026-12-07T17:59:32Z",
   "judul": "replace admin"
  },
@@ -230,13 +238,5 @@
  {
   "tanggal": "2026-12-02T07:18:01Z",
   "judul": "Admin tahap belajar"
- },
- {
-  "tanggal": "2026-12-02T06:57:32Z",
-  "judul": "Log kerja Dea: tab Log Dea, pencatatan tindakan, tabel dea_log"
- },
- {
-  "tanggal": "2026-12-02T06:52:08Z",
-  "judul": "Lengkapi dengan Dea & draf artis: galat akurat, hasil per event, pindah halaman"
  }
 ]
