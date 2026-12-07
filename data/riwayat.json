@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-07T12:17:02Z",
+  "judul": "update admin dea"
+ },
+ {
   "tanggal": "2026-12-07T12:03:23Z",
   "judul": "DEA-AI: gabungkan fitur Dea (event, artis) ke satu halaman"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-12-02T06:23:47Z",
   "judul": "Perbaiki izin menu Notifikasi dan perbarui tes"
- },
- {
-  "tanggal": "2026-12-02T05:55:38Z",
-  "judul": "Tambah mode Perbarui pada Event dari Poster"
  }
 ]
