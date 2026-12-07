@@ -32,8 +32,18 @@
   function buatBaris(ev,posterUrl,opts){
     opts=opts||{};var pub=ev.status==="published"&&!opts.semuaDraft&&!!ev.organizer&&!!posterUrl;
     var d={title:ev.title,city_id:+ev.city_id,event_date:ev.event_date,end_date:ev.end_date||null,price_label:ev.price_label||null,venue:ev.venue||null,
-      genre:ev.category==="pameran"?null:(ev.genre||null),lineup:ev.category==="pameran"?null:(ev.lineup||null),organizer:ev.organizer||null,description:ev.description||null,
+      genre:ev.category==="pameran"||ev.category==="naikgunung"?null:(ev.genre||null),lineup:ev.category==="pameran"||ev.category==="naikgunung"?null:(ev.lineup||null),organizer:ev.organizer||null,description:ev.description||null,
       poster_url:posterUrl||null,ticket_url:ev.ticket_url||null,source_ig:ev.source_ig?String(ev.source_ig).replace(/^@/,""):null,extra_posters:[],category:ev.category,status:pub?"published":"draft"};
+    /* Pendakian: kolom khusus yang sama dengan form (nama gunung, mdpl, kesulitan, durasi, kuota, WhatsApp) */
+    if(ev.category==="naikgunung"){d.mountain=ev.mountain||null;d.altitude_mdpl=+ev.altitude_mdpl>0?+ev.altitude_mdpl:null;d.difficulty=ev.difficulty||null;d.duration=ev.duration||null;d.quota=+ev.quota>0?+ev.quota:null;d.contact_wa=ev.contact_wa||null}
     d.slug=slug(d.title+" "+(ev.city||""),d.event_date);return d}
-  return{norm:norm,sameEvent:sameEvent,cariDuplikat:cariDuplikat,slug:slug,pilihGaya:pilihGaya,buatBaris:buatBaris,simTitle:simTitle}
+  /* Mirip tetapi BUKAN duplikat pasti: kota sama, judul mirip, tanggal tidak beririsan (maks. 120 hari). Biasanya acara yang diundur/dimajukan.
+     Hanya peringatan; tidak memblokir simpan. Judul yang sama muncul >=3 kali = acara rutin, tidak diperingatkan. */
+  function miripJudul(a,b){var ka=keyOf(a),kb=keyOf(b);return !!((ka&&ka===kb)||(Math.min(ka.length,kb.length)>=8&&(ka.indexOf(kb)>-1||kb.indexOf(ka)>-1))||simTitle(a,b)>=0.6)}
+  function mungkinSama(list,ev){
+    if(!ev||!ev.event_date)return[];var d0=dayNum(ev.event_date);
+    var c=(list||[]).filter(function(x){return x&&x.event_date&&String(x.city_id)===String(ev.city_id)&&miripJudul(x.title,ev.title)&&!sameEvent(x,ev)&&Math.abs(dayNum(x.event_date)-d0)<=120});
+    if(c.length>=3)return[];
+    return c.sort(function(a,b){return Math.abs(dayNum(a.event_date)-d0)-Math.abs(dayNum(b.event_date)-d0)}).slice(0,2)}
+  return{norm:norm,sameEvent:sameEvent,cariDuplikat:cariDuplikat,slug:slug,pilihGaya:pilihGaya,buatBaris:buatBaris,simTitle:simTitle,mungkinSama:mungkinSama}
 });

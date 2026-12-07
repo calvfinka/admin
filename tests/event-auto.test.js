@@ -55,9 +55,27 @@ t("buatBaris: tanpa poster / tanpa penyelenggara / 'semua draft' -> draft", () =
 });
 t("integrasi: titik pasang ada di panel (index.html, admin.js)", () => {
   const html = fs.readFileSync(path.join(__dirname, "../index.html"), "utf8");
-  assert.ok(/id="v_list"/.test(html) && /<div class="adm-hd">[\s\S]*?class="row"/.test(html.slice(html.indexOf('id="v_list"'))), "daftar event berubah");
+  assert.ok(/id="aiEvtHd"[^>]*>[\s\S]*?class="row"/.test(html), "titik pasang tombol Dea (halaman DEA-AI) berubah");
   assert.ok(/event-auto-core\.js/.test(html) && /admin-event-auto\.js/.test(html), "skrip belum dipasang di index.html");
   assert.ok(html.indexOf("event-auto-core.js") < html.indexOf("admin-event-auto.js"));
   assert.ok(/admin-event-poster\.js/.test(html) && html.indexOf("admin-event-auto.js") < html.indexOf("admin-event-poster.js"), "skrip poster belum dipasang");
+});
+
+t("buatBaris: pendakian menyimpan kolom gunung & mengosongkan genre/line-up; kategori lain tidak membawa kolom pendakian", () => {
+  const g = C.buatBaris({ title: "Open Trip Gunung Prau", city_id: 2, city: "Bogor", event_date: "2026-12-20", category: "naikgunung", mountain: "Gunung Prau", altitude_mdpl: 3142, difficulty: "pemula", duration: "2 hari 1 malam", quota: 15, contact_wa: "6281234567890", organizer: "Pendaki Ceria", lineup: "x", genre: "y" }, "https://p/x.jpg");
+  assert.equal(g.mountain, "Gunung Prau"); assert.equal(g.altitude_mdpl, 3142); assert.equal(g.difficulty, "pemula"); assert.equal(g.quota, 15); assert.equal(g.contact_wa, "6281234567890");
+  assert.equal(g.lineup, null); assert.equal(g.genre, null);
+  const k = C.buatBaris({ title: "Konser A", city_id: 1, event_date: "2026-12-20", category: "konser", mountain: "bukan" }, "");
+  assert.ok(!("mountain" in k));
+});
+t("mungkinSama: acara yang diundur ditandai, acara beda/rutin/jauh tidak", () => {
+  const rows = [{ id: 1, title: "Bandung Night Market", city_id: 1, event_date: "2026-12-12" }, { id: 2, title: "Jazz Malam", city_id: 1, event_date: "2027-03-01" }];
+  const baru = { title: "Bandung Night Market", city_id: 1, event_date: "2026-12-26" };
+  assert.equal(C.mungkinSama(rows, baru)[0].id, 1);
+  assert.equal(C.mungkinSama(rows, { ...baru, event_date: "2027-09-01" }).length, 0, "lebih dari 120 hari");
+  assert.equal(C.mungkinSama(rows, { ...baru, city_id: 2 }).length, 0, "kota beda");
+  assert.equal(C.mungkinSama(rows, { ...baru, event_date: "2026-12-12" }).length, 0, "tanggal sama = duplikat pasti, bukan 'mungkin'");
+  const rutin = [1, 2, 3].map((i) => ({ id: i, title: "Bandung Night Market", city_id: 1, event_date: "2026-" + (9 + i) + "-05" }));
+  assert.equal(C.mungkinSama(rutin, { ...baru, event_date: "2026-12-26" }).length, 0, "acara rutin");
 });
 console.log(bad ? "\n" + bad + " GAGAL" : "\nSemua lolos."); process.exit(bad ? 1 : 0);

@@ -24,7 +24,7 @@ function show(html){box.hidden=false;box.innerHTML=html}
 function igDariLink(u){var m=/instagram\.com\/([A-Za-z0-9._]{1,30})\/(?:p|reel|tv)\//i.exec(u||"");return m&&!/^(p|reel|reels|tv|stories)$/i.test(m[1])?m[1]:""}
 function urls(t){return(String(t||"").match(/https:\/\/[^\s<>"']{8,}/g)||[]).filter(function(x,i,a){return a.indexOf(x)===i}).slice(0,3)}
 function form(msg){
-  show('<h3>Event dari Poster</h3><p class="meta">Tempel tautan postingan (Instagram, halaman web, atau tautan gambar poster) — Dea langsung membaca semua isi posternya. Bisa juga unggah gambar (maks. 3). Hasil selalu tampil sebagai pratinjau dulu; kamu yang memutuskan <b>draft</b> atau <b>terbitkan</b>.</p>'+
+  show('<h3>Event dari Poster</h3><p class="meta">Tempel tautan postingan (Instagram, halaman web, atau tautan gambar poster) — Dea membuka tautannya, membaca gambar/slide dan caption-nya, lalu menyusun event, konser, atau pendakian (open trip). Event yang sudah ada dikenali, jadi tidak dobel; isinya bisa dilengkapi atau diperbarui. Bisa juga unggah gambar (maks. 3). Hasil selalu tampil sebagai pratinjau dulu; kamu yang memutuskan <b>draft</b> atau <b>terbitkan</b>.</p>'+
    '<label class="f">Tautan postingan (boleh sampai 3, satu per baris — mis. tiap slide)<textarea id="epLink" rows="2" autocomplete="off" placeholder="Tempel https://www.instagram.com/p/... lalu otomatis dibaca" maxlength="900"></textarea></label>'+
    '<label class="f">Atau unggah poster<input id="epFile" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>'+
    '<label class="f">Caption (opsional, tempel dari Instagram bila poster/caption tidak terbaca otomatis)<textarea id="epCap" rows="3" autocomplete="off" placeholder="Tempel caption postingan di sini" maxlength="3000"></textarea></label>'+
@@ -56,10 +56,10 @@ function baca(ov){
       rows=r[0];if(r[1].error)throw r[1].error;cities=r[1].data||[];
       return fetch(U().WORKER.replace(/event-auto$/,"event-poster"),{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+tok},
         body:JSON.stringify({today:U().tdy(),link:link||undefined,links:links.length>1?links:undefined,caption:cap||undefined,images:b64.map(function(d){return{mime:"image/jpeg",data:d}}),cities:cities,
-          existing:rows.map(function(e){return{title:e.title,city_id:e.city_id,event_date:e.event_date,end_date:e.end_date}}),style:C.pilihGaya(rows,5)})})})
+          existing:rows.map(function(e){return{id:e.id,title:e.title,city_id:e.city_id,event_date:e.event_date,end_date:e.end_date,source_ig:e.source_ig}}),style:C.pilihGaya(rows,5)})})})
     .then(function(res){return res.json().catch(function(){return{}}).then(function(j){if(!res.ok||!j.ok){var e=new Error(j.message||"Worker menolak (HTTP "+res.status+")");throw e}return j})})
   }).then(function(j){quota(1);last={ev:j.event,blobs:blobs,tok:tok,ig:ig,dup:j.duplikat,rows:rows,gambar:j.gambar||0};if(ig&&!j.event.source_ig)j.event.source_ig=ig;
-    if(auto&&!j.duplikat&&j.event&&j.event.title&&j.event.city_id&&j.event.event_date){preview(j);setTimeout(function(){simpan(false)},60);return}
+    if(auto&&!j.duplikat&&!(C.mungkinSama&&C.mungkinSama(rows,j.event).length)&&j.event&&j.event.title&&j.event.city_id&&j.event.event_date){preview(j);setTimeout(function(){simpan(false)},60);return}
     preview(j)})
   .catch(function(e){var m=(e&&e.message)||"Gagal membaca poster.",k=/kota\s*["\u201c\u201d\u2018\u2019\x27]([^"\u201c\u201d\u2018\u2019\x27]{2,60})["\u201c\u201d\u2018\u2019\x27]\s*belum ada/i.exec(m);if(k&&pending)kotaBaru(k[1].trim());else form(m+(/instagram\.com/i.test(pending&&pending.raw||"")&&!(pending&&pending.cap)?" Instagram kadang menolak dibaca otomatis: tempel caption di kolom Caption atau unggah screenshot posternya, lalu baca lagi.":""))}).then(function(){busy=false})}
 
@@ -81,22 +81,23 @@ function kotaBaru(nama){
       say("Kota \""+nama+"\" ditambahkan.","ok");baca(ov)})}}
 
 /* ---- Lengkapi event yang sudah ada: hanya mengisi kolom KOSONG, tidak pernah menimpa isi yang sudah ada ---- */
-var LBL={price_label:"Harga",venue:"Tempat",organizer:"Penyelenggara",description:"Deskripsi",ticket_url:"Link tiket",lineup:"Line-up",genre:"Genre",source_ig:"Akun IG",end_date:"Tanggal selesai",poster_url:"Poster",extra_posters:"Poster tambahan"};
+var HIK=["mountain","altitude_mdpl","difficulty","duration","quota","contact_wa"],HIKSEL=",mountain,altitude_mdpl,difficulty,duration,quota,contact_wa";
+var LBL={mountain:"Gunung",altitude_mdpl:"Ketinggian (mdpl)",difficulty:"Kesulitan",duration:"Durasi",quota:"Kuota",contact_wa:"WhatsApp",price_label:"Harga",venue:"Tempat",organizer:"Penyelenggara",description:"Deskripsi",ticket_url:"Link tiket",lineup:"Line-up",genre:"Genre",source_ig:"Akun IG",end_date:"Tanggal selesai",poster_url:"Poster",extra_posters:"Poster tambahan"};
 function kosong(v){return v==null||String(v).trim()===""||(Array.isArray(v)&&!v.length)}
 function isiKosong(row,e,nGambar){
-  var p={},pam=(row.category||e.category)==="pameran";
-  ["price_label","venue","organizer","description","ticket_url"].concat(pam?[]:["lineup","genre"]).forEach(function(k){if(kosong(row[k])&&!kosong(e[k]))p[k]=e[k]});
+  var p={},kat=row.category||e.category,pam=kat==="pameran"||kat==="naikgunung";
+  ["price_label","venue","organizer","description","ticket_url"].concat(pam?[]:["lineup","genre"]).concat(kat==="naikgunung"?HIK:[]).forEach(function(k){if(kosong(row[k])&&!kosong(e[k]))p[k]=e[k]});
   if(kosong(row.source_ig)&&!kosong(e.source_ig))p.source_ig=String(e.source_ig).replace(/^@/,"");
   if(kosong(row.end_date)&&e.end_date&&e.end_date>row.event_date)p.end_date=e.end_date;
   if(nGambar>0&&kosong(row.poster_url))p.poster_url="__unggah__";
   if(nGambar>1&&kosong(row.extra_posters))p.extra_posters="__unggah__";
   return p}
 function nGambar(){return last?(last.blobs.length||(last.ev.posters||[]).length):0}
-function fillInfo(e){
-  if(!last||!last.rows)return"";var d=C.cariDuplikat(last.rows,e);if(!d||d.id==null)return"";last.dupRow=d;
+function fillInfo(e,over){
+  if(!last||!last.rows)return"";var d=over||C.cariDuplikat(last.rows,e);if(!d||d.id==null)return"";last.dupRow=d;
   var p=isiKosong(d,e,nGambar()),ks=Object.keys(p).map(function(k){return LBL[k]||k});
   var base=ks.length?'<p class="meta"><b>Bisa dilengkapi di event lama:</b> '+esc(ks.join(", "))+'. Yang sudah terisi tidak diubah.</p><div class="row" style="gap:8px"><button class="btn pri sm" id="epFill" type="button">Lengkapi event lama</button></div>':'<p class="meta">Event lama sudah terisi lengkap; tidak ada kolom kosong yang perlu dilengkapi.</p>';
-  return base+perbaruiInfo(d,e)}
+  return base+perbaruiInfo(d,e,!!over)}
 
 /* unggah semua gambar ke bucket posters; mulai dari gambar ke-"mulai" */
 function upBlob(b,e,i){var path=Date.now()+"-"+i+"-"+C.slug(e.title,"poster").slice(0,56)+".jpg";
@@ -110,7 +111,7 @@ function lengkapi(){
   if(busy||!last||!last.dupRow)return;var e=last.ev,id=last.dupRow.id;
   if(!window.confirm('Lengkapi kolom kosong pada "'+last.dupRow.title+'" ('+(last.dupRow.status==="published"?"sudah TERBIT, perubahan langsung tampil di situs":"draft")+")?"))return;
   busy=true;$("epFill").disabled=true;
-  sbc.from("events").select("id,title,status,category,event_date,end_date,price_label,venue,organizer,description,ticket_url,lineup,genre,source_ig,poster_url,extra_posters").eq("id",id).single().then(function(r){
+  sbc.from("events").select("id,title,status,category,event_date,end_date,price_label,venue,organizer,description,ticket_url,lineup,genre,source_ig,poster_url,extra_posters"+HIKSEL).eq("id",id).single().then(function(r){
     if(r.error||!r.data)throw new Error("Event lama tidak ditemukan.");var row=r.data,n=nGambar(),p=isiKosong(row,e,n),needMain=p.poster_url==="__unggah__",needExtra=p.extra_posters==="__unggah__";
     delete p.poster_url;delete p.extra_posters;
     var job=(needMain||needExtra)?kumpulPoster(e,needMain?0:1):Promise.resolve([]);
@@ -127,25 +128,28 @@ function lengkapi(){
   .then(function(){busy=false})}
 
 /* ---- Mode PERBARUI: bandingkan postingan dengan event lama; kolom yang isinya BEDA ditampilkan lama -> baru dan baru diganti bila dicentang ---- */
-var LBL3={price_label:"Harga",venue:"Tempat",organizer:"Penyelenggara",ticket_url:"Link tiket",genre:"Genre",lineup:"Line-up (digabung: nama lama + nama baru)",description:"Deskripsi (ditulis ulang Dea)",source_ig:"Akun IG",end_date:"Tanggal selesai",poster_url:"Poster utama"};
+var LBL3={event_date:"Tanggal mulai (jadwal berubah)",mountain:"Gunung",altitude_mdpl:"Ketinggian (mdpl)",difficulty:"Kesulitan",duration:"Durasi",quota:"Kuota",contact_wa:"WhatsApp",price_label:"Harga",venue:"Tempat",organizer:"Penyelenggara",ticket_url:"Link tiket",genre:"Genre",lineup:"Line-up (digabung: nama lama + nama baru)",description:"Deskripsi (ditulis ulang Dea)",source_ig:"Akun IG",end_date:"Tanggal selesai",poster_url:"Poster utama"};
 function gabungLineup(lama,baru){
   var sep=String(lama).indexOf("\n")>-1?"\n":", ",split=function(t){return String(t).split(/\s*[,;\n]+\s*/).filter(Boolean)},o=split(lama),seen={};
   o.forEach(function(x){seen[C.norm(x)]=1});var add=split(baru).filter(function(x){return!seen[C.norm(x)]});
   return add.length?o.concat(add).join(sep):null}
-function beda(row,e,n){
-  var out=[],pam=(row.category||e.category)==="pameran";
+function beda(row,e,n,tgl){
+  var out=[],kat=row.category||e.category,pam=kat==="pameran"||kat==="naikgunung";
+  if(tgl&&e.event_date&&e.event_date!==row.event_date){out.push({k:"event_date",old:row.event_date,neu:e.event_date});
+    if((e.end_date||null)!==(row.end_date||null))out.push({k:"end_date",old:row.end_date||"(satu hari)",neu:e.end_date||null,kosongkan:!e.end_date})}
+  if(kat==="naikgunung")HIK.forEach(function(k){var a=row[k],b=e[k];if(kosong(a)||kosong(b)||C.norm(a)===C.norm(b))return;out.push({k:k,old:a,neu:b})});
   ["price_label","venue","organizer","ticket_url"].concat(pam?[]:["genre"]).concat(["description"]).forEach(function(k){
     var a=row[k],b=e[k];if(kosong(a)||kosong(b)||C.norm(a)===C.norm(b))return;out.push({k:k,old:a,neu:b})});
   if(!pam&&!kosong(row.lineup)&&!kosong(e.lineup)){var m=gabungLineup(row.lineup,e.lineup);if(m)out.push({k:"lineup",old:row.lineup,neu:m})}
   if(!kosong(row.source_ig)&&!kosong(e.source_ig)&&C.norm(row.source_ig)!==C.norm(String(e.source_ig).replace(/^@/,"")))out.push({k:"source_ig",old:row.source_ig,neu:String(e.source_ig).replace(/^@/,"")});
-  if(!kosong(row.end_date)&&e.end_date&&e.end_date!==row.end_date&&e.end_date>row.event_date)out.push({k:"end_date",old:row.end_date,neu:e.end_date});
+  if(!tgl&&!kosong(row.end_date)&&e.end_date&&e.end_date!==row.end_date&&e.end_date>row.event_date)out.push({k:"end_date",old:row.end_date,neu:e.end_date});
   if(n>0&&!kosong(row.poster_url))out.push({k:"poster_url",old:"(poster saat ini)",neu:"(gambar dari postingan ini)",poster:true});
   return out}
 function pendek(t){t=String(t);return t.length>140?t.slice(0,140)+"…":t}
-function perbaruiInfo(d,e){
-  var b=beda(d,e,nGambar());if(!b.length)return"";
-  return'<details style="margin-top:8px"><summary><b>Perbarui isi yang berbeda ('+b.length+')</b></summary><p class="meta">Centang yang mau diganti. Yang tidak dicentang tetap seperti semula. Judul, tanggal mulai, kota, status, dan slug tidak diubah.</p>'+
-    b.map(function(x){return'<label style="display:flex;gap:8px;align-items:flex-start;margin:6px 0"><input type="checkbox" class="epUp" data-k="'+x.k+'"><span><b>'+esc(LBL3[x.k]||x.k)+'</b><br><span class="meta">Lama: '+esc(pendek(x.old))+'</span><br><span class="meta">Baru: '+esc(pendek(x.neu))+"</span></span></label>"}).join("")+
+function perbaruiInfo(d,e,tgl){
+  var b=beda(d,e,nGambar(),tgl);if(!b.length)return"";
+  return'<details style="margin-top:8px"'+(tgl?" open":"")+'><summary><b>Perbarui isi yang berbeda ('+b.length+')</b></summary><p class="meta">Centang yang mau diganti. Yang tidak dicentang tetap seperti semula. Judul, kota, status, dan slug (alamat tautan) tidak diubah'+(tgl?"; tanggal ikut diubah hanya bila dicentang.":", begitu juga tanggal mulai.")+'</p>'+
+    b.map(function(x){return'<label style="display:flex;gap:8px;align-items:flex-start;margin:6px 0"><input type="checkbox" class="epUp" data-k="'+x.k+'"'+(tgl&&(x.k==="event_date"||x.k==="end_date")?" checked":"")+'><span><b>'+esc(LBL3[x.k]||x.k)+'</b><br><span class="meta">Lama: '+esc(pendek(x.old))+'</span><br><span class="meta">Baru: '+esc(pendek(x.neu==null?"(satu hari)":x.neu))+"</span></span></label>"}).join("")+
     '<div class="row" style="gap:8px"><button class="btn pri sm" id="epUpd" type="button">Terapkan yang dicentang</button></div></details>'}
 
 function perbarui(){
@@ -154,9 +158,9 @@ function perbarui(){
   if(!pilih.length)return say("Centang dulu isian yang mau diganti.","err");
   if(!window.confirm("Ganti "+pilih.length+' isian pada "'+last.dupRow.title+'" ('+(last.dupRow.status==="published"?"sudah TERBIT, perubahan langsung tampil di situs":"draft")+")?"))return;
   busy=true;$("epUpd").disabled=true;
-  sbc.from("events").select("id,title,status,category,event_date,end_date,price_label,venue,organizer,description,ticket_url,lineup,genre,source_ig,poster_url").eq("id",id).single().then(function(r){
+  sbc.from("events").select("id,title,status,category,event_date,end_date,price_label,venue,organizer,description,ticket_url,lineup,genre,source_ig,poster_url"+HIKSEL).eq("id",id).single().then(function(r){
     if(r.error||!r.data)throw new Error("Event lama tidak ditemukan.");
-    var row=r.data,b=beda(row,e,nGambar()).filter(function(x){return pilih.indexOf(x.k)>-1}),p={},needPoster=false;
+    var row=r.data,b=beda(row,e,nGambar(),last.tgl).filter(function(x){return pilih.indexOf(x.k)>-1}),p={},needPoster=false;
     b.forEach(function(x){if(x.poster)needPoster=true;else p[x.k]=x.neu});
     var job=needPoster?kumpulPoster(e,0):Promise.resolve([]);
     return job.then(function(us){
@@ -170,20 +174,36 @@ function perbarui(){
   .catch(function(er){say(er.message,"err");if($("epUpd"))$("epUpd").disabled=false;var q=document.createElement("p");q.className="meta";q.style.color="var(--err)";q.textContent=er.message;box.appendChild(q)})
   .then(function(){busy=false})}
 
+var CATL={konser:"Konser",naikgunung:"Naik Gunung (pendakian)",pameran:"Pameran",festival:"Festival",komedi:"Komedi",seminar:"Seminar",meetup:"Meetup",lainnya:"Lainnya"},DIFL={pemula:"Pemula",menengah:"Menengah",sulit:"Sulit"};
+/* ringkasan apa yang berhasil dibaca Dea dari tautan/gambar/caption */
+function bacaInfo(j){
+  var b=j.baca;if(!b)return"";var SUM={halaman:"halaman postingan",embed:"halaman embed Instagram",cadangan:"layanan pratinjau cadangan",unggahan:"gambar unggahan",gambar:"tautan gambar"};
+  var bagian=[b.gambar+" gambar",b.caption>0?"caption "+b.caption+" karakter":"tanpa caption"];
+  return'<p class="meta"><b>Dea membaca:</b> '+esc(bagian.join(" + "))+(b.dari&&b.dari.length?" (dari "+esc(b.dari.map(function(x){return SUM[x]||x}).join(", "))+")":"")+"."+(b.caption<30?" Caption tidak terbaca: tempel caption di kolom Caption agar hasil lebih akurat.":"")+"</p>"}
+/* acara yang mirip tetapi tanggalnya berbeda (kemungkinan diundur/dimajukan) */
+function miripInfo(j,e){
+  if(j.duplikat||!last||!last.rows||!C.mungkinSama)return"";var m=C.mungkinSama(last.rows,e);last.mirip=m;if(!m.length)return"";
+  return'<div style="margin:8px 0;padding:10px;border-radius:10px;border:1px solid var(--err)"><p class="meta"><b>Mirip event yang sudah ada, tetapi tanggalnya berbeda.</b> Bila jadwalnya diundur/dimajukan, perbarui event lamanya (jangan buat baru). Bila ini edisi lain, simpan sebagai event baru.</p>'+
+    m.map(function(x,i){return'<p class="meta" style="margin:6px 0">“'+esc(x.title)+'” · '+esc(x.event_date)+(x.end_date?" s/d "+esc(x.end_date):"")+" · "+(x.status==="published"?"terbit":"draft")+' <button class="btn ghost sm epSoft" data-i="'+i+'" type="button">Perbarui yang ini</button></p>'}).join("")+"</div>"}
 function preview(j){
-  var e=j.event,adaP=(last&&last.blobs.length)||(e.posters||[]).length,adaO=!!(e.organizer&&String(e.organizer).trim());
+  var e=j.event;if(last)last.j=j;var adaP=(last&&last.blobs.length)||(e.posters||[]).length,adaO=!!(e.organizer&&String(e.organizer).trim());
   var syarat='<p class="meta"><b>Syarat terbit:</b> poster '+(adaP?"✓":"✗ belum terbaca")+" · penyelenggara "+(adaO?"✓":"✗ kosong")+(adaP&&adaO?". Siap terbit.":". Lengkapi di bawah, atau simpan sebagai draft.")+"</p>"+
     (adaO?"":'<label class="f">Penyelenggara<input id="epOrg" type="text" maxlength="120" placeholder="Nama penyelenggara"></label>')+
     (adaP?"":'<label class="f">Unggah poster (agar bisa terbit)<input id="epPf" type="file" accept="image/jpeg,image/png,image/webp"></label>');
-  var rowsHtml=[["Judul",e.title],["Kategori",e.category],["Kota",e.city],["Tanggal",e.event_date+(e.end_date?" s/d "+e.end_date:"")],["Tempat",e.venue],["Harga",e.price_label],["Penyelenggara",e.organizer],["Line-up",e.lineup],["Deskripsi",e.description],["Akun IG",e.source_ig&&"@"+e.source_ig]]
+  var gunung=e.category==="naikgunung",tgl=!!(last&&last.tgl&&last.dupRow);
+  var rowsHtml=[["Judul",e.title],["Kategori",CATL[e.category]||e.category],["Kota",e.city],["Tanggal",e.event_date+(e.end_date?" s/d "+e.end_date:"")],[gunung?"Basecamp / titik kumpul":"Tempat",e.venue]]
+    .concat(gunung?[["Gunung",e.mountain],["Ketinggian",e.altitude_mdpl?e.altitude_mdpl+" mdpl":""],["Kesulitan",DIFL[e.difficulty]||""],["Durasi",e.duration],["Kuota",e.quota?e.quota+" peserta":""],["WhatsApp",e.contact_wa]]:[])
+    .concat([["Harga",e.price_label],["Penyelenggara",e.organizer]]).concat(gunung?[]:[["Line-up",e.lineup]]).concat([["Deskripsi",e.description],["Akun IG",e.source_ig&&"@"+e.source_ig]])
     .map(function(r){return"<tr><td style='opacity:.7;padding-right:10px;vertical-align:top'>"+r[0]+"</td><td>"+(r[1]?esc(r[1]):"<i>kosong</i>")+"</td></tr>"}).join("");
-  show('<h3>Pratinjau (draft)</h3><table style="width:100%;font-size:.92em">'+rowsHtml+"</table>"+
+  show('<h3>Pratinjau (draft)</h3>'+bacaInfo(j)+'<table style="width:100%;font-size:.92em">'+rowsHtml+"</table>"+
     '<p class="meta">'+(j.gambar>1?"Dea membaca "+j.gambar+" gambar/slide sekaligus. ":"")+'Teks yang terbaca di poster: '+esc(j.teks||"-")+"</p>"+
     (e.catatan&&e.catatan.length?'<p class="meta">Catatan: '+esc(e.catatan.join("; "))+"</p>":"")+
-    (j.duplikat?'<p class="meta" style="color:var(--err)"><b>Sudah ada:</b> "'+esc(j.duplikat.title)+'" ('+esc(j.duplikat.event_date)+"). Tidak disimpan sebagai event baru.</p>"+fillInfo(e):"")+
-    syarat+'<div class="row" style="gap:8px"><button class="btn pri sm" id="epPub" type="button"'+(j.duplikat?" disabled":"")+'>Simpan &amp; terbitkan</button><button class="btn ghost sm" id="epSave" type="button"'+(j.duplikat?" disabled":"")+'>Simpan sebagai draft</button><button class="btn ghost sm" id="epBack" type="button">Batal</button></div>'+
+    (j.duplikat?'<p class="meta" style="color:var(--err)"><b>Sudah ada:</b> "'+esc(j.duplikat.title)+'" ('+esc(j.duplikat.event_date)+"). Tidak disimpan sebagai event baru.</p>"+fillInfo(e):(tgl?'<p class="meta"><b>Memperbarui:</b> “'+esc(last.dupRow.title)+'” ('+esc(last.dupRow.event_date)+', '+(last.dupRow.status==="published"?"terbit":"draft")+')</p>'+fillInfo(e,last.dupRow)+'<div class="row" style="gap:8px"><button class="btn ghost sm" id="epSoftX" type="button">Batal, buat sebagai event baru</button></div>':miripInfo(j,e)))+
+    syarat+'<div class="row" style="gap:8px"><button class="btn pri sm" id="epPub" type="button"'+(j.duplikat||tgl?" disabled":"")+'>Simpan &amp; terbitkan</button><button class="btn ghost sm" id="epSave" type="button"'+(j.duplikat||tgl?" disabled":"")+'>Simpan sebagai draft</button><button class="btn ghost sm" id="epBack" type="button">Batal</button></div>'+
     '<p class="meta">“Terbitkan” langsung tayang di situs utama. Syaratnya penyelenggara dan poster ada; bila tidak lengkap, otomatis disimpan sebagai draft.</p>');
-  $("epBack").onclick=function(){last=null;form()};$("epSave").onclick=function(){simpan(false)};$("epPub").onclick=function(){simpan(true)};if($("epFill"))$("epFill").onclick=lengkapi;if($("epUpd"))$("epUpd").onclick=perbarui}
+  $("epBack").onclick=function(){last=null;form()};$("epSave").onclick=function(){simpan(false)};$("epPub").onclick=function(){simpan(true)};if($("epFill"))$("epFill").onclick=lengkapi;if($("epUpd"))$("epUpd").onclick=perbarui;
+  [].forEach.call(box.querySelectorAll(".epSoft"),function(b){b.onclick=function(){var r=(last.mirip||[])[+b.getAttribute("data-i")];if(!r)return;last.dupRow=r;last.tgl=true;preview(j)}});
+  if($("epSoftX"))$("epSoftX").onclick=function(){last.tgl=false;last.dupRow=null;preview(j)}}
 
 function simpan(terbit){
   if(busy||!last)return;
