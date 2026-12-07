@@ -140,9 +140,9 @@ t("Edge Function: tanpa rahasia/token = 401; tujuan tetap; hanya tes yang boleh 
   assert.ok(s.includes('.eq("user_id", uid)'),"tes hanya ke perangkat pemanggil");
   assert.ok(!/SERVICE_KEY\s*[,)]\s*console|console\.log\([^)]*(SECRET|KEY)/.test(s));
 });
-t("workflow: hanya manual (tanpa jadwal; kabar seketika dikerjakan notif-push.yml), izin minimal, tidak ada rahasia di berkas",()=>{
+t("workflow: jadwal 20.00 WIB + tiap 15 menit, izin minimal, tidak ada rahasia di berkas",()=>{
   const w=read(".github/workflows/ringkasan.yml");
-  assert.ok(!/schedule:|cron:/.test(w)&&w.includes("workflow_dispatch:")&&w.includes("contents: read"));
+  assert.ok(w.includes('cron: "0 13 * * *"')&&w.includes('cron: "*/15 * * * *"')&&w.includes("contents: read"));
   assert.ok(w.includes("secrets.RINGKASAN_SECRET")&&w.includes("secrets.GH_PANTAU_TOKEN"));
   assert.ok(!/sb_secret|ghp_|github_pat_|eyJ/.test(w+read("tools/ringkasan.mjs")+read("supabase/functions/push-ringkasan/index.ts")));
 });

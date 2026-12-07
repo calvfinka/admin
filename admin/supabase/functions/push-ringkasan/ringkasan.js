@@ -31,7 +31,7 @@ const cut = (s, n) => {
 const isObj = (x) => x !== null && typeof x === "object" && !Array.isArray(x);
 const nint = (x, lo, hi) => (Number.isInteger(x) && x >= lo && x <= hi ? x : null);
 
-// Hasil: {jenis:"langsung", repo, sha, jumlah, pesan} | {jenis:"harian", tanggal, repos:[{nama,jumlah,terbaru,waktu}]} | {jenis:"gagal", gagal:[{repo,run,alur,cabang,pesan}]} | null
+// Hasil: {jenis:"harian", tanggal, repos:[{nama,jumlah,terbaru,waktu}]} | {jenis:"gagal", gagal:[{repo,run,alur,cabang,pesan}]} | null
 export function validasi(input) {
   if (!isObj(input)) return null;
   if (input.jenis === "harian") {
@@ -46,13 +46,6 @@ export function validasi(input) {
       repos.push({ nama: r.nama, jumlah, terbaru: bersih(r.terbaru), waktu: typeof r.waktu === "string" && !isNaN(Date.parse(r.waktu)) ? r.waktu : "" });
     }
     return repos.length ? { jenis: "harian", tanggal: input.tanggal, repos } : null;
-  }
-  if (input.jenis === "langsung") {
-    // Satu push ke satu repo (workflow notif-push.yml di tiap repo, jalan seketika). Bot sudah disaring di workflow; server menolak repo asing.
-    if (typeof input.repo !== "string" || !REPOS.includes(input.repo)) return null;
-    if (typeof input.sha !== "string" || !/^[0-9a-f]{7,40}$/i.test(input.sha)) return null;
-    const jumlah = nint(input.jumlah, 1, 999) ?? 1;
-    return { jenis: "langsung", repo: input.repo, sha: input.sha.toLowerCase(), jumlah, pesan: bersih(input.pesan) };
   }
   if (input.jenis === "gagal") {
     const gagal = [], seen = new Set();
@@ -70,7 +63,6 @@ export function validasi(input) {
 
 // Kunci untuk mencegah kiriman ganda (disimpan di push_ringkasan_seen).
 export function kunci(v) {
-  if (v.jenis === "langsung") return [`langsung:${v.repo}:${v.sha}`];
   return v.jenis === "harian" ? ["harian:" + v.tanggal] : v.gagal.map((g) => `gagal:${g.repo}:${g.run}`);
 }
 
@@ -80,10 +72,6 @@ export function susunTeks(v, site, opts = {}) {
   if (!v || !/^https:\/\//i.test(base)) return null;
   const url = base + TUJUAN;
   const pre = opts.test ? "[TEST] " : "";
-  if (v.jenis === "langsung") {
-    const body = v.jumlah > 1 ? `${v.jumlah} perubahan · ${v.pesan}` : v.pesan;
-    return { title: cut(`${pre}Pembaruan di ${v.repo}`, 90), body: cut(body, 230), url, tag: opts.test ? "gwm-test" : "gwm-langsung-" + v.sha.slice(0, 7) };
-  }
   if (v.jenis === "harian") {
     const total = v.repos.reduce((a, r) => a + r.jumlah, 0);
     const urut = [...v.repos].sort((a, b) => b.jumlah - a.jumlah || (a.nama < b.nama ? -1 : 1));
