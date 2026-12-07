@@ -162,25 +162,78 @@ $("f_file").onchange=function(){var f=this.files[0];if(!f)return;if(f.size>2*102
 var saveAs="draft";
 /* Enter di kolom isian tidak boleh menyimpan diam-diam (browser menekan tombol "Simpan draft" yang pertama, sehingga postingan terbit bisa jadi draft). Simpan hanya lewat tombol. */
 $("fEv").addEventListener("keydown",function(ev){if(ev.key==="Enter"&&ev.target.tagName==="INPUT")ev.preventDefault()});
+/* ===== Pesan valid di form: tampil di dekat form (scroll otomatis), bukan di puncak halaman ===== */
+var LBL={title:"Judul",city_id:"Kota",event_date:"Tanggal mulai",end_date:"Tanggal selesai",price_label:"Harga",venue:"Lokasi / venue",genre:"Genre",lineup:"Line-up",rundown:"Rundown",mountain:"Gunung",altitude_mdpl:"Ketinggian",difficulty:"Kesulitan",duration:"Durasi",quota:"Kuota",organizer:"Penyelenggara",contact_wa:"WhatsApp",description:"Deskripsi",poster_url:"Poster",ticket_url:"Link tiket",source_ig:"Sumber IG",sponsor_label:"Label sponsor",featured_until:"Featured sampai",extra_posters:"Poster tambahan"};
+function fAlertClear(){var a=$("fAlert");if(a&&a.id==="fAlert"){a.hidden=true;a.innerHTML=""}}
+function fAlert(kind,title,lines,actions){var a=$("fAlert");if(!a||a.id!=="fAlert")return msg(title,kind);
+  a.className="msg "+(kind||"");a.hidden=false;
+  a.innerHTML="<b>"+esc(title)+"</b>"+(lines&&lines.length?'<ul class="fal">'+lines.map(function(l){return"<li>"+esc(l)+"</li>"}).join("")+"</ul>":"")+(actions&&actions.length?'<div class="fact"></div>':"");
+  var box=a.querySelector(".fact");(actions||[]).forEach(function(x){var b=document.createElement("button");b.type="button";b.className="btn sm "+(x.pri?"pri":"ghost");b.textContent=x.t;b.onclick=x.fn;box.appendChild(b)});
+  scrollTo({top:Math.max(0,a.getBoundingClientRect().top+scrollY-84),behavior:"smooth"});
+  if(window.toast)toast(title+" Lihat rincian di atas form.",5000)}
+function fBusy(on){[].forEach.call(document.querySelectorAll("#fEv .sticky button"),function(b){b.disabled=!!on})}
+function fNorm(v){return v==null||v===""||(Array.isArray(v)&&!v.length)?"":(Array.isArray(v)?JSON.stringify(v):String(v))}
+function fNames(a){return a.map(function(k){return LBL[k]||k}).join(", ")}
+/* Bandingkan isi form dengan event yang sudah tersimpan: apa yang dilengkapi, diganti, dipertahankan */
+function fDiff(old,d){var r={fill:[],chg:[],keep:[]};Object.keys(LBL).forEach(function(k){if(!(k in d))return;var a=fNorm(old[k]),b=fNorm(d[k]);if(a===b)return;if(!b)r.keep.push(k);else if(!a)r.fill.push(k);else r.chg.push(k)});return r}
+function fFail(err,as){var raw=String((err&&err.message)||""),code=(err&&(err.code||err.status))||"",title="Gagal menyimpan.",lines=[];
+  if(String(code)==="42501"||String(code)==="403"||/row-level security|permission denied|policy|izin/i.test(raw)){
+    title=as==="published"?"Gagal menerbitkan: akses ditolak.":"Gagal menyimpan: akses ditolak.";
+    lines.push(/izin/i.test(raw)?raw:"Akun ini belum lolos verifikasi admin (passkey aktif) atau belum punya izin events.create / events.publish.");
+    lines.push("Muat ulang halaman, verifikasi passkey, lalu simpan lagi. Isian form tidak hilang.")}
+  else if(/duplicate|23505/i.test(raw+" "+code)){title="Judul/slug event ini sudah dipakai.";lines.push("Ubah judul, tanggal, atau kota, lalu simpan lagi.")}
+  else if(/failed to fetch|network|load failed/i.test(raw)){title="Koneksi terputus, event belum tersimpan.";lines.push("Periksa internet lalu tekan simpan lagi.")}
+  else if(/jwt|session|expired/i.test(raw)){title="Sesi berakhir.";lines.push("Masuk kembali, lalu simpan lagi.")}
+  else lines.push(raw||friendlyErr(err));
+  if(code)lines.push("Kode: "+code);fAlert("err",title,lines)}
+/* Jalankan simpan lalu pastikan baris benar-benar berubah (PATCH tanpa baris yang cocok tetap 204 diam-diam) */
+function fExec(q,as,verb){fBusy(true);
+  q.then(function(r){fBusy(false);if(r.error)return fFail(r.error,as);
+    var row=r.data&&r.data[0];
+    if(!row)return fAlert("err","Tidak ada data yang berubah di database.",["Permintaan diterima tapi tidak ada baris yang tersimpan. Biasanya karena izin (RLS) atau sesi passkey habis.","Muat ulang, verifikasi passkey, lalu coba lagi."]);
+    fAlertClear();
+    var okMsg=row.status==="published"?"“"+row.title+"” "+(verb||"tersimpan")+" dan terbit.":"“"+row.title+"” "+(verb||"tersimpan")+" sebagai "+(ST[row.status]||row.status).toLowerCase()+".";
+    if(as==="published"&&row.status!=="published")okMsg="“"+row.title+"” tersimpan, tetapi statusnya masih "+(ST[row.status]||row.status)+" (belum terbit).";
+    load().then(function(){go("list");done(okMsg)})},function(e){fBusy(false);fFail(e,as)})}
+/* Cari duplikat langsung di database (data terbaru), cadangan: daftar yang sudah dimuat */
+function fFindDup(d){var ok=function(x){return x.id!==editing&&nkey(x.title)===nkey(d.title)};
+  return sb.from("events").select("*,cities(name)").eq("city_id",d.city_id).eq("event_date",d.event_date).then(function(r){
+    var list=r.error?rows.filter(function(x){return x.city_id===d.city_id&&x.event_date===d.event_date}):(r.data||[]);return list.filter(ok)[0]||null},function(){return rows.filter(function(x){return x.city_id===d.city_id&&x.event_date===d.event_date&&ok(x)})[0]||null})}
+function fDupPanel(dup,d,as,isEdit){var df=fDiff(dup,d),city=(dup.cities&&dup.cities.name)||"",lines=["Tersimpan sebagai "+(ST[dup.status]||dup.status).toLowerCase()+" · "+city+" · "+dup.event_date+"."];
+  if(!isEdit){
+    if(df.fill.length)lines.push("Akan dilengkapi dari form ini: "+fNames(df.fill)+".");
+    if(df.chg.length)lines.push("Akan diganti dengan isi form: "+fNames(df.chg)+".");
+    if(df.keep.length)lines.push("Dipertahankan (kosong di form): "+fNames(df.keep)+".");
+    if(!df.fill.length&&!df.chg.length)lines.push("Isi form sama dengan yang tersimpan.");
+    if(as==="published"&&dup.status!=="published")lines.push("Setelah diperbarui, event langsung terbit.");
+    if(as==="draft"&&dup.status==="published")lines.push("Status tetap Terbit (tidak diturunkan jadi draft).")}
+  else lines.push("Ubah judul atau tanggal agar tidak sama dengan event itu, atau buka event tersebut.");
+  var acts=[];
+  if(!isEdit)acts.push({t:as==="published"?"Perbarui & terbitkan":"Perbarui event ini",pri:true,fn:function(){fMerge(dup,d,as)}});
+  acts.push({t:"Buka event lama (isian form ini diganti)",fn:function(){fAlertClear();fill(dup)}});acts.push({t:"Tutup",fn:fAlertClear});
+  fAlert("err","Event ini sudah ada: “"+dup.title+"”",lines,acts)}
+function fMerge(dup,d,as){var p={};Object.keys(d).forEach(function(k){if(k==="slug"||k==="is_featured"||k==="boost_score")return;var v=d[k];if(fNorm(v)===""&&fNorm(dup[k])!=="")return;p[k]=v});
+  if(as==="draft"&&dup.status!=="draft")delete p.status;
+  fExec(sb.from("events").update(p).eq("id",dup.id).select("id,title,status"),as,"diperbarui")}
 $("fEv").onsubmit=function(e){e.preventDefault();var d={};saveAs=(e.submitter&&e.submitter.dataset.save)||(editing?editStatus:"draft");
   KEYS.forEach(function(k){var v=$("f_"+k).value.trim();d[k]=v===""?null:v});d.extra_posters=window.EXP?EXP.get():[];
   d.source_ig=d.source_ig&&d.source_ig.replace(/^@/,"");d.city_id=+d.city_id;d.altitude_mdpl=d.altitude_mdpl?+d.altitude_mdpl:null;d.quota=d.quota?+d.quota:null;
-  if(d.contact_wa){var w=d.contact_wa.replace(/\D/g,"");if(w.charAt(0)==="0")w="62"+w.slice(1);if(!/^62\d{8,13}$/.test(w))return msg("Nomor WhatsApp tidak valid.","err");d.contact_wa=w}
-  if(d.end_date&&d.end_date<d.event_date)return msg("Tanggal selesai tidak boleh sebelum tanggal mulai.","err");
+  if(d.contact_wa){var w=d.contact_wa.replace(/\D/g,"");if(w.charAt(0)==="0")w="62"+w.slice(1);if(!/^62\d{8,13}$/.test(w))return fAlert("err","Nomor WhatsApp tidak valid.");d.contact_wa=w}
+  if(d.end_date&&d.end_date<d.event_date)return fAlert("err","Tanggal selesai tidak boleh sebelum tanggal mulai.");
   if(d.rundown){var bad=d.rundown.split(/\n/).map(function(x){return x.trim()}).filter(Boolean).findIndex(function(x){var p=x.split("|").map(function(y){return y.trim()});return p.length<3||!p[0]||!/^\d{1,2}[.:]\d{2}(\s*[-–]\s*(\d{1,2}[.:]\d{2}|selesai))?$/i.test(p[1])||!p.slice(2).join("|").trim()});
-    if(bad>=0)return msg("Rundown baris "+(bad+1)+" belum sesuai. Format: Hari | Jam | Acara (contoh: 5 Des | 14:00 | Open gate).","err");d.rundown=d.rundown.split(/\n/).map(function(x){return x.split("|").map(function(y){return y.trim()}).join(" | ")}).filter(Boolean).join("\n")}
+    if(bad>=0)return fAlert("err","Rundown baris "+(bad+1)+" belum sesuai. Format: Hari | Jam | Acara (contoh: 5 Des | 14:00 | Open gate).");d.rundown=d.rundown.split(/\n/).map(function(x){return x.split("|").map(function(y){return y.trim()}).join(" | ")}).filter(Boolean).join("\n")}
 
   if(kind==="naikgunung"||kind==="pameran"){d.genre=d.lineup=d.rundown=null}if(kind!=="naikgunung"){d.mountain=d.altitude_mdpl=d.difficulty=d.duration=d.quota=d.contact_wa=null}
-  if(saveAs!=="draft"&&!d.organizer)return msg("Penyelenggara wajib diisi sebelum terbit. Untuk perorangan, tulis \"Perorangan\".","err");
+  if(saveAs!=="draft"){var miss=[];if(!d.title)miss.push("Judul");if(!d.city_id)miss.push("Kota");if(!d.event_date)miss.push("Tanggal mulai");if(!d.poster_url)miss.push("Poster (unggah atau tempel URL)");if(!d.venue)miss.push(kind==="naikgunung"?"Basecamp / titik kumpul":"Lokasi / venue");if(!d.organizer)miss.push("Penyelenggara (perorangan: tulis \"Perorangan\")");
+    if(miss.length)return fAlert("err","Belum bisa terbit: "+miss.length+" isian wajib masih kosong.",miss,[{t:"Simpan sebagai draft",pri:true,fn:function(){$("fEv").querySelector('[data-save="draft"]').click()}},{t:"Tutup",fn:fAlertClear}])};
   d.category=kind;d.status=saveAs;
   if($("f_is_featured")&&$("f_is_featured")!==document.documentElement){d.is_featured=!!$("f_is_featured").checked;d.boost_score=Math.max(0,Math.min(100,parseInt(($("f_boost_score")||{}).value,10)||0))}
-  /* Anti-duplikat: kota + tanggal mulai + 10 huruf/angka pertama judul yang sama dengan postingan lain */
-  var nk=function(t){return String(t||"").toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,10)};
-  var dup=rows.filter(function(x){return x.id!==editing&&x.city_id===d.city_id&&x.event_date===d.event_date&&nk(x.title)===nk(d.title)})[0];
-  if(dup)return msg('Sudah ada postingan yang sama: "'+dup.title+'" ('+(ST[dup.status]||dup.status)+'). Edit yang itu, atau ubah judul/tanggal.',"err");
-  var q;if(editing)q=sb.from("events").update(d).eq("id",editing);else{d.slug=slug(d.title+" "+(($("f_city_id").selectedOptions[0]||{}).text||""),d.event_date);q=sb.from("events").insert(d)}
-  q.then(function(r){if(r.error)return msg(r.error.message.indexOf("duplicate")>-1?"Postingan yang sama (kota, tanggal, judul) sudah ada.":r.error.message,"err");
-    load().then(function(){go("list");done(saveAs==="published"?"Tersimpan dan terbit.":"Tersimpan sebagai draft.")})})};
+  fAlertClear();fBusy(true);
+  fFindDup(d).then(function(dup){
+    if(dup){fBusy(false);return fDupPanel(dup,d,saveAs,!!editing)}
+    if(editing)return fExec(sb.from("events").update(d).eq("id",editing).select("id,title,status"),saveAs,"diperbarui");
+    d.slug=slug(d.title+" "+(($("f_city_id").selectedOptions[0]||{}).text||""),d.event_date);
+    fExec(sb.from("events").insert(d).select("id,title,status"),saveAs,"tersimpan")})};
 (window.IB_ADMIN_P||getMe().then(function(m){return{m:m,a:m&&m.profile.role==="admin"?{active:true,owner:true,perms:[]}:null}})).then(function(x){
   var m=x.m,a=x.a;
   if(!m||!a){$("lock").hidden=false;$("lockT").textContent=m?(x.why==="kedaluwarsa"?"Akses admin akun ini sudah berakhir.":x.why==="nonaktif"?"Akses admin akun ini dinonaktifkan.":"Akun ini bukan admin."):"Silakan masuk dahulu.";if($("lgOut"))$("lgOut").hidden=!m;try{var d=$("lockD");if(!d){d=document.createElement("p");d.id="lockD";d.className="meta";d.style.cssText="margin-top:8px;word-break:break-word";$("lockT").parentNode.insertBefore(d,$("lockT").nextSibling)}
