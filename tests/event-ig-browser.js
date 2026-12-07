@@ -15,7 +15,7 @@ let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log("GAGAL  " + m);
     r.fulfill({ status: 200, headers: { ...cors, "Content-Type": "application/json" }, body: JSON.stringify({ ok: true, ditemukan: 4, dibaca: 3, hasil: [ev("Night Market A"), ev("Night Market B"), ev("Sudah Ada Fest", true)], dilewati: [{ permalink: "https://www.instagram.com/p/Z/", alasan: "bukan event" }], gagalAkun: [{ akun: "privat", alasan: "bukan akun Business/Creator publik" }] }) });
   });
   await p.route("**/event-poster", (r) => r.fulfill({ status: 200, headers: { "Access-Control-Allow-Origin": "*" }, body: "" }));
-  await p.route("https://admin.test/", (r) => r.fulfill({ contentType: "text/html", body: `<html><body><section id="v_list"><div class="adm-hd"><div></div><div class="row"><button id="flCsv">CSV</button></div></div></section></body></html>` }));
+  await p.route("https://admin.test/", (r) => r.fulfill({ contentType: "text/html", body: `<html><body><section id="v_ai"><div class="adm-hd" id="aiEvtHd"><div></div><div class="row"><button id="flCsv">CSV</button></div></div></section></body></html>` }));
   await p.goto("https://admin.test/");
   await p.evaluate(() => {
     window.IB_CONFIG = { AI_WORKER_URL: "https://dme-ai.test" }; window.IB_ADMIN = { owner: true }; window.msg = () => {}; window.esc = (s) => String(s).replace(/</g, "&lt;");

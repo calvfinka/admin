@@ -35,8 +35,19 @@
   .adm-main{padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
 }
 
-/* AI (Dea): lima tab tidak boleh melebarkan halaman di HP/PWA; geser mendatar di dalam wadahnya */
+/* DEA-AI: tab tidak boleh melebarkan halaman di HP/PWA; geser mendatar di dalam wadahnya */
 #aiTabs{display:flex;overflow-x:auto;max-width:100%;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}
 #aiTabs::-webkit-scrollbar{display:none}
 #aiTabs button{flex:1 0 auto;white-space:nowrap;min-height:44px;scroll-snap-align:start}
 .ch.ai svg text{font-size:13px}
+/* DEA-AI > Event & Artis: semua tombol Dea dalam satu grid yang rapi di HP */
+#aiHub .adm-hd{display:block;margin:0 0 10px}
+#aiHub .adm-hd h3{margin:0 0 4px}
+#aiEvtHd .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+#aiEvtHd .row .btn{width:100%;min-height:44px;justify-content:center;text-align:center;white-space:normal;line-height:1.2}
+#aiEvtHd .row>label.meta{grid-column:1/-1;margin:0}
+#aiEvtHd .row #eaBtn{grid-column:1/-1;order:-2}
+#aiArtHd{margin-top:22px}
+#aiHub .card.sc{margin-top:10px}
+@media(min-width:720px){#aiEvtHd .row{grid-template-columns:repeat(3,minmax(0,1fr))}}
+#aiEvtHd{margin-top:14px}

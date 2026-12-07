@@ -36,7 +36,7 @@ with sync_playwright() as pw:
             "source_ig": {"value": "@kopibdg", "source": "https://contoh.id/kopi"}}}]}
         route.fulfill(status=200, headers={**cors, "Content-Type": "application/json"}, body=json.dumps(body))
     p.route("**/event-lengkapi", worker)
-    p.set_content('<html><body><section id="v_list"><div class="adm-hd"><div></div><div class="row"><button id="flCsv">CSV</button></div></div></section></body></html>')
+    p.set_content('<html><body><section id="v_ai"><div class="adm-hd" id="aiEvtHd"><div></div><div class="row"><button id="flCsv">CSV</button></div></div></section></body></html>')
     p.evaluate("""([A,L,W]) => {
       window.IB_CONFIG = { AI_WORKER_URL: "https://dme-ai.test" }; window.IB_ADMIN = { owner: true }; window.msg = () => {}; window.esc = (s) => String(s).replace(/</g, "&lt;");
       window.__upd = []; window.__ins = []; window.__race = false;

@@ -26,9 +26,9 @@ test("nama biasa jadi slug", () => {
   for (const [a, b] of [["For Revenge", "for-revenge"], [" .Feast ", "feast"], ["reality-club", "reality-club"], ["Maliq & D'Essentials", "maliq-d-essentials"]]) assert.equal(keSlug(a), b);
 });
 
-test("menu: tab Artis di panel menaut ke halaman draf Dea, dan halaman itu menaut balik", () => {
+test("menu: halaman DEA-AI di panel menaut ke halaman draf Dea, dan halaman itu menaut balik", () => {
   const idx = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  const sec = idx.slice(idx.indexOf('<section id="v_artis"'), idx.indexOf('<section id="v_sponsor"'));
+  const sec = idx.slice(idx.indexOf('<section id="v_ai"'), idx.indexOf('<section id="v_admins"'));
   assert.ok(sec.length > 100);
   assert.match(sec, /<a [^>]*href="draf-artis\.html"[^>]*>[^<]*Draf[^<]*<\/a>/);
   assert.match(sec, /Pemilik/);

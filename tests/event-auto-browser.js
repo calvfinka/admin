@@ -15,7 +15,7 @@ let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log("GAGAL  " + m);
     const ev = (t, id, st) => ({ title: t, category: "festival", city_id: id, city: "Bandung", event_date: "2026-12-12", end_date: null, price_label: "Rp 100.000", venue: "Gasibu", genre: null, lineup: null, organizer: "Org", description: "Deskripsi cukup panjang untuk event ini.", ticket_url: null, posters: ["https://x/p.jpg"], poster_from: "halaman", source_url: "https://x", catatan: [], status: st });
     r.fulfill({ status: 200, headers: { ...cors, "Content-Type": "application/json" }, body: JSON.stringify({ ok: true, sumber: 5, skipped: [{ title: "Lewat", alasan: "kota belum ada" }], events: [ev("Bandung Rock Festival", 1, "published"), ev("Event Baru Lengkap", 1, "published"), ev("Event Draft Saja", 1, "draft")] }) });
   });
-  await p.setContent(`<html><body><section id="v_list"><div class="adm-hd"><div><h2>Kelola</h2></div><div class="row"><button id="flCsv">CSV</button></div></div><input id="flQ"><div id="items"></div></section></body></html>`);
+  await p.setContent(`<html><body><section id="v_ai"><div class="adm-hd" id="aiEvtHd"><div><h2>Kelola</h2></div><div class="row"><button id="flCsv">CSV</button></div></div><input id="flQ"><div id="items"></div></section></body></html>`);
   const existing = [{ id: 1, title: "Bandung Rock Festival 2026", city_id: 1, event_date: "2026-12-12", end_date: null, status: "published", category: "festival", description: "Deskripsi lama yang cukup panjang untuk dijadikan contoh gaya tulis.", created_at: "2026-11-01" }];
   await p.evaluate((ex) => {
     window.IB_CONFIG = { AI_WORKER_URL: "https://dme-ai.test" }; window.IB_ADMIN = { owner: true };
@@ -51,7 +51,7 @@ let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log("GAGAL  " + m);
   /* centang draft */
   await b.close();
   const p2 = await (await chromium.launch()).newPage();
-  await p2.setContent(`<section id="v_list"><div class="adm-hd"><div class="row"></div></div></section>`);
+  await p2.setContent(`<section id="v_ai"><div class="adm-hd" id="aiEvtHd"><div class="row"></div></div></section>`);
   await p2.evaluate(() => { window.IB_ADMIN = { owner: false }; window.sb = {}; });
   await p2.addScriptTag({ path: path.join(root, "js/event-auto-core.js") }); await p2.addScriptTag({ path: path.join(root, "js/admin-event-auto.js") });
   await p2.waitForTimeout(800);

@@ -205,7 +205,7 @@ function simpan(terbit){
   .then(function(){busy=false})}
 
 function init(){
-  var hd=document.querySelector("#v_list .adm-hd"),row=hd&&hd.querySelector(".row");
+  var hd=document.querySelector("#aiEvtHd"),row=hd&&hd.querySelector(".row");
   if(!row||$("epBtn")||!U())return;
   var b=document.createElement("button");b.type="button";b.id="epBtn";b.className="btn ghost sm";b.textContent="Event dari Poster";
   b.title="Unggah poster atau tempel tautan postingan; Dea membacanya dan menyiapkan draft (khusus Pemilik)";

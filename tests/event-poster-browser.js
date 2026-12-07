@@ -14,7 +14,7 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     const ev = { title: "Bandung Night Market", category: "festival", city_id: 1, city: "Bandung", event_date: "2026-12-12", end_date: null, price_label: "Rp25.000", venue: "Gasibu", genre: null, lineup: "Hindia", organizer: "Kota Hits", description: "Deskripsi acara yang cukup panjang untuk pengujian.", ticket_url: null, posters: [], poster_from: "unggahan", catatan: ["dari poster: cek dulu"], status: "draft", source_ig: "" };
     r.fulfill({ status: 200, headers: { ...cors, "Content-Type": "application/json" }, body: JSON.stringify({ ok: true, event: ev, teks: "BANDUNG NIGHT MARKET 12 DESEMBER", duplikat: dup }) });
   });
-  await p.setContent(`<html><body><section id="v_list"><div class="adm-hd"><div></div><div class="row"><button id="flCsv">CSV</button></div></div></section></body></html>`);
+  await p.setContent(`<html><body><section id="v_ai"><div class="adm-hd" id="aiEvtHd"><div></div><div class="row"><button id="flCsv">CSV</button></div></div></section></body></html>`);
   await p.evaluate(() => {
     window.IB_CONFIG = { AI_WORKER_URL: "https://dme-ai.test" }; window.IB_ADMIN = { owner: true }; window.msg = () => {}; window.esc = (s) => String(s).replace(/</g, "&lt;");
     window.__rows = []; window.__ins = []; window.__up = 0;

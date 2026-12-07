@@ -9,7 +9,7 @@ if(!box||!window.sb||!C)return;
 var $=function(i){return document.getElementById(i)};
 var NF=new Intl.NumberFormat("id-ID"),MON=["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
 var WORKER=((window.IB_CONFIG&&window.IB_CONFIG.AI_WORKER_URL)||"https://dme-ai.calvfinka.workers.dev").replace(/\/+$/,"");
-var S={tab:"ringkas",days:30,stats:null,loading:false,fail:"",rk:"pending",rows:[],total:0,roff:0,rloading:false,rfail:"",open:{},runs:null,rufail:"",health:null,hloading:false,hfail:"",
+var S={tab:"buat",days:30,stats:null,loading:false,fail:"",rk:"pending",rows:[],total:0,roff:0,rloading:false,rfail:"",open:{},runs:null,rufail:"",health:null,hloading:false,hfail:"",
   price:{i:0,o:0},
   pq:"",people:[],ptotal:0,poff:0,pload:false,pfail:"",who:null,chat:null,cload:false,cfail:"",
   sess:[],smore:false,sload:false,sfail:"",sm:"",cur:null};
@@ -159,9 +159,10 @@ function status(){
 
 function render(){
   var rb=$("aiRange");if(rb)rb.hidden=S.tab!=="ringkas";
+  var hub=$("aiHub"),bd=$("aiBody");if(hub)hub.hidden=S.tab!=="buat";if(bd)bd.hidden=S.tab==="buat";
   [].forEach.call(document.querySelectorAll("#aiTabs [data-t]"),function(b){b.classList.toggle("on",b.dataset.t===S.tab)});
   [].forEach.call(document.querySelectorAll("#aiRange [data-d]"),function(b){b.classList.toggle("on",+b.dataset.d===S.days)});
-  var h=S.tab==="ringkas"?summary():S.tab==="orang"?orang():S.tab==="tinjau"?review():S.tab==="latih"?training():S.tab==="log"?(window.DEA_LOG?DEA_LOG.html():'<p class="meta">Modul log belum dimuat. Muat ulang halaman.</p>'):status();
+  var h=S.tab==="buat"?"":S.tab==="ringkas"?summary():S.tab==="orang"?orang():S.tab==="tinjau"?review():S.tab==="latih"?training():S.tab==="log"?(window.DEA_LOG?DEA_LOG.html():'<p class="meta">Modul log belum dimuat. Muat ulang halaman.</p>'):status();
   var b=$("aiBody");if(b)b.innerHTML=h}
 function loadStats(){S.loading=true;S.fail="";render();
   return rpc("admin_ai_stats",{p_days:S.days}).then(function(d){S.stats=d}).catch(function(e){S.fail=e&&e.message||"Gagal"}).then(function(){S.loading=false;render()})}
@@ -220,6 +221,8 @@ box.addEventListener("change",function(e){
   try{localStorage.setItem("gwm_ai_price",JSON.stringify(S.price))}catch(er){}
   render()});
 
+/* Pintasan dari halaman lain (data-ai-tab) membuka tab tertentu */
+document.addEventListener("click",function(e){var b=e.target.closest("[data-ai-tab]");if(b)setTimeout(function(){go(b.getAttribute("data-ai-tab"))},0)});
 /* Muat saat halaman dibuka (lazy): tombol menu atau perubahan atribut hidden */
 function ensure(){if(!box.hidden&&S.tab==="ringkas"&&!S.stats&&!S.loading&&!S.fail)loadStats();else if(!box.hidden)render()}
 new MutationObserver(ensure).observe(box,{attributes:true,attributeFilter:["hidden"]});

@@ -12,7 +12,7 @@ let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log("GAGAL  " + m);
     runs.push(r.request().headers().authorization);
     r.fulfill({ status: 202, headers: { ...cors, "Content-Type": "application/json" }, body: JSON.stringify({ ok: true }) });
   });
-  await p.setContent(`<html><body><section id="v_list"><div class="adm-hd"><div></div><div class="row"><button id="lkBtn">Lengkapi dengan Dea</button></div></div></section></body></html>`);
+  await p.setContent(`<html><body><section id="v_ai"><div class="adm-hd" id="aiEvtHd"><div></div><div class="row"><button id="lkBtn">Lengkapi dengan Dea</button></div></div></section></body></html>`);
   await p.evaluate(() => {
     window.IB_CONFIG = { AI_WORKER_URL: "https://dme-ai.test" }; window.IB_ADMIN = { owner: true }; window.msg = () => {}; window.esc = (s) => String(s).replace(/</g, "&lt;");
     window.__calls = []; window.__catat = [];

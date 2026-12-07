@@ -135,7 +135,7 @@ function tolak(card){
   busy=true;rpc("event_lengkapi_tolak",{p_id:q}).then(function(){busy=false;catatKeputusan(j,{diisi:[],dilewati:[]});muat()},function(er){busy=false;muat(errTeks(er))})}
 
 function init(){
-  var hd=document.querySelector("#v_list .adm-hd"),row=hd&&hd.querySelector(".row");
+  var hd=document.querySelector("#aiEvtHd"),row=hd&&hd.querySelector(".row");
   if(!row||$("aqBtn")||!U())return;
   btn=document.createElement("button");btn.type="button";btn.id="aqBtn";btn.className="btn ghost sm";btn.textContent="Dea di latar belakang";
   btn.title="Serahkan event ke Dea lalu tutup halaman; Dea terus bekerja dan hasilnya menunggu persetujuanmu (khusus Pemilik)";

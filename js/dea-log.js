@@ -1,4 +1,4 @@
-/* Log kerja Dea. Dipakai panel admin (tab AI (Dea) > Log Dea) dan draf-artis.html.
+/* Log kerja Dea. Dipakai panel admin (tab DEA-AI > Log Dea) dan draf-artis.html.
    DEA_LOG.tulis({aksi,status,ringkas,detail,ms}) mencatat satu tindakan lewat RPC dea_log_tulis (supabase/dea_log.sql).
    Gagal mencatat TIDAK pernah mengganggu pekerjaan: catatan disimpan sementara di browser (30 terakhir) dan tetap tampil di tab Log. */
 (function (root) {

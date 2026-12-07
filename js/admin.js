@@ -19,7 +19,7 @@ function tdy(){return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jakarta"})
 function fd(s){if(!s)return"";var d=new Date(s+"T00:00:00");return d.getDate()+" "+MON[d.getMonth()]+" "+d.getFullYear()}
 function slug(t,d){return t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")+"-"+d}
 function pv(u){var p=$("pv");p.style.backgroundImage=u?"url('"+u.replace(/'/g,"%27")+"')":"";p.textContent=u?"":"Tarik poster ke sini atau ketuk untuk memilih (JPG/PNG, otomatis dikecilkan)"}
-var VIEW_TITLES={email:"Email",push:"Notifikasi Push",dash:"Beranda",review:"Persetujuan Event",forum:"Komunitas & Grup",words:"Filter Kata (ID)",sponsor:"Lead Sponsor",iklan:"Iklan & Lencana",list:"Kelola Postingan",blog:"Artikel Blog",arsip:"Arsip Blog",tpljual:"Template",artis:"Artis",stats:"Statistik Situs",form:"Buat / Edit Postingan",admins:"Admin & Akses",ai:"AI (Dea)"};
+var VIEW_TITLES={email:"Email",push:"Notifikasi Push",dash:"Beranda",review:"Persetujuan Event",forum:"Komunitas & Grup",words:"Filter Kata (ID)",sponsor:"Lead Sponsor",iklan:"Iklan & Lencana",list:"Kelola Postingan",blog:"Artikel Blog",arsip:"Arsip Blog",tpljual:"Template",artis:"Artis",stats:"Statistik Situs",form:"Buat / Edit Postingan",admins:"Admin & Akses",ai:"DEA-AI"};
 /* Dialog modal inline pengganti alert/confirm/prompt */
 window.admAsk=function(o){o=o||{};return new Promise(function(res){
   var d=document.createElement("dialog");d.className="aqd adm-dlg";

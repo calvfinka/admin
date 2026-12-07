@@ -75,7 +75,7 @@ function simpan(){
   .catch(function(e){say((e&&e.message)||"Gagal menyimpan.","err")}).then(function(){busy=false})}
 
 function init(){
-  var hd=document.querySelector("#v_list .adm-hd"),row=hd&&hd.querySelector(".row");
+  var hd=document.querySelector("#aiEvtHd"),row=hd&&hd.querySelector(".row");
   if(!row||$("igBtn")||!U())return;
   var b=document.createElement("button");b.type="button";b.id="igBtn";b.className="btn ghost sm";b.textContent="Event dari Instagram";
   b.title="Baca postingan akun penyelenggara lewat Instagram Graph API resmi (khusus Pemilik)";

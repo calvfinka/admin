@@ -78,7 +78,7 @@ function run(){
   .then(function(){busy=false;btn.disabled=false;btn.textContent="Buat Event Otomatis"})}
 
 function init(){
-  var hd=document.querySelector("#v_list .adm-hd"),row=hd&&hd.querySelector(".row");
+  var hd=document.querySelector("#aiEvtHd"),row=hd&&hd.querySelector(".row");
   if(!row||$("eaBtn"))return;
   btn=document.createElement("button");btn.type="button";btn.id="eaBtn";btn.className="btn pri sm";btn.textContent="Buat Event Otomatis";
   btn.title="Dea mencari event/festival/pameran terbaru se-Indonesia dan membuat postingannya otomatis (khusus Pemilik)";

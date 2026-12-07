@@ -173,7 +173,7 @@ function terapkan(cards){
   })}
 
 function init(){
-  var hd=document.querySelector("#v_list .adm-hd"),row=hd&&hd.querySelector(".row");
+  var hd=document.querySelector("#aiEvtHd"),row=hd&&hd.querySelector(".row");
   if(!row||$("lkBtn")||!U())return;
   var b=document.createElement("button");b.type="button";b.id="lkBtn";b.className="btn ghost sm";b.textContent="Lengkapi dengan Dea";
   b.title="Dea mencari data untuk event yang kolomnya masih kosong; kamu menyetujui sebelum disimpan (khusus Pemilik)";

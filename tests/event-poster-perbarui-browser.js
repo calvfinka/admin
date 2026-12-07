@@ -13,7 +13,7 @@ const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     const ev = { title: "Nyanyianfest Majalengka 2026", category: "festival", city_id: 1, city: "Majalengka", event_date: "2026-12-13", end_date: "2026-12-14", price_label: "Rp75.000", venue: "Lapangan Yonif 321, Tenjolayar", genre: "Pop", lineup: "Hindia, Perunggu, Radioska", organizer: "Artatix", description: "Deskripsi baru versi Dea yang cukup panjang.", ticket_url: null, posters: [], poster_from: "unggahan", catatan: [], status: "draft", source_ig: "nyanyianfest" };
     r.fulfill({ status: 200, headers: { ...cors, "Content-Type": "application/json" }, body: JSON.stringify({ ok: true, event: ev, teks: "NYANYIAN FEST", gambar: 1, duplikat: { title: ev.title, event_date: ev.event_date } }) });
   });
-  await p.setContent(`<html><body><section id="v_list"><div class="adm-hd"><div></div><div class="row"><button id="flCsv">CSV</button></div></div></section></body></html>`);
+  await p.setContent(`<html><body><section id="v_ai"><div class="adm-hd" id="aiEvtHd"><div></div><div class="row"><button id="flCsv">CSV</button></div></div></section></body></html>`);
   await p.evaluate(() => {
     window.IB_CONFIG = { AI_WORKER_URL: "https://dme-ai.test" }; window.IB_ADMIN = { owner: true }; window.msg = () => {}; window.esc = (s) => String(s).replace(/</g, "&lt;");
     window.__upd = []; window.__ins = []; window.__up = 0;
