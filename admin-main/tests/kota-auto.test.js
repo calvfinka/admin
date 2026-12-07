@@ -1,0 +1,10 @@
+const K = require("../js/admin-kota-auto.js");
+let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log("GAGAL  " + m); } else console.log("ok     " + m); };
+ok(K.bersih("Kota  Magelang") === "Magelang", "awalan Kota dibuang");
+ok(K.bersih("Kab. Magelang") === "Magelang", "awalan Kab. dibuang");
+ok(K.tebakProvinsi("Magelang") === "Jawa Tengah", "Magelang -> Jawa Tengah");
+ok(K.tebakProvinsi("Kota Bandung") === "Jawa Barat", "Kota Bandung -> Jawa Barat");
+ok(K.tebakProvinsi("Kota Antah Berantah") === "", "kota tak dikenal -> kosong");
+ok(K.cocok([{ id: 1, name: "Kota Magelang" }], "magelang").id === 1, "cocok tanpa peduli awalan/huruf besar");
+ok(K.cocok([{ id: 1, name: "Solo" }], "Surabaya") === null, "tidak cocok -> null");
+process.exit(bad ? 1 : 0);

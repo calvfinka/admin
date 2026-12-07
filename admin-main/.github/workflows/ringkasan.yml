@@ -1,0 +1,51 @@
+# Ringkasan pembaruan seluruh repo ekosistem -> notifikasi push ke HP Pemilik. Satu tempat (repo ini), bukan 8 workflow.
+#  - Harian 20.00 WIB (13:00 UTC): jumlah perubahan per repo + pesan terbaru (24 jam terakhir). Tanpa perubahan = tidak ada kiriman.
+#  - Tiap 15 menit: cek alur kerja yang GAGAL di cabang utama (3 jam terakhir); server mencegah kabar ganda per run.
+#  - Manual: Actions > "Ringkasan pembaruan" > Run workflow (pilih jenis; dry_run = hanya hitung, tidak mengirim).
+# Secret repo (Settings > Secrets and variables > Actions): GH_PANTAU_TOKEN (token baca fine-grained), RINGKASAN_SECRET (sama dengan secret Edge Function).
+# Tanpa RINGKASAN_SECRET langkah dilewati tanpa galat. GitHub dapat menunda cron beberapa menit; jam kirim "sekitar" 20.00.
+name: Ringkasan pembaruan
+on:
+  schedule:
+    - cron: "0 13 * * *"      # 20.00 WIB, ringkasan harian
+    - cron: "*/15 * * * *"    # cek kegagalan deploy
+  workflow_dispatch:
+    inputs:
+      jenis:
+        description: "Jenis kiriman"
+        type: choice
+        options: [harian, gagal]
+        default: harian
+      dry_run:
+        description: "Hanya hitung penerima dan tampilkan isi (tidak mengirim)"
+        type: boolean
+        default: true
+      ulang:
+        description: "Kirim ulang walau tanggal/run ini sudah pernah dikabari"
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency: {group: ringkasan, cancel-in-progress: false}
+jobs:
+  ringkasan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            tools/ringkasan.mjs
+            tools/ringkasan-core.js
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: Susun dan kirim
+        env:
+          GH_TOKEN: ${{ secrets.GH_PANTAU_TOKEN || github.token }}
+          RINGKASAN_SECRET: ${{ secrets.RINGKASAN_SECRET }}
+          FUNCTION_URL: https://jhqkylnqvhrljpaknjcg.supabase.co/functions/v1/push-ringkasan
+          JENIS: ${{ github.event_name == 'workflow_dispatch' && inputs.jenis || (github.event.schedule == '0 13 * * *' && 'harian' || 'gagal') }}
+          DRY: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && '1' || '0' }}
+          ULANG: ${{ github.event_name == 'workflow_dispatch' && inputs.ulang && '1' || '0' }}
+        run: node tools/ringkasan.mjs "$JENIS"

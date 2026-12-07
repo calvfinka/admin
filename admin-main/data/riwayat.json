@@ -1,0 +1,242 @@
+[
+ {
+  "tanggal": "2026-12-07T12:17:02Z",
+  "judul": "update admin dea"
+ },
+ {
+  "tanggal": "2026-12-07T12:03:23Z",
+  "judul": "DEA-AI: gabungkan fitur Dea (event, artis) ke satu halaman"
+ },
+ {
+  "tanggal": "2026-12-06T12:54:33Z",
+  "judul": "pasang notif langsung"
+ },
+ {
+  "tanggal": "2026-12-06T12:07:17Z",
+  "judul": "Ringkasan pembaruan repo sebagai notifikasi push ke HP Pemilik"
+ },
+ {
+  "tanggal": "2026-12-06T10:41:25Z",
+  "judul": "Panel Notifikasi: tab perangkat, template teks, pengumuman, riwayat"
+ },
+ {
+  "tanggal": "2026-12-06T08:49:50Z",
+  "judul": "Tambah Laporan Dea: ringkasan saat admin kembali"
+ },
+ {
+  "tanggal": "2026-12-06T08:37:39Z",
+  "judul": "Panel Template: kartu lipat dan kartu hasil aksi"
+ },
+ {
+  "tanggal": "2026-12-06T07:43:58Z",
+  "judul": "PWA: ikon lebih besar, notifikasi pesanan, config Supabase terpisah"
+ },
+ {
+  "tanggal": "2026-12-06T07:23:04Z",
+  "judul": "PWA: ikon lebih besar, notifikasi pesanan, config Supabase terpisah"
+ },
+ {
+  "tanggal": "2026-12-06T07:16:18Z",
+  "judul": "PWA: ikon lebih besar, notifikasi pesanan, config Supabase terpisah"
+ },
+ {
+  "tanggal": "2026-12-06T06:45:51Z",
+  "judul": "icon PWA background gelap biar keliatan"
+ },
+ {
+  "tanggal": "2026-12-06T06:42:30Z",
+  "judul": "tambah file icon PWA"
+ },
+ {
+  "tanggal": "2026-12-06T06:40:07Z",
+  "judul": "ganti icon PWA jadi logo GoWithDME"
+ },
+ {
+  "tanggal": "2026-12-06T06:38:48Z",
+  "judul": "hapus folder admin-main duplikat"
+ },
+ {
+  "tanggal": "2026-12-06T06:36:14Z",
+  "judul": "pasang admin rapi ke utama"
+ },
+ {
+  "tanggal": "2026-12-06T06:33:53Z",
+  "judul": "pasang admin rapi ke utama"
+ },
+ {
+  "tanggal": "2026-12-06T06:27:11Z",
+  "judul": "pasang admin panel rapi"
+ },
+ {
+  "tanggal": "2026-12-06T06:16:51Z",
+  "judul": "pasang admin panel rapi"
+ },
+ {
+  "tanggal": "2026-12-06T06:08:04Z",
+  "judul": "Rapikan Artikel Blog + traffic pengunjung"
+ },
+ {
+  "tanggal": "2026-12-06T05:54:17Z",
+  "judul": "Rapikan panel template jadi kartu lipat"
+ },
+ {
+  "tanggal": "2026-12-06T04:15:19Z",
+  "judul": "Gabung menu template dan rapikan tampilan HP"
+ },
+ {
+  "tanggal": "2026-12-06T03:57:31Z",
+  "judul": "Gabung menu template jadi satu"
+ },
+ {
+  "tanggal": "2026-12-06T03:50:53Z",
+  "judul": "Revert \"perubahan UI tahap1\""
+ },
+ {
+  "tanggal": "2026-12-06T01:55:14Z",
+  "judul": "Event dari Poster: kolom caption, simpan otomatis sebagai draft"
+ },
+ {
+  "tanggal": "2026-12-05T18:23:36Z",
+  "judul": "Revert \"perubahan UI tahap1\""
+ },
+ {
+  "tanggal": "2026-12-05T18:21:35Z",
+  "judul": "perubahan UI tahap1"
+ },
+ {
+  "tanggal": "2026-12-05T18:09:36Z",
+  "judul": "perubahan UI tahap1"
+ },
+ {
+  "tanggal": "2026-12-05T17:56:56Z",
+  "judul": "Tambah tab Statistik Toola"
+ },
+ {
+  "tanggal": "2026-12-05T12:27:18Z",
+  "judul": "Email tanda terima otomatis"
+ },
+ {
+  "tanggal": "2026-12-05T10:54:44Z",
+  "judul": "Pratinjau produk dari panel admin"
+ },
+ {
+  "tanggal": "2026-12-05T08:50:58Z",
+  "judul": "Pesan toast untuk panel Penjualan"
+ },
+ {
+  "tanggal": "2026-12-05T08:29:38Z",
+  "judul": "Fitur 2: tab Transaksi di Penjualan Template"
+ },
+ {
+  "tanggal": "2026-12-05T08:11:56Z",
+  "judul": "Feat: kelola XML template (tahap 1)"
+ },
+ {
+  "tanggal": "2026-12-05T08:04:09Z",
+  "judul": "Fix: logika owner, tombol debug, set_owner.sql"
+ },
+ {
+  "tanggal": "2026-12-05T07:50:27Z",
+  "judul": "Deploy ulang panel admin"
+ },
+ {
+  "tanggal": "2026-12-05T07:44:10Z",
+  "judul": "Unggah sekaligus terbitkan"
+ },
+ {
+  "tanggal": "2026-12-05T07:39:03Z",
+  "judul": "Lisensi dan katalog template"
+ },
+ {
+  "tanggal": "2026-12-05T06:42:19Z",
+  "judul": "feat: tambah modul penjualan template di admin"
+ },
+ {
+  "tanggal": "2026-12-04T13:32:23Z",
+  "judul": "Perbaiki tab Percakapan: fungsi admin_ai_people dan deteksi galat"
+ },
+ {
+  "tanggal": "2026-12-04T12:57:30Z",
+  "judul": "Buat PIN dari layar login"
+ },
+ {
+  "tanggal": "2026-12-04T12:41:42Z",
+  "judul": "Login langkah kedua: PIN + UI baru"
+ },
+ {
+  "tanggal": "2026-12-04T07:58:20Z",
+  "judul": "Poles UI admin: pencarian cepat Ctrl+K, aktivitas terbaru, filter dan kartu event"
+ },
+ {
+  "tanggal": "2026-12-03T10:38:53Z",
+  "judul": "Admin: sesi passkey bertahan 15 menit"
+ },
+ {
+  "tanggal": "2026-12-03T10:24:46Z",
+  "judul": "Poster: tambah kota baru otomatis dari panel, cache v12"
+ },
+ {
+  "tanggal": "2026-12-03T10:21:20Z",
+  "judul": "Poster: tambah kota baru otomatis dari panel, cache v12"
+ },
+ {
+  "tanggal": "2026-12-03T06:46:23Z",
+  "judul": "Dea draft: saran nama artis saat mengetik"
+ },
+ {
+  "tanggal": "2026-12-03T06:34:57Z",
+  "judul": "Panel Dea draft: rincian per artis, tahap live, banner jeda, tombol Coba lagi, pemakaian pencarian"
+ },
+ {
+  "tanggal": "2026-12-03T06:28:38Z",
+  "judul": "Urutan daftar antrean draf: yang selesai di atas"
+ },
+ {
+  "tanggal": "2026-12-03T06:22:49Z",
+  "judul": "Tanda centang proses antrean draf artis"
+ },
+ {
+  "tanggal": "2026-12-03T05:37:55Z",
+  "judul": "lengkapi: bersih url, tandai gagal"
+ },
+ {
+  "tanggal": "2026-12-03T00:35:09Z",
+  "judul": "Dea di latar belakang (panel)"
+ },
+ {
+  "tanggal": "2026-12-02T18:32:23Z",
+  "judul": "Admin: rundown dirapikan otomatis saat ditempel"
+ },
+ {
+  "tanggal": "2026-12-02T14:36:13Z",
+  "judul": "Lengkapi dengan Dea: poster ikut dilengkapi (pratinjau + unggah setelah disetujui)"
+ },
+ {
+  "tanggal": "2026-12-02T07:46:25Z",
+  "judul": "Admin: kolom rundown event"
+ },
+ {
+  "tanggal": "2026-12-02T07:31:33Z",
+  "judul": "Tes draf artis: ikuti alur terbit otomatis"
+ },
+ {
+  "tanggal": "2026-12-02T07:18:01Z",
+  "judul": "Admin tahap belajar"
+ },
+ {
+  "tanggal": "2026-12-02T06:57:32Z",
+  "judul": "Log kerja Dea: tab Log Dea, pencatatan tindakan, tabel dea_log"
+ },
+ {
+  "tanggal": "2026-12-02T06:52:08Z",
+  "judul": "Lengkapi dengan Dea & draf artis: galat akurat, hasil per event, pindah halaman"
+ },
+ {
+  "tanggal": "2026-12-02T06:36:31Z",
+  "judul": "admin: lengkapi dengan Dea"
+ },
+ {
+  "tanggal": "2026-12-02T06:23:47Z",
+  "judul": "Perbaiki izin menu Notifikasi dan perbarui tes"
+ }
+]

@@ -1,0 +1,47 @@
+# Ringkasan pembaruan seluruh repo ekosistem -> notifikasi push ke HP Pemilik. Satu tempat (repo ini), bukan 8 workflow.
+#  - TIDAK lagi terjadwal. Kabar seketika dikirim workflow notif-push.yml di tiap repo (tiap push ke main dan tiap alur kerja gagal).
+#  - Workflow ini tinggal untuk pemeriksaan MANUAL: Actions > "Ringkasan pembaruan" > Run workflow (pilih jenis; dry_run = hanya hitung, tidak mengirim).
+# Secret repo (Settings > Secrets and variables > Actions): GH_PANTAU_TOKEN (token baca fine-grained), RINGKASAN_SECRET (sama dengan secret Edge Function).
+# Tanpa RINGKASAN_SECRET langkah dilewati tanpa galat.
+name: Ringkasan pembaruan
+on:
+  workflow_dispatch:
+    inputs:
+      jenis:
+        description: "Jenis kiriman"
+        type: choice
+        options: [harian, gagal]
+        default: harian
+      dry_run:
+        description: "Hanya hitung penerima dan tampilkan isi (tidak mengirim)"
+        type: boolean
+        default: true
+      ulang:
+        description: "Kirim ulang walau tanggal/run ini sudah pernah dikabari"
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency: {group: ringkasan, cancel-in-progress: false}
+jobs:
+  ringkasan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            tools/ringkasan.mjs
+            tools/ringkasan-core.js
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: Susun dan kirim
+        env:
+          GH_TOKEN: ${{ secrets.GH_PANTAU_TOKEN || github.token }}
+          RINGKASAN_SECRET: ${{ secrets.RINGKASAN_SECRET }}
+          FUNCTION_URL: https://jhqkylnqvhrljpaknjcg.supabase.co/functions/v1/push-ringkasan
+          JENIS: ${{ inputs.jenis }}
+          DRY: ${{ inputs.dry_run && '1' || '0' }}
+          ULANG: ${{ inputs.ulang && '1' || '0' }}
+        run: node tools/ringkasan.mjs "$JENIS"
