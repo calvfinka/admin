@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-07T17:53:14Z",
+  "judul": "unzip admin"
+ },
+ {
   "tanggal": "2026-12-07T12:17:02Z",
   "judul": "update admin dea"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-12-02T06:36:31Z",
   "judul": "admin: lengkapi dengan Dea"
- },
- {
-  "tanggal": "2026-12-02T06:23:47Z",
-  "judul": "Perbaiki izin menu Notifikasi dan perbarui tes"
  }
 ]
