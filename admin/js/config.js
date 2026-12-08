@@ -21,5 +21,6 @@ window.IB_CONFIG = {
   AFFILIATE_TICKET_BASE: "",
   AD_SLOT_HOME: "",
   AD_SLOT_SIDE: "",
+  VAPID_PUBLIC_KEY: "",                         // kunci PUBLIK VAPID (sama dengan situs utama; bukan rahasia). Dipakai tombol "Aktifkan notifikasi di aplikasi ini" di panel Notifikasi.
   AI_WORKER_URL: "https://dme-ai.calvfinka.workers.dev"  // khusus admin: Worker Dea untuk tab AI > Status model (GET /health, terbuka untuk semua origin)
 };

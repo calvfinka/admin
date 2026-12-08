@@ -159,3 +159,15 @@ Tiap malam ±20.00 WIB HP Pemilik menerima ringkasan perubahan di 8 repo (calvfi
 - Anti-ganda di server (`push_ringkasan_seen`): satu ringkasan per tanggal WIB, satu kabar per kegagalan (repo + nomor run).
 - Pasang: `supabase/admin_push_ringkasan.sql` (jalankan SETELAH `admin_push_kelola.sql`; constraint `push_activity.source` ikut diperbarui), deploy `supabase functions deploy push-ringkasan --no-verify-jwt`, secret `RINGKASAN_SECRET` (Supabase) dan `RINGKASAN_SECRET` + `GH_PANTAU_TOKEN` (GitHub, repo admin).
 - Uji: `node tests/ringkasan.test.js` dan `node tests/push-panel.test.js`. Manual: Actions > "Ringkasan pembaruan" > Run workflow (dry_run), atau tombol "Kirim contoh ringkasan ke HP saya" di panel.
+
+## Generator Sosmed (gambar untuk Instagram, dll.)
+
+Menu **Generator Sosmed** di sidebar (atau buka `/sosmed.html`) membuat gambar siap unggah: **poster di atas**, **judul, tagline, dan poin info di bawah**, kredit `gowithdme.com` di kiri paling bawah dan `info@gowithdme.com` di kanan paling bawah (bisa diubah/ditukar). Ukuran: Feed 4:5, Kotak 1:1, Story 9:16 (dengan jarak aman bawah). Unduh PNG/JPG atau Bagikan langsung dari HP.
+
+- **Supabase**: memakai sesi login panel yang sama dan membaca tabel `events` (+ `cities`, `poster_url`, `extra_posters`). Hanya membaca, tidak menulis apa pun. Belum masuk atau Supabase mati: pakai **Mulai manual**.
+- **Algoritma poin** (`js/sosmed-core.js`): tiap poin (tanggal+jam, lokasi, tiket/harga, line-up, atau gunung/mdpl/level/kuota untuk naik gunung) diberi skor 0-100 dari bobot dasar, kategori, kedekatan tanggal, jenis tiket (gratis naik skor), kelengkapan data, dan panjang teks. Skor tertinggi dicentang otomatis (maks. 2-6), alasannya tampil di tiap poin. Data kosong/"menyusul"/TBA tidak dibuat jadi poin.
+- **Tagline**: tiga pilihan otomatis (Berita dari kalimat pertama deskripsi, Hook per kategori, Ajakan sesuai kondisi tiket/tanggal) dan penanda seperti `KONSER  •  12 HARI LAGI`. Semuanya bisa diedit.
+- **Warna panel**: otomatis dari warna dominan poster, atau Hijau/Hitam/Putih. Caption + tagar juga disiapkan.
+- **Banyak pengisi acara**: kolom Line-up dibaca sesuai format panel (pisah **koma**; `&` dan `x` tidak memecah nama). Lebih dari 3 nama = satu kartu lebar berisi semua nama (maks. 24 pertama + "+N lainnya"), huruf mengecil otomatis. Bila kolom **Rundown** (`Hari | Jam | Acara`) berisi 2 hari atau lebih, line-up ditampilkan **per hari** (slot Open gate/Closing dibuang). Naik gunung: nomor WA pendaftar bisa jadi poin.
+- Poster dari Supabase Storage harus mengizinkan CORS agar bisa diekspor; bila tidak, unggah file posternya lewat tombol di langkah 2.
+- Berkas: `sosmed.html`, `js/sosmed.js` (UI + kanvas), `js/sosmed-core.js` (algoritma). Uji: `node tests/sosmed-core.test.js`.

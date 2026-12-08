@@ -21,6 +21,8 @@ function init(){
       var a=(r.data||[]);$("kbProv").innerHTML='<option value="">Pilih provinsi</option>'+a.map(function(p){return'<option>'+esc(p.name)+'</option>'}).join("");
       if(r.error||!a.length)say("Daftar provinsi tidak bisa dimuat. Tambahkan kota lewat SQL.","err")})};
   $("kbCancel").onclick=function(){show(false)};
+  $("kbName").addEventListener("input",function(){var K=window.KOTA_AUTO,pv=K&&K.tebakProvinsi(this.value),s=$("kbProv");if(!pv||!s||s.value)return;
+    for(var i=0;i<s.options.length;i++)if(K.norm(s.options[i].text)===K.norm(pv)){s.selectedIndex=i;break}});
   $("kbSave").onclick=function(){
     var n=$("kbName").value.trim(),p=$("kbProv").value;
     if(!n||!p)return say("Isi nama kota dan pilih provinsi.","err");

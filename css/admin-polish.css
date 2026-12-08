@@ -155,3 +155,10 @@ body:has(#v_tpljual:not([hidden])) #fab{display:none}
 .adm-hd>.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 @media (max-width:480px){.adm-hd>.row{width:100%}.adm-hd>.row>.btn{flex:1 1 130px;text-align:center;justify-content:center}}
 @media (max-width:399px){.adm-top .logo span:first-of-type{display:none}}
+
+/* Tautan menu "Generator Sosmed" (halaman terpisah sosmed.html) di sidebar: tampil sama seperti tombol menu. */
+.adm-side a.adm-lnk{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;padding:9px 12px;border-radius:10px;color:rgba(255,255,255,.86);font:inherit;font-weight:550;text-decoration:none;position:relative}
+.adm-side a.adm-lnk .i{width:18px;height:18px;flex:none;color:rgba(255,255,255,.55);fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.adm-side a.adm-lnk:hover{background:rgba(255,255,255,.08);color:#fff}
+.adm-side a.adm-lnk:focus-visible{outline:2px solid var(--sun,#FF6A33);outline-offset:1px}
+@media(max-width:899px){.adm-side a.adm-lnk{min-height:48px;padding:12px 14px;gap:14px}.adm-side a.adm-lnk .i{width:20px;height:20px}}

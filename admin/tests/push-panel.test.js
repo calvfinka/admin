@@ -210,7 +210,7 @@ t("Riwayat: kartu ringkasan, tombol contoh (Pemilik) dan sumber 'ringkasan' dibe
   const h0=base();h0.admin_push_activity=ok([{id:9,created_at:"2026-12-06T13:00:00Z",source:"ringkasan",kind:"harian",status:"ok",subs:1,sent:1,dead:0,failed:0,codes:[],note:"Pembaruan hari ini: 5 perubahan di 2 repo",mine:false,email:null}]);
   const m=mount(h0);await settle();await m.click("tab",{t:"riwayat"});await settle();
   const h=m.body.innerHTML;
-  assert.ok(h.includes("Ringkasan pembaruan ke HP")&&h.includes("Kirim contoh ringkasan ke HP saya")&&h.includes("20.00 WIB"));
+  assert.ok(h.includes("Ringkasan pembaruan ke HP")&&h.includes("Kirim contoh ringkasan ke HP saya")&&h.includes("langsung dikirim"));
   assert.ok(h.includes("Terakhir:")&&h.includes("Ringkasan pembaruan · harian"));
 });
 t("Riwayat: staf non-Pemilik tidak melihat tombol contoh",async()=>{
@@ -228,11 +228,11 @@ t("Tombol contoh: memanggil push-ringkasan dengan ringkasan_tes dan data dari ri
   assert.ok(!("url" in b)&&!("path" in b),"alamat tujuan tidak dikirim dari browser");
   assert.ok(m.body.innerHTML.includes("Contoh terkirim ke 1 dari 1 perangkat"));
 });
-t("Tombol contoh: tanpa riwayat.json tetap mengirim (server memakai contoh bawaan); Pemilik tanpa langganan diberi petunjuk",async()=>{
+t("Tombol contoh: tanpa riwayat.json tetap mengirim (server memakai contoh bawaan); Pemilik tanpa langganan aplikasi admin diberi petunjuk",async()=>{
   const m=mount(base(),{invoke:()=>({data:{test:true,subs:0,sent:0,dead:0,failed:0}})});
   await settle();await m.click("tab",{t:"riwayat"});await settle();await m.click("ringtes");await settle();
   assert.deepStrictEqual(m.calls.invoke[0][1],{ringkasan_tes:true});
-  assert.ok(m.body.innerHTML.includes("belum punya perangkat berlangganan")&&m.body.innerHTML.includes("Profil"));
+  assert.ok(m.body.innerHTML.includes("belum mengaktifkan notifikasi")&&m.body.innerHTML.includes("Aktifkan notifikasi di aplikasi ini"));
 });
 t("Tombol contoh: 403 dan Edge Function belum terpasang menampilkan pesan jelas",async()=>{
   const m=mount(base(),{invoke:()=>({error:{message:"x",context:{status:403,json:async()=>({error:"tes ringkasan khusus Pemilik"})}}})});

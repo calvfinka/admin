@@ -61,7 +61,7 @@ function simpan(){
   var picks=Array.prototype.slice.call(document.querySelectorAll(".igPick:checked")).map(function(x){return last.j.hasil[+x.getAttribute("data-i")]});
   if(!picks.length)return say("Centang dulu event yang mau disimpan.","err");
   busy=true;$("igSave").disabled=true;var ok=[],gagal=[];
-  U().allEvents().then(function(fresh){var pool=fresh.slice();
+  (window.KOTA_AUTO?KOTA_AUTO.pastikanSemua(picks.map(function(x){return x.event})):Promise.resolve()).then(function(){return U().allEvents()}).then(function(fresh){var pool=fresh.slice();
     return picks.reduce(function(p,x){return p.then(function(){
       var e=x.event,d=C.cariDuplikat(pool,e);if(d){gagal.push(e.title+": sudah ada");return}
       e.posters=[x.poster_url];

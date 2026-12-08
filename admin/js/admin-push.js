@@ -13,6 +13,7 @@ var PATHS=[["/id/event","Daftar event"],["/id/","Beranda"],["/id/?terbaru=1","Ya
 var S={tab:"ringkas",d:null,load:false,fail:"",note:"",busy:false,selS:{},selT:{},st:null,stFail:"",pp:null,ppFail:"",
   q:{q:"",city:"",status:"all",off:0},subs:null,subsFail:"",subsBusy:false,pickKind:"ping",
   tpl:null,tplFail:"",tplLang:"id",tplEdit:{},act:null,actFail:"",queue:null,queueFail:"",
+  app:{sup:false,perm:"",sub:"",dev:null,busy:false},
   ann:{title:"",body:"",path:"/id/event",city:"",cats:{konser:false,festival:false},lang:"",count:null,countKey:"",busy:false}};
 var timer=null;
 function rpc(fn,a){return window.sb.rpc(fn,a||{}).then(function(r){if(r.error)throw r.error;return r.data})}
@@ -200,6 +201,31 @@ function updateAnn(){
   var pv=body.querySelector&&body.querySelector("#annPv"),ac=body.querySelector&&body.querySelector("#annAct");
   if(pv&&ac){pv.innerHTML=annPv();ac.innerHTML=annAct()}else render()}
 
+/* ---------- Notifikasi di aplikasi admin ini ---------- */
+/* Langganan push milik aplikasi admin sendiri (origin admin), disimpan lewat rpc push_admin_save (khusus Pemilik).
+   Kabar pembaruan repo / deploy gagal dikirim Edge Function push-ringkasan ke langganan ini, bukan ke situs utama. */
+function appRefresh(){
+  var A=window.GWM_PushApp,a=S.app;if(!A)return Promise.resolve();
+  a.sup=A.supported(window);a.perm=a.sup?window.Notification.permission:"";
+  if(!a.sup){a.sub="";if(!box.hidden)render();return Promise.resolve()}
+  return window.navigator.serviceWorker.ready.then(function(reg){return reg.pushManager.getSubscription()}).then(function(sub){
+    a.sub=sub?sub.endpoint:"";
+    if(!isOwner())return;
+    return rpc("push_admin_saya",{p_endpoint:sub?sub.endpoint:null}).then(function(r){
+      a.dev=Number(r&&r.devices)||0;
+      if(sub&&r&&r.this===false){var args=A.toArgs(sub);if(args)return rpc("push_admin_save",args).then(function(){a.dev+=1})}  /* ada di peramban tapi hilang di server: daftarkan lagi */
+    })}).catch(function(){}).then(function(){if(!box.hidden)render()})}
+function appCard(){
+  var A=window.GWM_PushApp,a=S.app;if(!A)return"";
+  var st=A.status({supported:a.sup,perm:a.perm,sub:a.sub});
+  var h='<div class="card"><h3>Notifikasi di aplikasi admin ini</h3><p class="meta">Tiap kamu push ke salah satu repo, atau deploy gagal, kabarnya langsung muncul di aplikasi ini. Diketuk, membuka tab Riwayat.</p>'+
+    '<p class="meta"><b>'+esc(st.teks)+'</b>'+(a.dev!=null?' · '+a.dev+' perangkat admin terdaftar':'')+'</p>';
+  if(!isOwner())return h+'<p class="meta">Khusus Pemilik.</p></div>';
+  var dis=a.busy?' disabled':'';
+  if(st.kode==="aktif")h+='<p><button class="btn ghost" data-a="appoff" type="button" style="width:100%;min-height:44px"'+dis+'>Matikan di perangkat ini</button></p>';
+  else if(st.kode==="mati")h+='<p><button class="btn pri" data-a="appon" type="button" style="width:100%;min-height:44px"'+dis+'>Aktifkan notifikasi di aplikasi ini</button></p>';
+  return h+'</div>'}
+
 /* ---------- Contoh ringkasan ---------- */
 /* Contoh dibuat dari data/riwayat.json repo ini (commit 24 jam terakhir, atau 3 terbaru). Server tetap memvalidasi dan membersihkan ulang. */
 function ringSample(){
@@ -210,7 +236,7 @@ function ringSample(){
   }).catch(function(){return null})}
 function ringMsg(x){
   if(x.error)return"Contoh ditolak: "+x.error;
-  if(x.subs===0)return"Akun Pemilik belum punya perangkat berlangganan. Buka situs utama dengan akun Pemilik di HP, lalu Profil > Notifikasi konser > aktifkan.";
+  if(x.subs===0)return"Aplikasi admin ini belum mengaktifkan notifikasi. Ketuk \"Aktifkan notifikasi di aplikasi ini\" di kartu di atas dulu.";
   return"Contoh terkirim ke "+x.sent+" dari "+x.subs+" perangkat"+(x.dead?(", "+x.dead+" mati dan dihapus"):"")+(x.failed?(", "+x.failed+" gagal (kode "+(x.codes||[]).join(",")+")"):"")+". Cek HP, lalu ketuk untuk membuka tab Riwayat."+(x.preview?' Isi: "'+x.preview+'"':"")}
 
 /* ---------- Tab Riwayat ---------- */
@@ -218,13 +244,13 @@ function ago(ts){return dt(ts)}
 /* Kartu "Ringkasan pembaruan ke HP": penjelasan, kiriman terakhir, dan tombol contoh (Pemilik). Kirim nyata dikerjakan workflow, bukan panel. */
 function ringCard(){
   var last=null;(S.act||[]).some(function(a){if(a.source==="ringkasan"&&a.kind!=="tes"){last=a;return true}return false});
-  var h='<div class="card"><h3>Ringkasan pembaruan ke HP</h3><p class="meta">Tiap malam sekitar 20.00 WIB, HP Pemilik dikabari jumlah perubahan di 8 repo dan pesan terbarunya. Kegagalan deploy dikabari langsung (dicek tiap 15 menit). Tanpa perubahan, tidak ada kiriman. Diketuk, notifikasi membuka tab Riwayat ini.</p>';
+  var h='<div class="card"><h3>Ringkasan pembaruan ke HP</h3><p class="meta">Tiap ada push ke repo ekosistem (admin, gowithdme, search, gowithdme-blog, template-gowithdme, dea-statis, docs, gowithdme-artis), kabarnya langsung dikirim ke aplikasi admin Pemilik. Deploy yang gagal juga dikabari. Commit oleh bot tidak dihitung. Diketuk, notifikasi membuka tab Riwayat ini.</p>';
   h+=last?'<p class="meta">Terakhir: '+ago(last.created_at)+' · '+(last.status==="error"?'<b>gagal</b>':esc(last.status))+(last.kind?' · '+esc(last.kind):'')+(last.note?' · '+esc(last.note):'')+'</p>':'<p class="meta">Belum ada kiriman di 50 catatan terakhir.</p>';
-  if(isOwner())h+='<p><button class="btn pri" data-a="ringtes" type="button" style="width:100%;min-height:44px"'+(S.busy?' disabled':'')+'>Kirim contoh ringkasan ke HP saya</button></p><p class="meta">Contoh memakai pembaruan terbaru repo ini, hanya dikirim ke perangkat akun Pemilik, berjudul [TEST].</p>';
+  if(isOwner())h+='<p><button class="btn pri" data-a="ringtes" type="button" style="width:100%;min-height:44px"'+(S.busy?' disabled':'')+'>Kirim contoh ringkasan ke HP saya</button></p><p class="meta">Contoh memakai pembaruan terbaru repo ini, hanya dikirim ke aplikasi admin milik Pemilik, berjudul [TEST].</p>';
   else h+='<p class="meta">Tombol contoh khusus Pemilik.</p>';
   return h+'</div>'}
 function tabRiwayat(){
-  var h=ringCard()+'<div class="card"><h3>Antrean dan jadwal</h3>';
+  var h=appCard()+ringCard()+'<div class="card"><h3>Antrean dan jadwal</h3>';
   if(S.queueFail)h+='<p class="meta">'+(missing(S.queueFail)?'Belum dipasang.':'Gagal memuat: '+esc(S.queueFail))+'</p>';
   else if(!S.queue)h+='<p class="meta">Memuat…</p>';
   else{var q=S.queue;
@@ -282,7 +308,7 @@ function loadAct(){
 function enter(){
   if(S.tab==="perangkat")return loadSubs(false);
   if(S.tab==="template")return loadTpl();
-  if(S.tab==="riwayat")return loadAct();
+  if(S.tab==="riwayat")return Promise.all([loadAct(),appRefresh()]);
   if(S.tab==="umumkan"&&!S.subs)return loadSubs(false);
   return Promise.resolve()}
 function load(){S.load=true;S.fail="";render();
@@ -321,6 +347,23 @@ body.addEventListener("click",function(ev){
   if(a==="page"){var no=S.q.off+Number(b.dataset.d)*PAGE;S.q.off=Math.max(0,no);return loadSubs(true)}
   if(a==="pickfail"){((S.subs&&S.subs.rows)||[]).forEach(function(s){if(s.fail_count>0)S.selS[s.id]=true});return updateList()}
   if(a==="actreload")return loadAct();
+  if(a==="appon"){
+    var A=window.GWM_PushApp,key=(window.IB_CONFIG||{}).VAPID_PUBLIC_KEY;
+    if(!A||!isOwner()){S.note="Khusus Pemilik.";return render()}
+    if(!A.validKey(key)){S.note="Kunci VAPID publik belum diisi di js/config.js (VAPID_PUBLIC_KEY).";return render()}
+    if(S.app.busy)return;S.app.busy=true;S.note="Meminta izin notifikasi…";render();
+    var izin=window.Notification.requestPermission();   /* dipanggil langsung dari ketukan supaya izin diperbolehkan peramban */
+    return Promise.resolve(izin).then(function(p){S.app.perm=p;if(p!=="granted")throw new Error("izin notifikasi tidak diberikan");return window.navigator.serviceWorker.ready})
+      .then(function(reg){return reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:A.keyBytes(key)})})
+      .then(function(sub){var args=A.toArgs(sub);if(!args)throw new Error("langganan tidak lengkap");return rpc("push_admin_save",args).then(function(){S.app.sub=sub.endpoint})})
+      .then(function(){S.app.busy=false;S.note="Aktif di perangkat ini. Ketuk tombol contoh di bawah untuk memastikan.";return appRefresh()},
+        function(e){S.app.busy=false;S.note="Gagal mengaktifkan: "+msgOf(e);render()})}
+  if(a==="appoff"){
+    if(S.app.busy)return;S.app.busy=true;S.note="Mematikan…";render();
+    return window.navigator.serviceWorker.ready.then(function(reg){return reg.pushManager.getSubscription()}).then(function(sub){
+      if(!sub)return;var ep=sub.endpoint;return sub.unsubscribe().then(function(){return rpc("push_admin_hapus",{p_endpoint:ep})})})
+      .then(function(){S.app.busy=false;S.app.sub="";S.note="Dimatikan di perangkat ini.";return appRefresh()},
+        function(e){S.app.busy=false;S.note="Gagal mematikan: "+msgOf(e);render()})}
   if(a==="ringtes"){
     if(!isOwner()){S.note="Tes ringkasan khusus Pemilik.";return render()}
     if(S.busy)return;S.busy=true;S.note="Mengirim contoh ringkasan ke HP…";render();

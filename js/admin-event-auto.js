@@ -58,7 +58,7 @@ function run(){
       .then(function(res){clearTimeout(to);return res.json().catch(function(){return{}}).then(function(j){if(!res.ok||!j.ok)throw new Error(j.message||("Worker menolak (HTTP "+res.status+")"));return j})},function(e){clearTimeout(to);throw new Error(e&&e.name==="AbortError"?"Pencarian terlalu lama. Coba lagi.":"Worker tidak terjangkau. Cek koneksi.")})
   }).then(function(j){
     step("Ditemukan "+j.events.length+" event yang terverifikasi dari "+j.sumber+" sumber"+(j.sumberDilewati?" ("+j.sumberDilewati+" sumber dilewati karena domainnya sering kamu tolak)":"")+". Mengecek duplikat dan menyimpan…");
-    return allEvents().then(function(fresh){
+    return (window.KOTA_AUTO?KOTA_AUTO.pastikanSemua(j.events):Promise.resolve()).then(function(){return allEvents()}).then(function(fresh){
       var pool=fresh.slice(),saved=[],dups=(j.skipped||[]).slice(),semuaDraft=!!(chk&&chk.checked);
       return j.events.reduce(function(p,ev){return p.then(function(){
         var d=C.cariDuplikat(pool,ev);if(d){dups.push({title:ev.title,alasan:'sudah ada: "'+d.title+'"'});return}

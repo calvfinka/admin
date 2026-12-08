@@ -4,7 +4,7 @@
 (function(){
 var C=window.EVT_AUTO,sbc=window.sb;if(!C||!sbc)return;
 var $=function(i){return document.getElementById(i)},esc=window.esc||function(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};
-var MAXDAY=30,busy=false,box=null,files=[],last=null,pending=null;
+var MAXDAY=30,busy=false,box=null,files=[],last=null,pending=null,retryKota=null;
 function U(){return window.EVT_AUTO_UI}
 function say(t,k){if(window.msg)window.msg(t,k)}
 /* batas harian lunak (hemat kuota model): hitung per hari WIB di browser ini */
@@ -61,7 +61,13 @@ function baca(ov){
   }).then(function(j){quota(1);last={ev:j.event,blobs:blobs,tok:tok,ig:ig,dup:j.duplikat,rows:rows,gambar:j.gambar||0};if(ig&&!j.event.source_ig)j.event.source_ig=ig;
     if(auto&&!j.duplikat&&!(C.mungkinSama&&C.mungkinSama(rows,j.event).length)&&j.event&&j.event.title&&j.event.city_id&&j.event.event_date){preview(j);setTimeout(function(){simpan(false)},60);return}
     preview(j)})
-  .catch(function(e){var m=(e&&e.message)||"Gagal membaca poster.",k=/kota\s*["\u201c\u201d\u2018\u2019\x27]([^"\u201c\u201d\u2018\u2019\x27]{2,60})["\u201c\u201d\u2018\u2019\x27]\s*belum ada/i.exec(m);if(k&&pending)kotaBaru(k[1].trim());else form(m+(/instagram\.com/i.test(pending&&pending.raw||"")&&!(pending&&pending.cap)?" Instagram kadang menolak dibaca otomatis: tempel caption di kolom Caption atau unggah screenshot posternya, lalu baca lagi.":""))}).then(function(){busy=false})}
+  .catch(function(e){var m=(e&&e.message)||"Gagal membaca poster.",k=/kota\s*["\u201c\u201d\u2018\u2019\x27]([^"\u201c\u201d\u2018\u2019\x27]{2,60})["\u201c\u201d\u2018\u2019\x27]\s*belum ada/i.exec(m);if(k&&pending){var nmK=k[1].trim();if(window.KOTA_AUTO&&pending.kotaTry!==nmK.toLowerCase()){pending.kotaTry=nmK.toLowerCase();retryKota=nmK}else kotaBaru(nmK)}else form(m+(/instagram\.com/i.test(pending&&pending.raw||"")&&!(pending&&pending.cap)?" Instagram kadang menolak dibaca otomatis: tempel caption di kolom Caption atau unggah screenshot posternya, lalu baca lagi.":""))}).then(function(){busy=false;if(retryKota){var nk=retryKota;retryKota=null;kotaOtomatis(nk)}})}
+
+/* Kota otomatis: buat kota yang belum ada (provinsi ditebak), lalu baca ulang. Bila provinsi tidak dikenal, tampilkan pilihan provinsi. */
+function kotaOtomatis(nama){
+  var ov=pending;show('<h3>Event dari Poster</h3><p class="meta">Kota "'+esc(nama)+'" belum ada. Menambahkan otomatis…</p>');
+  KOTA_AUTO.ensure(nama).then(function(c){say(c.baru?'Kota "'+c.name+'" dibuat otomatis.':"Kota sudah ada.","ok");baca(ov)})
+  .catch(function(er){if(er&&er.perluProvinsi)kotaBaru(nama);else{say(er.message,"err");form(er.message)}})}
 
 /* Kota di poster belum ada di daftar: tambahkan lewat admin_add_city (cukup pilih provinsi), lalu baca ulang otomatis dengan tautan/gambar yang sama */
 function kotaBaru(nama){
@@ -212,7 +218,7 @@ function simpan(terbit){
   var e=last.ev,og=$("epOrg"),pf=$("epPf")&&$("epPf").files[0];
   if(og&&og.value.trim())e.organizer=og.value.trim().slice(0,120);
   /* cek duplikat lagi dari database tepat sebelum menyimpan */
-  Promise.resolve(pf?kecil(pf).then(function(b){last.blobs=[b]}):0).then(function(){return U().allEvents()}).then(function(fresh){
+  Promise.resolve(pf?kecil(pf).then(function(b){last.blobs=[b]}):0).then(function(){return window.KOTA_AUTO?KOTA_AUTO.pastikan(e):0}).then(function(){return U().allEvents()}).then(function(fresh){
     var d=C.cariDuplikat(fresh,e);if(d)throw new Error('Sudah ada: "'+d.title+'". Tidak disimpan.');
     return kumpulPoster(e,0).then(function(us){var poster=us[0]||"";
       var row=C.buatBaris(Object.assign({},e,{status:terbit?"published":"draft"}),poster,{semuaDraft:!terbit});
