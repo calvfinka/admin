@@ -1,0 +1,23 @@
+name: Auto Deploy Admin
+on:
+  push:
+    paths:
+      - '**.zip'
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip + Hapus Zip + Hapus Duplikat
+        run: |
+          for zip in $(find . -name "*.zip"); do
+            unzip -o "$zip" -d .
+            rm "$zip"
+          done
+      - name: Push hasil bersih
+        run: |
+          git config user.name "dea-bot"
+          git config user.email "dea@bot.com"
+          git add .
+          git commit -m "auto: deploy zip + bersih" || echo "Gak ada perubahan"
+          git push
