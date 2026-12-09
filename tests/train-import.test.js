@@ -136,4 +136,51 @@ t("awal: 5 baris pertama, data pribadi disamarkan, baris kosong dilewati", () =>
   const a = T.awal("\n\nhalo 081234567890\nmail a@b.co\n3\n4\n5\n6\n7", 5);
   assert.strictEqual(a.length, 5); assert.strictEqual(a[0], "halo [telepon]"); assert.strictEqual(a[1], "mail [email]");
 });
+
+t("bersihkan: nomor berformat 081-157-157-157 tersamarkan utuh, nomor biasa tetap benar", () => {
+  assert.strictEqual(T.bersihkan("WA 081-157-157-157 ya").text, "WA [telepon] ya");
+  assert.strictEqual(T.bersihkan("0812-3456-7890 dan +62 812 3456 7890 dan 081234567890").text, "[telepon] dan [telepon] dan [telepon]");
+  assert.strictEqual(T.bersihkan("Telepon: 157").text, "Telepon: 157");
+});
+t("nilai: jawaban biasa tentang gunung = layak", () => {
+  const r = T.nilai("Gunung apa buat pemula?", "Coba Gunung Andong atau Prau. Jalurnya landai, sekitar 3 jam sampai puncak, dan pemandangannya bagus saat pagi.");
+  assert.strictEqual(r.s, "layak"); assert.deepStrictEqual(r.alasan, []);
+});
+t("nilai: topik hukum/uang, janji persentase, dan harga -> perlu dicek dengan alasan", () => {
+  const r = T.nilai("restrukturisasi pinjol", "Dasar hukumnya POJK 10/2022. Pakai format ini biar peluang ACC 60-70%. Biaya sekitar Rp 50.000.");
+  assert.strictEqual(r.s, "cek");
+  ["Menyentuh topik hukum", "Berisi janji atau angka peluang", "Berisi harga yang bisa usang"].forEach(a => assert.ok(r.alasan.includes(a), a));
+});
+t("nilai: terlalu pendek atau penuh penanda samar -> tolak", () => {
+  assert.strictEqual(T.nilai("x", "ya oke").s, "tolak");
+  assert.strictEqual(T.nilai("x", "Hubungi [telepon] atau [email] atau [tautan] atau [akun] sekarang juga").s, "tolak");
+  assert.strictEqual(T.nilai("x", "Kirim ke [email] dan lihat [tautan] untuk info lengkapnya ya, terima kasih banyak.").s, "cek");
+});
+t("nilai: format isian surat [..] banyak -> perlu dicek; penolakan maaf -> perlu dicek", () => {
+  assert.strictEqual(T.nilai("surat", "Nama: [Nama KTP]\nNo: [NIK]\nAlamat: [Alamat lengkap]\nTujuan: [Nama Instansi]\nSalam hangat dan terima kasih.").s, "cek");
+  assert.ok(T.nilai("x", "Maaf, saya tidak bisa membantu dengan permintaan itu saat ini ya.").alasan.includes("Jawaban berupa penolakan atau permintaan maaf"));
+});
+t("susun: pasangan dengan jawaban penuh penanda samar disaring otomatis; status layak/cek dihitung", () => {
+  const e = [
+    { sender: "U", text: "gunung pemula apa?" }, { sender: "Meta AI", text: "Coba Gunung Andong atau Prau, jalurnya landai dan cocok untuk pemula." },
+    { sender: "U", text: "kontak basecamp?" }, { sender: "Meta AI", text: "Hubungi 081234567890, a@b.com, https://x.com/a, https://y.com/b sekarang juga." },
+    { sender: "U", text: "pinjol macet bagaimana?" }, { sender: "Meta AI", text: "Ajukan restrukturisasi ke penyedia pinjol dan sertakan bukti kesulitanmu ya." }
+  ];
+  const r = T.susun({ entries: e, ai: "Meta AI" });
+  assert.strictEqual(r.pairs.length, 2); assert.strictEqual(r.stat.otoTolak, 1);
+  assert.strictEqual(r.stat.layak, 1); assert.strictEqual(r.stat.cek, 1);
+  assert.deepStrictEqual(r.pairs.map(x => x.n), ["layak", "cek"]);
+});
+
+t("polos: markdown ala Meta AI dibuang, isi tetap utuh", () => {
+  const r = T.polos("### 1. Aturan Utama:\n*POJK Nomor 10/2022 tentang LPBBTI*\n\n> \"Saya mengajukan\"\n- *Telepon: 157*\n---\nPakai `kontrak` ya, **penting** sekali.");
+  assert.strictEqual(r, "1. Aturan Utama:\nPOJK Nomor 10/2022 tentang LPBBTI\n\n\"Saya mengajukan\"\n- Telepon: 157\n\nPakai kontrak ya, penting sekali.");
+  assert.strictEqual(T.polos("hitung 5*3 dan 4*2 ya"), "hitung 5*3 dan 4*2 ya");
+  assert.strictEqual(T.polos("file_name_ok dan snake_case"), "file_name_ok dan snake_case");
+});
+t("susun: hasil impor tanpa simbol markdown", () => {
+  const e = [{ sender: "U", text: "gunung pemula?" }, { sender: "Meta AI", text: "### Saran\n*Gunung Andong* cocok untuk pemula, jalurnya landai dan pendek." }];
+  const r = T.susun({ entries: e, ai: "Meta AI" });
+  assert.strictEqual(r.pairs[0].a, "Saran\nGunung Andong cocok untuk pemula, jalurnya landai dan pendek.");
+});
 console.log(n + " tes lulus");

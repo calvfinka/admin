@@ -127,14 +127,39 @@ function rowHtml(r){
   var acts=S.rk==="pending"?'<button class="btn pri sm" data-act="approve" data-id="'+esc(r.id)+'" type="button">Setujui</button><button class="btn ghost sm" data-act="delete" data-id="'+esc(r.id)+'" type="button">Tolak</button>':
     S.rk==="approved"?'<button class="btn ghost sm" data-act="unapprove" data-id="'+esc(r.id)+'" type="button">Batalkan persetujuan</button>':
     '<button class="btn ghost sm" data-act="delete" data-id="'+esc(r.id)+'" type="button">Selesai (hapus)</button>';
-  return'<div class="card sc"><div class="meta"><span class="badge adm">'+esc(C.label(C.MODE,r.mode))+"</span> "+(r.rating===-1?"👎 "+esc(C.label(C.REASON,r.reason||"tanpa")):"👍")+" · "+dt(r.created_at)+"</div>"+
+  var nb="";if(S.rk==="pending"&&window.DEA_IMPORT&&DEA_IMPORT.nilai){var nl=DEA_IMPORT.nilai(r.prompt,r.response);nb=nl.s==="layak"?" · ✅ Layak":nl.s==="cek"?" · ⚠️ Perlu dicek: "+esc(nl.alasan.join(", ")):" · ❌ Sebaiknya ditolak: "+esc(nl.alasan.join(", "))}
+  return'<div class="card sc"><div class="meta"><span class="badge adm">'+esc(C.label(C.MODE,r.mode))+"</span> "+(r.rating===-1?"👎 "+esc(C.label(C.REASON,r.reason||"tanpa")):"👍")+" · "+dt(r.created_at)+nb+"</div>"+
     "<p><b>Pengguna:</b> "+cut(r.prompt,r.id+"p")+"</p><p><b>Dea:</b> "+cut(r.response,r.id+"r")+'</p><div class="row" style="gap:6px;flex-wrap:wrap">'+acts+"</div></div>"}
+/* Setujui massal: hanya baris yang lolos saringan "Layak" (DEA_IMPORT.nilai) di daftar yang sedang dimuat */
+function layakIds(){if(!window.DEA_IMPORT||!DEA_IMPORT.nilai)return[];return S.rows.filter(function(r){return r.rating===1&&!r.approved&&DEA_IMPORT.nilai(r.prompt,r.response).s==="layak"}).map(function(r){return r.id})}
+function bulkBar(){
+  var B=S.bulk,ids=layakIds(),nn=ids.length;
+  if(B&&B.busy)return'<div class="card sc" role="status" aria-live="polite"><b>⏳ Menyetujui… ('+n(B.i)+" dari "+n(B.n)+')</b><div style="height:8px;border-radius:99px;background:rgba(47,124,246,.18);overflow:hidden;margin:8px 0"><span style="display:block;height:100%;width:'+Math.max(2,Math.round(B.i/B.n*100))+'%;background:#2f7cf6"></span></div><p class="meta">Jangan tutup halaman sampai selesai.</p></div>';
+  var info=B&&B.msg?'<p class="meta">'+esc(B.msg)+"</p>":"";
+  return'<div class="card sc"><b>Setujui sekaligus</b><p class="meta">Hanya yang berlabel ✅ Layak di daftar yang sudah dimuat. Yang ⚠️ Perlu dicek tetap kamu tinjau satu per satu.</p>'+info+
+    '<div class="row"><button class="btn pri" data-bulk="1" type="button"'+(nn?"":" disabled")+">Setujui Semua yang Layak ("+n(nn)+")</button></div></div>"}
+function bulkRun(){
+  var ids=layakIds();if(!ids.length||(S.bulk&&S.bulk.busy))return;
+  askConfirm("Setujui "+n(ids.length)+" contoh yang berlabel Layak? Setelah disetujui, Dea mulai memakainya sebagai contoh gaya jawaban.","Ya, setujui").then(function(y){
+    if(!y)return;
+    var B=S.bulk={busy:true,i:0,n:ids.length,msg:""},done={};render();
+    function next(){
+      if(B.i>=ids.length)return Promise.resolve();
+      var id=ids[B.i];
+      return rpc("admin_ai_review_set",{p_id:id,p_action:"approve"}).then(function(){done[id]=1;B.i++;if(B.i%5===0||B.i===ids.length)render();return next()})}
+    next().then(function(){
+      S.rows=S.rows.filter(function(r){return!done[r.id]});S.total=Math.max(0,S.total-B.i);S.stats=null;S.runs=null;
+      S.bulk={busy:false,msg:"Berhasil! "+n(B.i)+" contoh disetujui."};render();if(window.toast)toast("Berhasil! "+n(B.i)+" contoh disetujui.")
+    }).catch(function(er){
+      S.rows=S.rows.filter(function(r){return!done[r.id]});S.total=Math.max(0,S.total-B.i);S.stats=null;S.runs=null;
+      S.bulk={busy:false,msg:"Berhenti di "+n(B.i)+" dari "+n(ids.length)+". Coba lagi, yang sudah disetujui tidak akan ke-double."};render()})})}
 function review(){
   var seg='<div class="seg" id="aiRk">'+Object.keys(RK).map(function(k){return'<button class="tab'+(k===S.rk?" on":"")+'" data-rk="'+k+'" type="button">'+RK[k]+"</button>"}).join("")+"</div>";
   var note='<p class="meta">Hanya pasangan tanya-jawab yang sengaja dinilai pengguna, nomor telepon/email sudah disamarkan di database. <b>Setujui</b> = Dea memakainya sebagai contoh gaya jawaban; <b>Tolak</b> menghapusnya. Tinjau dulu: tolak yang berisi data pribadi, fakta usang (jadwal/harga), atau jawaban yang sebenarnya kurang bagus.</p>';
   if(S.rfail)return seg+failBox(S.rfail,"review");
+  var bulk=S.rk==="pending"?bulkBar():"";
   var list=S.rows.length?S.rows.map(rowHtml).join(""):(S.rloading?'<p class="meta">Memuat…</p>':'<p class="meta">Tidak ada data di daftar ini.</p>');
-  return seg+note+list+(S.rows.length<S.total?'<div class="row"><button class="btn ghost" data-more="1" type="button">Muat lagi ('+n(S.total-S.rows.length)+" lagi)</button></div>":"")}
+  return seg+note+bulk+list+(S.rows.length<S.total?'<div class="row"><button class="btn ghost" data-more="1" type="button">Muat lagi ('+n(S.total-S.rows.length)+" lagi)</button></div>":"")}
 
 /* ---- Pelatihan ---- */
 function training(){
@@ -202,11 +227,12 @@ box.addEventListener("click",async function(e){
     b.disabled=true;
     rpc("admin_ai_person_delete",{p_user:S.who.user_id||null,p_device:S.who.user_id?null:S.who.device}).then(function(){S.who=null;S.cur=null;S.chat=null;S.sess=[];S.people=[];loadPeople();if(window.toast)toast("Riwayat dihapus.")})
       .catch(function(er){b.disabled=false;if(window.msg)msg(window.friendlyErr?friendlyErr(er):(er&&er.message)||"Gagal","err")});return}
-  if(b.dataset.rk){S.rk=b.dataset.rk;loadReview();return}
+  if(b.dataset.rk){S.rk=b.dataset.rk;S.bulk=null;loadReview();return}
   if(b.dataset.rkGo){S.rk=b.dataset.rkGo;S.tab="tinjau";loadReview();return}
   if(b.dataset.more){loadReview(true);return}
   if(b.dataset.exp){S.open[b.dataset.exp]=1;render();return}
   if(b.dataset.retry){var k=b.dataset.retry;if(k==="stats")loadStats();else if(k==="review")loadReview();else if(k==="runs")loadRuns();else if(k==="people")loadPeople();else if(k==="chat")loadChat();else if(k==="sess")loadSessions();else loadHealth();return}
+  if(b.dataset.bulk){bulkRun();return}
   if(b.dataset.act){
     var act=b.dataset.act,id=b.dataset.id;
     if(act==="delete"&&!await askConfirm(S.rk==="pending"?"Tolak dan hapus contoh ini?":"Hapus baris ini dari daftar?"))return;

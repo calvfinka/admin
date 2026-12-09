@@ -69,6 +69,16 @@
     return { format: format, entries: entries, senders: senders, ai: ai };
   }
 
+  /* teks polos: buang format markdown ala Meta AI (### judul, *tebal*, > kutipan, ---, `kode`) supaya Dea tidak menirunya */
+  function polos(t) {
+    t = String(t == null ? "" : t);
+    t = t.replace(/^[ \t]*```.*$/gm, "").replace(/^[ \t]*(?:-{3,}|_{3,}|\*{3,})[ \t]*$/gm, "");
+    t = t.replace(/^[ \t]*#{1,6}[ \t]*/gm, "").replace(/^[ \t]*>[ \t]?/gm, "");
+    t = t.replace(/(^|[\s(\[])(\*{1,3}|_{1,2}|~)(?=\S)([^*\n]*?\S)\2(?=$|[\s.,;:!?)\]])/gm, "$1$3");
+    t = t.replace(/`([^`\n]+)`/g, "$1");
+    return t.replace(/\n{3,}/g, "\n\n").trim();
+  }
+
   /* ---------- core: bersihkan ---------- */
   function esc(s) { return String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
   function daftarNama(str, senders, ai) {
@@ -84,7 +94,7 @@
     var c = { tautan: 0, email: 0, telepon: 0, angka: 0, nama: 0 }, t = String(text == null ? "" : text);
     t = t.replace(/(?:https?:\/\/|www\.)[^\s<>")\]]+/gi, function () { c.tautan++; return "[tautan]"; });
     t = t.replace(/[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}/g, function () { c.email++; return "[email]"; });
-    t = t.replace(/(?:\+?62|0)[\s.\-]?8\d{1,2}[\s.\-]?\d{3,4}[\s.\-]?\d{3,5}/g, function () { c.telepon++; return "[telepon]"; });
+    t = t.replace(/(?:\+?62|0)[\s.\-]?8\d{1,2}(?:[\s.\-]?\d{3,5}){2,3}/g, function () { c.telepon++; return "[telepon]"; });
     t = t.replace(/\+\d[\d\s().\-]{7,}\d/g, function () { c.telepon++; return "[telepon]"; });
     t = t.replace(/\d{10,}/g, function () { c.angka++; return "[angka]"; });
     t = t.replace(/@[\p{L}\p{N}_.]{2,}/gu, function () { c.nama++; return "[nama]"; });
@@ -93,6 +103,37 @@
       t = t.replace(re, function () { c.nama++; return "[nama]"; });
     });
     return { text: t, c: c };
+  }
+
+
+  /* ---------- core: saringan otomatis (Layak / Perlu dicek / Tolak) ----------
+     Aturan sederhana, tanpa AI dan tanpa server. Dipakai di pratinjau impor DAN di tab Tinjau Jawaban.
+     Mengenali penanda hasil pembersihan di browser maupun di database: [tautan] [email] [telepon] [angka] [akun] [nama]. */
+  var RE_PH = /\[(tautan|email|telepon|angka|akun|nama)\]/g;
+  var RE_ISIAN = /\[(?!(?:tautan|email|telepon|angka|akun|nama)\])[^\]\n]{2,40}\]/g;
+  var RISIKO = [
+    ["hukum", /\b(pasal|undang[- ]?undang|uu\s?(no|nomor)?\s?\d|pojk|perpres|perda|pidana|perdata|gugat\w*|somasi|hukum|ojk)\b/i],
+    ["uang", /\b(pinjol|pinjaman|utang|hutang|bunga|investasi|saham|kripto|reksa ?dana|kredit|cicilan|asuransi|restrukturisasi|rekening)\b/i],
+    ["kesehatan", /\b(obat|dosis|diagnosis|penyakit|resep|gejala|antibiotik|suntik|operasi)\b/i]
+  ];
+  var RE_JANJI = /(\d{1,3}\s?[-\u2013]\s?\d{1,3}\s?%|\bpeluang\b[^.\n]{0,40}\d+\s?%|\bdijamin\b|\bpasti (acc|berhasil|menang|disetujui)\b|\bgaransi\b)/i;
+  var RE_HARGA = /(\brp\.?\s?\d|\b\d+([.,]\d+)?\s?(ribu|juta|jt|rb)\b)/i;
+  var RE_MAAF = /^(maaf|mohon maaf|sorry|i can'?t|saya tidak bisa)/i;
+  function nilai(tanya, jawab) {
+    var a = String(jawab == null ? "" : jawab), tolak = [], cek = [];
+    var tanpaSpasi = a.replace(/\s+/g, ""), ph = (a.match(RE_PH) || []).length;
+    var phLen = (a.match(RE_PH) || []).join("").length;
+    if (tanpaSpasi.length < 25) tolak.push("Jawaban terlalu pendek");
+    if (ph >= 4 || (ph >= 1 && tanpaSpasi.length && phLen / tanpaSpasi.length > 0.25)) tolak.push("Terlalu banyak data yang disamarkan");
+    if (tolak.length) return { s: "tolak", alasan: tolak };
+    if (ph >= 2) cek.push("Ada beberapa data yang disamarkan");
+    if ((a.match(RE_ISIAN) || []).length >= 4) cek.push("Berisi format isian [...]");
+    RISIKO.forEach(function (r) { if (r[1].test(a) || r[1].test(String(tanya || ""))) cek.push("Menyentuh topik " + r[0]); });
+    if (RE_JANJI.test(a)) cek.push("Berisi janji atau angka peluang");
+    if (RE_HARGA.test(a)) cek.push("Berisi harga yang bisa usang");
+    if (RE_MAAF.test(a.trim())) cek.push("Jawaban berupa penolakan atau permintaan maaf");
+    if (a.length > 3000) cek.push("Sangat panjang");
+    return cek.length ? { s: "cek", alasan: cek } : { s: "layak", alasan: [] };
   }
 
   /* ---------- core: pasangkan + susun ---------- */
@@ -106,21 +147,24 @@
       var isAi = e.sender === ai, last = turns[turns.length - 1];
       if (last && last.sender === e.sender) last.text += "\n" + e.text; else turns.push({ sender: e.sender, ai: isAi, text: e.text });
     });
-    var st = { turns: turns.length, pasangan: 0, tanyaKosong: 0, pendek: 0, panjang: 0, dobel: 0, terpotongMaks: 0, bersih: { tautan: 0, email: 0, telepon: 0, angka: 0, nama: 0 } };
+    var st = { turns: turns.length, pasangan: 0, otoTolak: 0, layak: 0, cek: 0, tanyaKosong: 0, pendek: 0, panjang: 0, dobel: 0, terpotongMaks: 0, bersih: { tautan: 0, email: 0, telepon: 0, angka: 0, nama: 0 } };
     var pairs = [], seen = {};
     for (var i = 1; i < turns.length; i++) {
       if (!turns[i].ai || turns[i - 1].ai) continue;
       st.pasangan++;
-      var p = bersihkan(turns[i - 1].text, names), a = bersihkan(turns[i].text, names);
+      var p = bersihkan(polos(turns[i - 1].text), names), a = bersihkan(polos(turns[i].text), names);
       if (sisa(p.text).length < 2) { st.tanyaKosong++; continue; }
       if (a.text.trim().length < minJawab || sisa(a.text).length < 2) { st.pendek++; continue; }
       if (p.text.length > MAX_LEN || a.text.length > MAX_LEN) { st.panjang++; continue; }
+      var nl = nilai(p.text, a.text);
+      if (nl.s === "tolak") { st.otoTolak++; continue; }
       var k = p.text + "\u0000" + a.text;
       if (seen[k]) { st.dobel++; continue; }
       seen[k] = 1;
       if (pairs.length >= maks) { st.terpotongMaks++; continue; }
       ["tautan", "email", "telepon", "angka", "nama"].forEach(function (f) { st.bersih[f] += p.c[f] + a.c[f]; });
-      pairs.push({ p: p.text, a: a.text });
+      st[nl.s]++;
+      pairs.push({ p: p.text, a: a.text, n: nl.s, why: nl.alasan });
     }
     return { pairs: pairs, stat: st };
   }
@@ -157,7 +201,7 @@
     return rapikan(raw).split("\n").filter(function (l) { return l.trim(); }).slice(0, n || 5).map(function (l) { return bersihkan(l.length > 110 ? l.slice(0, 110) + "…" : l, []).text; });
   }
 
-  var core = { galat: galat, jenisKirim: jenisKirim, awal: awal, CONTOH: CONTOH, baca: baca, bersihkan: bersihkan, susun: susun, daftarNama: daftarNama, nameDefault: nameDefault, MODES: MODES, MAX_LEN: MAX_LEN };
+  var core = { polos: polos, nilai: nilai, galat: galat, jenisKirim: jenisKirim, awal: awal, CONTOH: CONTOH, baca: baca, bersihkan: bersihkan, susun: susun, daftarNama: daftarNama, nameDefault: nameDefault, MODES: MODES, MAX_LEN: MAX_LEN };
   if (typeof module !== "undefined" && module.exports) module.exports = core;
   if (typeof document === "undefined") return;
 
@@ -322,10 +366,10 @@
     if (!S.ai) { o += '<p class="meta">Pilih dulu siapa yang AI supaya tanya-jawab bisa dipasangkan.</p><div class="row"><button class="btn ghost" data-imp="batal" type="button"' + dis + '>Batal</button></div></div>'; return o; }
     var b = st.bersih;
     o += '<div class="kps"><div class="kp"><small>Siap masuk</small><b>' + nf(R.pairs.length) + '</b></div><div class="kp"><small>Pasangan ditemukan</small><b>' + nf(st.pasangan) + '</b></div></div>' +
-      '<p class="meta">Disamarkan: ' + nf(b.nama) + ' nama, ' + nf(b.telepon) + ' telepon, ' + nf(b.email) + ' email, ' + nf(b.tautan) + ' tautan, ' + nf(b.angka) + ' angka panjang.' +
-      ' Dilewati: ' + nf(st.pendek) + ' jawaban terlalu pendek, ' + nf(st.tanyaKosong) + ' pertanyaan kosong, ' + nf(st.panjang) + ' lebih dari 4000 karakter, ' + nf(st.dobel) + ' dobel' + (st.terpotongMaks ? ", " + nf(st.terpotongMaks) + " melebihi batas maks" : "") + '.</p>';
+      '<p class="meta">Saringan: <b style="color:var(--ok)">✅ ' + nf(st.layak) + ' layak</b> · <b style="color:var(--soon)">⚠️ ' + nf(st.cek) + ' perlu dicek</b>. Yang layak bisa disetujui sekaligus di Tinjau Jawaban.</p><p class="meta">Disamarkan: ' + nf(b.nama) + ' nama, ' + nf(b.telepon) + ' telepon, ' + nf(b.email) + ' email, ' + nf(b.tautan) + ' tautan, ' + nf(b.angka) + ' angka panjang.' +
+      ' Dilewati: ' + nf(st.otoTolak) + ' disaring otomatis (terlalu banyak data disamarkan), ' + nf(st.pendek) + ' jawaban terlalu pendek, ' + nf(st.tanyaKosong) + ' pertanyaan kosong, ' + nf(st.panjang) + ' lebih dari 4000 karakter, ' + nf(st.dobel) + ' dobel' + (st.terpotongMaks ? ", " + nf(st.terpotongMaks) + " melebihi batas maks" : "") + '.</p>';
     if (R.pairs.length) o += '<p class="meta"><b>Pratinjau</b> (' + Math.min(8, R.pairs.length) + ' pertama, sudah dibersihkan):</p>' + R.pairs.slice(0, 8).map(function (x) {
-      return '<div class="card sc"><p><b>Pengguna:</b> ' + E(cut(x.p, 300)) + '</p><p><b>Dea:</b> ' + E(cut(x.a, 400)) + '</p></div>'; }).join("");
+      return '<div class="card sc"><p class="meta">' + (x.n === "layak" ? "✅ Layak" : "⚠️ Perlu dicek: " + E(x.why.join(", "))) + '</p><p><b>Pengguna:</b> ' + E(cut(x.p, 300)) + '</p><p><b>Dea:</b> ' + E(cut(x.a, 400)) + '</p></div>'; }).join("");
     else { var g = galat("nol", { pilihAi: true }); o += kartu("err", "❌", g.judul, g.isi); }
     o += '<div class="row" style="gap:8px">' +
       (R.pairs.length ? '<button class="btn pri" data-imp="setuju" type="button"' + dis + '>' + (sibuk ? "Memproses..." : "Setuju, masukkan " + nf(R.pairs.length) + " contoh") + '</button>' : "") +
