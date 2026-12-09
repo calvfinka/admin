@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-09T10:31:48Z",
+  "judul": "tambah auto deploy"
+ },
+ {
   "tanggal": "2026-12-08T04:47:17Z",
   "judul": "Tambah Generator Sosmed"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-12-02T07:46:25Z",
   "judul": "Admin: kolom rundown event"
- },
- {
-  "tanggal": "2026-12-02T07:31:33Z",
-  "judul": "Tes draf artis: ikuti alur terbit otomatis"
  }
 ]
