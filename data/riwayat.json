@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-09T10:38:30Z",
+  "judul": "deploy: sosmed-v2"
+ },
+ {
   "tanggal": "2026-12-09T10:31:48Z",
   "judul": "tambah auto deploy"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-12-02T14:36:13Z",
   "judul": "Lengkapi dengan Dea: poster ikut dilengkapi (pratinjau + unggah setelah disetujui)"
- },
- {
-  "tanggal": "2026-12-02T07:46:25Z",
-  "judul": "Admin: kolom rundown event"
  }
 ]
