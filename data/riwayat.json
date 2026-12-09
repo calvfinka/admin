@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-09T21:45:39Z",
+  "judul": "menu Temp Mail"
+ },
+ {
   "tanggal": "2026-12-09T16:37:02Z",
   "judul": "tambah fitur impor chat v2"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-12-03T06:34:57Z",
   "judul": "Panel Dea draft: rincian per artis, tahap live, banner jeda, tombol Coba lagi, pemakaian pencarian"
- },
- {
-  "tanggal": "2026-12-03T06:28:38Z",
-  "judul": "Urutan daftar antrean draf: yang selesai di atas"
  }
 ]
