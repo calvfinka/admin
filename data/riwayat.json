@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-09T12:26:53Z",
+  "judul": "Saringan Layak + setujui massal + perbaikan telepon"
+ },
+ {
   "tanggal": "2026-12-09T12:04:18Z",
   "judul": "Impor chat: pesan galat, loading, progres, parser lebih longgar"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-12-03T06:22:49Z",
   "judul": "Tanda centang proses antrean draf artis"
- },
- {
-  "tanggal": "2026-12-03T05:37:55Z",
-  "judul": "lengkapi: bersih url, tandai gagal"
  }
 ]
