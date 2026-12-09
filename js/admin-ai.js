@@ -144,7 +144,7 @@ function training(){
   return'<div class="kps">'+kpi("Siap diekspor",n(R.ready),"","Disetujui dan belum diekspor")+kpi("Sudah diekspor",n(R.exported))+"</div>"+
     card("Riwayat ekspor / fine-tune",(R.runs||[]).length?'<div class="hb">'+R.runs.map(function(x){return'<div class="hr"><span class="hl">'+esc(ST[x.status]||x.status)+(x.model_name?" · "+esc(x.model_name):"")+"<small>"+dt(x.created_at)+"</small></span><b>"+n(x.example_count)+" <small>contoh</small></b></div>"}).join("")+"</div>":'<p class="meta">Belum ada ekspor.</p>',
       "Few-shot (contoh di prompt) langsung aktif begitu jawaban disetujui; ekspor hanya untuk fine-tune.")+
-    '<div class="card sc"><h3>Cara ekspor</h3><p class="meta">Dari terminal (kunci <code>TRAINING_ADMIN_KEY</code> ada di Supabase secrets):</p><p><code>curl -H "x-admin-key: $KEY" "https://&lt;ref&gt;.supabase.co/functions/v1/export-training?limit=500" -o train.jsonl</code></p><p class="meta">Panduan lengkap: <code>PEMBELAJARAN.md</code> di repo ai.gowithdme.com.</p></div>'}
+    '<div class="card sc"><h3>Cara ekspor</h3><p class="meta">Dari terminal (kunci <code>TRAINING_ADMIN_KEY</code> ada di Supabase secrets):</p><p><code>curl -H "x-admin-key: $KEY" "https://&lt;ref&gt;.supabase.co/functions/v1/export-training?limit=500" -o train.jsonl</code></p><p class="meta">Panduan lengkap: <code>PEMBELAJARAN.md</code> di repo ai.gowithdme.com.</p></div>'+(window.DEA_IMPORT?'<div id="deaImp">'+DEA_IMPORT.html()+'</div>':"")}
 
 /* ---- Status model ---- */
 function status(){
