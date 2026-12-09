@@ -101,6 +101,59 @@
     return d.replace(/^(\d{4})(\d{4})(\d+)$/, "$1 $2 $3");
   }
 
+  /* ---------- pengelompokan artis ala akun informasi event ----------
+     Tiga tingkat: 1 = headliner (paling besar), 2 = utama, 3 = pendukung (paling kecil).
+     Sumber penentu, berurutan dari yang paling dipercaya:
+       a) penanda eksplisit di kolom Line-up, mis. "Headliner: A, B | Guest Star: C | Supporting: D, E"
+       b) urutan slot di Rundown (penampil yang tampil lebih malam = bintang lebih besar)
+       c) urutan isian Line-up (nama pertama dianggap paling besar, kebiasaan admin)
+     Tidak ada data popularitas di database, jadi tidak ada yang "ditebak" dari nama. */
+  var PENANDA = [
+    [1, /^(headliner|head\s*liner|bintang\s*utama|main\s*act|main\s*star|utama)$/i],
+    [2, /^(guest\s*star|special\s*guest|bintang\s*tamu|guest|co-?headliner|featuring|feat)$/i],
+    [3, /^(supporting(\s*act)?|support|pendukung|opening(\s*act)?|pembuka|and\s*more|dan\s*lainnya)$/i]
+  ];
+  function penandaEksplisit(raw) {
+    var segs = String(raw || "").split(/\n|\|/).map(bersih).filter(Boolean), out = { 1: [], 2: [], 3: [] }, ada = false;
+    segs.forEach(function (sg) {
+      var m = /^([^:–—]{3,24}?)\s*[:–—]\s*(.+)$/.exec(sg), kelas = 0;
+      if (m) PENANDA.forEach(function (pn) { if (pn[1].test(bersih(m[1]))) kelas = pn[0]; });
+      if (kelas) { ada = true; daftarNama(m[2]).forEach(function (n) { out[kelas].push(n); }); }
+      else daftarNama(sg).forEach(function (n) { out[2].push(n); });
+    });
+    return ada ? out : null;
+  }
+  function ukuranTingkat(n) {
+    var t1 = n <= 3 ? n : n <= 6 ? 2 : n <= 12 ? 3 : 4, sisa = n - t1, t3 = n <= 6 ? 0 : Math.round(sisa * 0.5);
+    return [t1, sisa - t3, t3];
+  }
+  function kelompokLineup(e) {
+    var nama = daftarNama(String(e.lineup || "").replace(/(^|\n|\|)\s*[^:\n|]{3,24}?\s*:/g, "$1 ")), sumber = "urutan isian", out;
+    var eks = penandaEksplisit(e.lineup);
+    if (eks) {
+      var tot = eks[1].length + eks[2].length + eks[3].length;
+      return { sumber: "penanda di kolom Line-up", total: tot, tingkat: [1, 2, 3].map(function (k) { return { kelas: k, nama: eks[k] }; }).filter(function (t) { return t.nama.length; }) };
+    }
+    /* b) urutan rundown, dipakai bila memuat >= 60% nama di Line-up */
+    var hari = rundownHari(e.rundown).filter(function (d) { return d.acts.length; }), peringkat = {}, cocok = 0;
+    if (hari.length && nama.length) {
+      hari.forEach(function (d) {
+        d.acts.forEach(function (a, i) { var k = a.toLowerCase(); if (!(k in peringkat) || i / Math.max(1, d.acts.length - 1) > peringkat[k]) peringkat[k] = d.acts.length > 1 ? i / (d.acts.length - 1) : 1; });
+      });
+      nama.forEach(function (n) { if (n.toLowerCase() in peringkat) cocok++; });
+      if (cocok / nama.length >= 0.6) {
+        sumber = "urutan tampil di Rundown";
+        nama = nama.map(function (n, i) { return { n: n, r: n.toLowerCase() in peringkat ? peringkat[n.toLowerCase()] : -1, i: i }; })
+          .sort(function (x, y) { return y.r - x.r || x.i - y.i; }).map(function (o) { return o.n; });
+      }
+    }
+    var uk = ukuranTingkat(nama.length), mulai = 0;
+    out = uk.map(function (k, i) { var t = { kelas: i + 1, nama: nama.slice(mulai, mulai + k) }; mulai += k; return t; }).filter(function (t) { return t.nama.length; });
+    return { sumber: sumber, total: nama.length, tingkat: out };
+  }
+  /* Teks yang bisa diedit: satu baris = satu tingkat (baris 1 paling besar). */
+  function teksTingkat(kel) { return kel.tingkat.map(function (t) { return t.nama.slice(0, 24).join(" • "); }).join("\n"); }
+
   function infoHarga(e) {
     var l = bersih(e.price_label), url = bersih(e.ticket_url);
     if (!l) return url ? { jenis: "tiket", teks: "Tiket tersedia online" } : null;
@@ -135,7 +188,7 @@
     var dekat = hari != null && hari >= 0 && hari <= 7, lewat = hari != null && hari < 0, out = [];
     function tambah(key, label, value, skor, alasan, opsi) {
       value = String(value == null ? "" : value).split("\n").map(bersih).filter(Boolean).join("\n"); if (!value) return;
-      if (opsi && opsi.penuh) { out.push({ key: key, label: label, value: value, skor: Math.max(0, Math.round(skor)), alasan: alasan.join("; "), penuh: true, maks: opsi.maks || 4 }); return; }
+      if (opsi && opsi.penuh) { out.push({ key: key, label: label, value: value, skor: Math.max(0, Math.round(skor)), alasan: alasan.join("; "), penuh: true, maks: opsi.maks || 4, tingkat: !!opsi.tingkat }); return; }
       if (value.length > 80) { value = potong(value, 80); alasan.push("teks panjang dipotong"); skor -= 16; }
       else if (value.length > 48) { skor -= 8; alasan.push("teks agak panjang"); }
       out.push({ key: key, label: label, value: value, skor: Math.max(0, Math.round(skor)), alasan: alasan.join("; ") });
@@ -189,10 +242,11 @@
       al = ["nama bintang tamu menarik penggemar"]; sk = DASAR.lineup;
       if (pentas) { sk += 18; al.push("kategori ini dipilih karena penampilnya"); }
       if (kat === "seminar") { sk += 14; al.push("pembicara menentukan nilai acara"); }
-      if (nama.length > 3) {
-        sk += Math.min(8, nama.length); al.push(nama.length + " nama: semua ditampilkan dalam kartu lebar" + (nama.length > 24 ? " (24 pertama + sisanya)" : ""));
-        var tampil = nama.slice(0, 24).join(" • ") + (nama.length > 24 ? " • +" + (nama.length - 24) + " lainnya" : "");
-        tambah("lineup", labelLineup(kat, nama.length), tampil, sk, al, { penuh: true, maks: 4 });
+      var kel = kelompokLineup(e), eksplisit = kel.sumber.indexOf("penanda") === 0;
+      if (nama.length > 3 || eksplisit) {
+        sk += Math.min(8, nama.length); var ring = kel.tingkat.map(function (t) { return ["headliner", "utama", "pendukung"][t.kelas - 1] + " " + t.nama.length; }).join(", ");
+        al.push(kel.total + " nama dikelompokkan otomatis (" + kel.sumber + "): " + ring + (kel.total > 24 * kel.tingkat.length ? "; sebagian dipotong" : ""));
+        tambah("lineup", labelLineup(kat, nama.length), teksTingkat(kel), sk, al, { penuh: true, maks: 6, tingkat: true });
       } else tambah("lineup", labelLineup(kat, nama.length), nama.join(", "), sk, al);
     }
 
@@ -248,20 +302,68 @@
     return s.length >= 30 ? s : "";
   }
 
+  /* ---------- paragraf berita (5W: siapa, apa, kapan, di mana, tiket) ----------
+     Bagian penting dibungkus **...** supaya bisa ditebalkan di gambar; admin bisa mengedit penandanya. */
+  var ACARA = { konser: "Konser ini", festival: "Festival ini", komedi: "Pertunjukan ini", seminar: "Acara ini", pameran: "Pameran ini", meetup: "Pertemuan ini", naikgunung: "Open trip ini", lainnya: "Acara ini" };
+  var KERJA = { konser: "akan tampil", festival: "akan tampil", komedi: "akan tampil", seminar: "akan menjadi pembicara", meetup: "akan hadir", lainnya: "akan hadir" };
+  function B(t) { return "**" + t + "**"; }
+  function waktuTempat(e, ctx, jam) {
+    var tgl = e.end_date && e.end_date !== e.event_date ? rentang(e.event_date, e.end_date, true) : tglPanjang(e.event_date), lok = lokasi(e, ctx.kota), o = "";
+    if (tgl) o += " pada " + B(tgl) + (jam ? ", pukul " + B(jam) : "");
+    if (lok) o += " di " + B(lok);
+    return o;
+  }
+  function kalimatTiket(e) {
+    var h = infoHarga(e); if (!h) return "";
+    if (h.jenis === "gratis") return "Acara ini " + B("gratis") + ".";
+    if (h.jenis === "segera") return "Informasi penjualan " + B("tiket akan diumumkan menyusul") + ".";
+    if (h.jenis === "tiket") return "Tiket tersedia secara " + B("online") + ".";
+    return "Harga tiket: " + B(h.teks.replace(/\.$/, "")) + ".";
+  }
+  /* gaya: "lengkap" (semua kalimat) atau "ringkas" (siapa, kapan, di mana, tiket). */
+  function beritaTeks(e, ctx, gaya) {
+    ctx = ctx || {}; var kat = KAT[e.category] ? e.category : "lainnya", jam = waktu(e.description), K = [], t = kalimatTiket(e);
+    if (kat === "naikgunung") {
+      var s1 = "Open trip ke " + (kosong(e.mountain) ? "gunung pilihan" : B(bersih(e.mountain)) + (+e.altitude_mdpl > 0 ? " (" + ribuan(e.altitude_mdpl) + " mdpl)" : "")), tg = e.end_date && e.end_date !== e.event_date ? rentang(e.event_date, e.end_date, true) : tglPanjang(e.event_date);
+      s1 += (tg ? " dijadwalkan pada " + B(tg) : "") + (!kosong(e.duration) ? ", selama " + bersih(e.duration) : "") + (lokasi(e, ctx.kota) ? ", berangkat dari " + lokasi(e, ctx.kota) : "") + ".";
+      K.push(s1);
+      if (gaya !== "ringkas") {
+        var s2 = [DIF[e.difficulty] ? "Level " + DIF[e.difficulty].toLowerCase() : "", +e.quota > 0 ? "kuota " + B(e.quota + " peserta") : ""].filter(Boolean).join(", ");
+        if (s2) K.push(s2.charAt(0).toUpperCase() + s2.slice(1) + ".");
+      }
+      if (t) K.push(t);
+      if (gaya !== "ringkas" && noWA(e.contact_wa)) K.push("Pendaftaran lewat WhatsApp " + B(noWA(e.contact_wa)) + ".");
+      return K.join(" ");
+    }
+    var kel = e.lineup ? kelompokLineup(e) : { tingkat: [] }, hr = rundownHari(e.rundown).filter(function (d) { return d.acts.length; });
+    var utama = kel.tingkat.length ? kel.tingkat[0].nama.slice(0, 3) : [], sisa = [];
+    kel.tingkat.forEach(function (tt, i) { if (i > 0 || tt.nama.length > 3) sisa = sisa.concat(i === 0 ? tt.nama.slice(3) : tt.nama); });
+    var lead = (utama.length ? B(sebut(utama.length > 2 ? utama.slice(0, 2).concat(utama.slice(2)) : utama)) + " " + (KERJA[kat] || "akan hadir") : ACARA[kat] + " akan digelar") + waktuTempat(e, ctx, jam) + ".";
+    K.push(lead);
+    if (gaya !== "ringkas") {
+      if (hr.length >= 2) K.push("Penampil " + hr.slice(0, 3).map(function (d) { return B(d.hari) + ": " + d.acts.slice(0, 3).join(", ") + (d.acts.length > 3 ? " dan lainnya" : ""); }).join("; ") + ".");
+      else if (sisa.length) {
+        var sebutan = kat === "komedi" ? "comic" : kat === "seminar" ? "pembicara" : "penampil", pilih4 = sisa.slice(0, 4);
+        K.push("Turut meramaikan " + pilih4.join(", ") + (sisa.length > 4 ? ", dan " + (sisa.length - 4) + " " + sebutan + " lainnya" : "") + ".");
+      }
+    }
+    if (t) K.push(t);
+    return K.join(" ");
+  }
+  function tanpaPenanda(t) { return String(t == null ? "" : t).replace(/\*\*/g, ""); }
+
   function tagline(e, ctx) {
     ctx = ctx || {}; var today = ctx.today || hariIniWIB(), kat = KAT[e.category] ? e.category : "lainnya", kota = bersih(ctx.kota);
     var d = selisihHari(e.event_date, today), h = infoHarga(e), nama = daftarNama(e.lineup), out = [];
     var lok = !kosong(e.venue) ? bersih(e.venue).split(",")[0] : "";
 
-    /* 1) Berita: kalimat pertama deskripsi, atau dirangkai dari data */
+    /* 1) Berita lengkap & ringkas (5W), 2) Dari deskripsi bila ada */
+    out.push({ gaya: "Berita lengkap", teks: beritaTeks(e, ctx, "lengkap") });
+    out.push({ gaya: "Berita ringkas", teks: beritaTeks(e, ctx, "ringkas") });
     var kal = kalimatPertama(e.description);
-    if (kal.length >= 35) out.push({ gaya: "Berita", teks: potong(kal, 150) });
-    else {
-      var t = judul(e) + " digelar " + (e.end_date && e.end_date !== e.event_date ? rentang(e.event_date, e.end_date, true) : tglPanjang(e.event_date)) + (lok ? " di " + lok : kota ? " di " + kota : "") + ".";
-      out.push({ gaya: "Berita", teks: potong(t, 150) });
-    }
+    if (kal.length >= 35) out.push({ gaya: "Dari deskripsi", teks: potong(kal, 200) });
 
-    /* 2) Hook: kalimat pembuka per kategori */
+    /* Hook: kalimat pembuka per kategori */
     var hook = {
       konser: nama.length ? "Siap-siap! " + sebut(nama) + " hadir" + (kota ? " di " + kota : "") + "." : "Malam penuh musik menantimu" + (kota ? " di " + kota : "") + ".",
       festival: nama.length > 1 ? sebut(nama) + " siap meramaikan festival" + (kota ? " di " + kota : "") + "." : "Festival seru menantimu" + (kota ? " di " + kota : "") + ".",
@@ -274,7 +376,7 @@
     }[kat];
     out.push({ gaya: "Hook", teks: hook });
 
-    /* 3) Ajakan: dipilih dari kondisi terpenting saat ini */
+    /* Ajakan: dipilih dari kondisi terpenting saat ini */
     var aj;
     if (d === 0) aj = "Jangan sampai terlewat, acaranya berlangsung hari ini!";
     else if (d === 1) aj = "Jangan sampai terlewat, acaranya besok!";
@@ -288,42 +390,79 @@
 
   /* ---------- caption & tagar ---------- */
   function slugTag(s) { return bersih(s).toLowerCase().replace(/[^a-z0-9]+/g, ""); }
-  function tagar(e, ctx) {
-    var kat = KAT[e.category] ? e.category : "lainnya", kota = slugTag(ctx && ctx.kota), t = ["gowithdme"].concat(KATTAG[kat]);
-    if (kota) t.push(kota, "event" + kota);
-    daftarNama(e.lineup).slice(0, 4).forEach(function (n) { var s = slugTag(n); if (s.length >= 3) t.push(s); });
-    var seen = {}; return t.filter(function (x) { if (seen[x]) return false; seen[x] = 1; return true; }).slice(0, 10);
+  /* Batas tagar per platform (dicek 9 Des 2026): Instagram membatasi 5 per posting; TikTok disarankan 3-5; Facebook 1-3. */
+  var TAGAR_MAKS = { instagram: 5, tiktok: 5, facebook: 3 };
+  function tagar(e, ctx, platform) {
+    var kat = KAT[e.category] ? e.category : "lainnya", kota = slugTag(ctx && ctx.kota), t = ["gowithdme", KATTAG[kat][0]];
+    if (kota) t.push(kota);
+    var kel = e.lineup ? kelompokLineup(e) : { tingkat: [] };
+    var urut = []; kel.tingkat.forEach(function (tt) { tt.nama.forEach(function (n) { urut.push(n); }); });
+    urut.slice(0, 4).forEach(function (n) { var s2 = slugTag(n); if (s2.length >= 3) t.push(s2); });
+    if (KATTAG[kat][1]) t.push(KATTAG[kat][1]); if (kota) t.push("event" + kota);
+    var seen = {}; return t.filter(function (x) { if (seen[x]) return false; seen[x] = 1; return true; }).slice(0, TAGAR_MAKS[platform] || TAGAR_MAKS.instagram);
   }
 
-  function caption(e, ctx, tag) {
-    ctx = ctx || {}; var L = [], k = kandidat(e, ctx), by = {}; k.forEach(function (x) { by[x.key] = x; });
-    var jam = waktu(e.description), h = infoHarga(e), nama = daftarNama(e.lineup), lok = lokasi(e, ctx.kota);
-    L.push("📣 " + judul(e));
-    if (tag && bersih(tag)) L.push("", bersih(tag));
-    L.push("");
+  /* platform: "instagram" (default), "tiktok" (singkat), "facebook" (naratif + tautan) */
+  function caption(e, ctx, tag, platform) {
+    ctx = ctx || {}; platform = TAGAR_MAKS[platform] ? platform : "instagram";
+    var L = [], jam = waktu(e.description), h = infoHarga(e), nama = daftarNama(e.lineup), lok = lokasi(e, ctx.kota), kat = KAT[e.category] ? e.category : "lainnya";
     var tgl = e.end_date && e.end_date !== e.event_date ? rentang(e.event_date, e.end_date, true) : tglPanjang(e.event_date);
+    var tags = tagar(e, ctx, platform).map(function (x) { return "#" + x; }).join(" "), hr = rundownHari(e.rundown).filter(function (d) { return d.acts.length; });
+    var tg = tagline(e, ctx), hook = tg.filter(function (x) { return x.gaya === "Hook"; })[0];
+    tag = tanpaPenanda(tag); var tl = bersih(tag) || (hook && hook.teks) || "";
+    if (platform === "tiktok") {
+      L.push(tl ? potong(tl, 110) : "📣 " + judul(e)); L.push("");
+      L.push("📅 " + (tgl ? rentang(e.event_date, e.end_date, false) : "") + (jam ? " · " + jam : "") + (ctx.kota ? "  📍 " + bersih(ctx.kota) : ""));
+      if (h && h.jenis === "gratis") L.push("🎟️ GRATIS");
+      L.push("Info lengkap: gowithdme.com", "", tags);
+      return L.join("\n");
+    }
+    if (platform === "facebook") {
+      L.push(judul(e)); L.push(""); if (bersih(tag)) L.push(bersih(tag), "");
+      if (tgl) L.push("Tanggal: " + tgl + (jam ? ", " + jam : "")); if (lok) L.push("Lokasi: " + lok); if (h) L.push("Tiket: " + h.teks);
+      if (hr.length >= 2) { L.push("Line-up:"); hr.forEach(function (d) { L.push("- " + d.hari + ": " + d.acts.join(", ")); }); }
+      else if (nama.length) L.push(labelLineup(kat, nama.length) + ": " + nama.join(", "));
+      if (bersih(e.ticket_url)) L.push("", "Tiket dan info: " + bersih(e.ticket_url));
+      L.push("", "Cari teman berangkat bareng dan info lengkap di gowithdme.com"); if (tags) L.push("", tags);
+      return L.join("\n");
+    }
+    /* instagram: kait di baris pertama (hanya ±125 huruf pertama yang terlihat sebelum "selengkapnya") */
+    L.push("📣 " + judul(e));
+    if (bersih(tag)) L.push("", bersih(tag));
+    L.push("");
     if (tgl) L.push("📅 " + tgl + (jam ? " · " + jam : ""));
     if (lok) L.push("📍 " + lok);
     if (h) L.push("🎟️ " + h.teks);
-    var hr = rundownHari(e.rundown).filter(function (d) { return d.acts.length; });
     if (hr.length >= 2) { L.push("🎤 Line-up:"); hr.forEach(function (d) { L.push("• " + d.hari + ": " + d.acts.join(", ")); }); }
-    else if (nama.length) L.push("🎤 " + labelLineup(KAT[e.category] ? e.category : "lainnya", nama.length) + ": " + nama.join(", "));
+    else if (nama.length) L.push("🎤 " + labelLineup(kat, nama.length) + ": " + nama.join(", "));
     if (!kosong(e.mountain)) L.push("⛰️ " + bersih(e.mountain) + (+e.altitude_mdpl > 0 ? " (" + ribuan(e.altitude_mdpl) + " mdpl)" : ""));
     if (bersih(e.ticket_url)) L.push("🔗 " + bersih(e.ticket_url));
-    L.push("", "Info lengkap & cari teman berangkat bareng di gowithdme.com", "", tagar(e, ctx).map(function (x) { return "#" + x; }).join(" "));
+    L.push("", "Info lengkap & cari teman berangkat bareng di gowithdme.com", "", tags);
     return L.join("\n");
   }
 
+  /* Tanggal terstruktur untuk blok tanggal besar: {hari:"MINGGU", d:"20", bln:"DES", thn:"2026", multi:false}. */
+  var HARI3 = ["MIN", "SEN", "SEL", "RAB", "KAM", "JUM", "SAB"];
+  function tglStruktur(e) {
+    var a = utc(e && e.event_date); if (a == null) return null;
+    var b = utc(e.end_date), da = new Date(a), multi = b != null && b > a, db = multi ? new Date(b) : null;
+    if (!multi) return { multi: false, hari: HARI[da.getUTCDay()].toUpperCase(), d: String(da.getUTCDate()), bln: BLNP[da.getUTCMonth()].toUpperCase(), thn: String(da.getUTCFullYear()) };
+    var sama = da.getUTCMonth() === db.getUTCMonth() && da.getUTCFullYear() === db.getUTCFullYear();
+    return { multi: true, hari: HARI3[da.getUTCDay()] + "–" + HARI3[db.getUTCDay()], d: da.getUTCDate() + "–" + db.getUTCDate(),
+      bln: sama ? BLNP[da.getUTCMonth()].toUpperCase() : BLNP[da.getUTCMonth()].toUpperCase() + "–" + BLNP[db.getUTCMonth()].toUpperCase(),
+      thn: String(db.getUTCFullYear()) };
+  }
+
   /* ---------- gabungan: satu panggilan untuk UI ---------- */
-  function susun(e, ctx, maks) {
+  function susun(e, ctx, maks, platform) {
     ctx = ctx || {}; if (!ctx.today) ctx.today = hariIniWIB();
     var kand = pilih(kandidat(e, ctx), maks || 4), tl = tagline(e, ctx);
-    return { judul: judul(e), penanda: penanda(e, ctx), tagline: tl, poin: kand, tagar: tagar(e, ctx), caption: caption(e, ctx, tl[0] && tl[0].teks) };
+    return { judul: judul(e), tgl: tglStruktur(e), penanda: penanda(e, ctx), tagline: tl, poin: kand, tagar: tagar(e, ctx, platform), caption: caption(e, ctx, tl[0] && tl[0].teks, platform) };
   }
 
   return {
     susun: susun, kandidat: kandidat, pilih: pilih, judul: judul, penanda: penanda, tagline: tagline, caption: caption, tagar: tagar,
     waktu: waktu, tglPanjang: tglPanjang, rentang: rentang, selisihHari: selisihHari, hariIniWIB: hariIniWIB, potong: potong, bersih: bersih,
-    infoHarga: infoHarga, daftarNama: daftarNama, rundownHari: rundownHari, sebut: sebut, KAT: KAT, AMBANG: AMBANG
+    infoHarga: infoHarga, daftarNama: daftarNama, rundownHari: rundownHari, sebut: sebut, kelompokLineup: kelompokLineup, beritaTeks: beritaTeks, tanpaPenanda: tanpaPenanda, tglStruktur: tglStruktur, teksTingkat: teksTingkat, TAGAR_MAKS: TAGAR_MAKS, KAT: KAT, AMBANG: AMBANG
   };
 });

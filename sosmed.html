@@ -54,10 +54,16 @@ button.sm{padding:6px 10px;min-height:34px;font-size:13px}
   .wrap{display:grid;grid-template-columns:minmax(0,430px) minmax(0,1fr);gap:22px;align-items:start}
   .pv{top:8px}.pv canvas{max-height:calc(100dvh - 150px)}
 }
+
+.gal{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.gal button{padding:6px;background:var(--bg);border:2px solid var(--line);border-radius:12px;color:var(--ink);min-height:0;text-align:center}
+.gal button.on{border-color:var(--brand);background:var(--sel)}.gal canvas{width:100%;height:auto;border-radius:6px;display:block;background:#222}
+.gal span{display:block;font-size:12px;font-weight:700;margin-top:5px;line-height:1.2}
+.gal.hint{margin:0}
 </style>
 </head>
 <body>
-<header class="top"><div><h1>Generator Sosmed</h1><p>Poster di atas, info &amp; tagline di bawah. Data event dari Supabase.</p></div><a href="./" class="btn gh" style="text-decoration:none;display:inline-flex;align-items:center;min-height:38px;padding:6px 12px;border:1px solid var(--line);color:var(--ink);background:transparent">Panel</a></header>
+<header class="top"><div><h1>Generator Sosmed</h1><p>Poster + berita singkat, siap unggah ke Instagram, TikTok, dan Facebook.</p></div><a href="./" class="btn gh" style="text-decoration:none;display:inline-flex;align-items:center;min-height:38px;padding:6px 12px;border:1px solid var(--line);color:var(--ink);background:transparent">Panel</a></header>
 
 <div class="wrap">
 <section class="pv" id="pv"><canvas id="cv" width="1080" height="1350" aria-label="Pratinjau gambar"></canvas><small id="pvInfo">Ketuk gambar untuk memperbesar.</small></section>
@@ -77,31 +83,37 @@ button.sm{padding:6px 10px;min-height:34px;font-size:13px}
   <p class="meta w" id="posterWarn" hidden></p>
 </div></details>
 
-<details open><summary><span class="no">3</span>Judul &amp; tagline</summary><div class="bd">
+<details open><summary><span class="no">3</span>Platform &amp; desain</summary><div class="bd">
+  <div class="meta">Platform</div><div class="chips" id="platform"></div>
+  <div class="meta">Ukuran</div><div class="chips" id="ukuran"></div>
+  <p class="meta" id="catatan"></p>
+  <div class="meta">Desain</div><div class="gal" id="desain"></div>
+  <div class="row"><label class="f">Warna<select id="tema"><option value="hijau">Hijau GoWithDME</option><option value="auto">Otomatis dari poster</option><option value="hitam">Hitam</option><option value="putih">Putih</option><option value="krem">Krem</option></select></label></div>
+  <label class="meta" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="zona" checked> Hormati zona aman platform (teks tidak tertutup tampilan aplikasi)</label>
+</div></details>
+
+<details open><summary><span class="no">4</span>Judul &amp; berita</summary><div class="bd">
   <label class="f">Penanda (pil kecil di atas judul)<input type="text" id="kick" maxlength="40"></label>
   <label class="f">Judul<textarea id="judul" rows="2" maxlength="120"></textarea></label>
-  <div class="meta">Pilihan tagline otomatis (ketuk untuk memakai):</div>
+  <div class="meta">Pilihan teks berita otomatis (ketuk untuk memakai):</div>
   <div class="chips" id="tagChips"></div>
-  <label class="f">Tagline / info berita<textarea id="tag" rows="3" maxlength="220"></textarea></label>
+  <label class="f">Berita<textarea id="tag" rows="5" maxlength="520"></textarea></label>
+  <p class="meta">Tanggal, jam, lokasi, dan tiket sudah ada di dalam kalimat berita. Bungkus bagian penting dengan <b>**dua bintang**</b> agar tampil tebal.</p>
+  <label class="meta" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="luOn"> Tambahkan line-up bertingkat di bawah berita</label>
+  <label class="f">Line-up (satu baris = satu tingkat, baris pertama terbesar)<textarea id="lu" rows="4"></textarea></label>
+  <button type="button" class="gh" id="luAuto">Kelompokkan ulang otomatis</button>
+  <p class="meta" id="luInfo"></p>
 </div></details>
 
-<details open><summary><span class="no">4</span>Poin info (algoritma pintar)</summary><div class="bd">
-  <p class="meta">Tiap poin dinilai skor 0–100 dari kategori, kedekatan tanggal, jenis tiket, kelengkapan dan panjang teks. Yang skornya tertinggi dicentang otomatis. Ubah sesukamu.</p>
-  <div class="row"><label class="f" style="flex:0 0 120px">Maks. poin<select id="maks"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option></select></label><button type="button" class="gh" id="auto">Pilih otomatis ulang</button><button type="button" class="gh" id="addPt">+ Poin sendiri</button></div>
-  <div id="poin"></div>
-</div></details>
-
-<details><summary><span class="no">5</span>Tampilan &amp; footer</summary><div class="bd">
-  <div class="row"><label class="f">Ukuran<select id="fmt"><option value="feed">Feed 4:5 (1080×1350)</option><option value="kotak">Kotak 1:1 (1080×1080)</option><option value="story">Story 9:16 (1080×1920)</option></select></label>
-  <label class="f">Warna panel<select id="tema"><option value="auto">Otomatis dari poster</option><option value="hijau">Hijau GoWithDME</option><option value="hitam">Hitam</option><option value="putih">Putih</option></select></label></div>
+<details><summary><span class="no">5</span>Footer</summary><div class="bd">
   <div class="row"><label class="f">Footer kiri<input type="text" id="fl" maxlength="40" value="gowithdme.com"></label><label class="f">Footer kanan<input type="text" id="fr" maxlength="40" value="info@gowithdme.com"></label><button type="button" class="gh sm" id="swap">⇄ Tukar</button></div>
   <label class="meta" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="logo" checked> Tampilkan logo kecil di sebelah kiri</label>
-  <p class="meta">Story: area paling bawah diberi jarak aman agar tidak tertutup kolom balas Instagram.</p>
 </div></details>
 
 <details><summary><span class="no">6</span>Caption unggahan</summary><div class="bd">
-  <textarea id="cap" rows="9"></textarea>
-  <button type="button" class="gh" id="copyCap">Salin caption</button>
+  <label class="f">Gaya caption<select id="capPlat"><option value="instagram">Instagram</option><option value="tiktok">TikTok (singkat)</option><option value="facebook">Facebook (naratif + tautan)</option></select></label>
+  <textarea id="cap" rows="10"></textarea>
+  <div class="row"><button type="button" class="gh" id="copyCap">Salin caption</button><span class="meta" id="capInfo"></span></div>
 </div></details>
 <p class="meta" id="st" role="status" aria-live="polite" style="margin:8px 0 16px"></p>
 </main>
@@ -110,6 +122,7 @@ button.sm{padding:6px 10px;min-height:34px;font-size:13px}
 <div class="bar"><div class="in"><select id="ext" aria-label="Format file"><option value="png">PNG</option><option value="jpg">JPG</option></select><button type="button" class="go" id="dl">Unduh gambar</button><button type="button" class="gh" id="share">Bagikan</button></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="js/config.js"></script><script src="js/supa.js"></script><script src="js/sosmed-core.js?v=1"></script><script src="js/sosmed.js?v=1"></script>
+<script src="js/config.js"></script><script src="js/supa.js"></script>
+<script src="js/sosmed-core.js?v=3"></script><script src="js/sosmed-platform.js?v=1"></script><script src="js/sosmed-draw.js?v=1"></script><script src="js/sosmed-templates.js?v=1"></script><script src="js/sosmed.js?v=3"></script>
 </body>
 </html>
