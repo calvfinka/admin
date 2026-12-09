@@ -51,7 +51,7 @@ window.admAsk=function(o){o=o||{};return new Promise(function(res){
   });
   d.showModal();
 })};
-function go(v){if(v==="template")v="tpljual";view=v;["dash","review","forum","words","sponsor","iklan","list","blog","arsip","template","tpljual","artis","stats","form","admins","ai","push","email"].forEach(function(x){var el=$("v_"+x);if(el)el.hidden=x!==v});
+function go(v){if(v==="template")v="tpljual";view=v;["dash","review","forum","words","sponsor","iklan","list","blog","arsip","template","tpljual","artis","stats","form","admins","ai","push","email","tempmail"].forEach(function(x){var el=$("v_"+x);if(el)el.hidden=x!==v});
   [].forEach.call(document.querySelectorAll("#bnav button"),function(b){b.classList.toggle("on",b.dataset.v===v||(b.dataset.g||"").split(",").indexOf(v)>-1)});
   [].forEach.call(document.querySelectorAll("#admSide button"),function(b){b.classList.toggle("on",b.dataset.v===v)});
   [].forEach.call(document.querySelectorAll(".seg[data-g] button"),function(b){b.classList.toggle("on",b.dataset.v===v)});

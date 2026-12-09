@@ -21,5 +21,6 @@ window.IB_CONFIG = {
   AFFILIATE_TICKET_BASE: "",
   AD_SLOT_HOME: "",
   AD_SLOT_SIDE: "",
+  TEMPMAIL_API: "https://tempmail-inbox1.calvfinka.workers.dev/admin",  // khusus admin: menu Temp Mail (Worker tempmail-inbox1)
   AI_WORKER_URL: "https://dme-ai.calvfinka.workers.dev"  // khusus admin: Worker Dea untuk tab AI > Status model (GET /health, terbuka untuk semua origin)
 };

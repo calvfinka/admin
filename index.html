@@ -132,6 +132,7 @@
     <button data-v="admins" id="admNavAdmins" type="button" hidden><svg class="i" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>Admin &amp; Akses</span></button>
     <button data-v="ai" id="admNavAi" type="button" hidden><svg class="i" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.7 2.1L22 18l-2.3.9L19 21l-.7-2.1L16 18l2.3-.9z"/></svg><span>DEA-AI</span></button>
     <button data-v="email" id="admNavEmail" type="button" hidden><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><span>Email</span></button>
+    <button data-v="tempmail" id="admNavTempmail" type="button" hidden><svg class="i" viewBox="0 0 24 24"><path d="M4 4h16v12H5.2L4 17.2z"/><path d="M8 9h8M8 12h5"/></svg><span>Temp Mail</span></button>
     <button data-v="push" id="admNavPush" type="button" hidden><svg class="i" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><span>Notifikasi</span></button>
   </div>
   <div class="adm-sfoot" id="admSFoot">
@@ -360,6 +361,11 @@
   <div id="mailBody"></div>
 </section>
 
+<section id="v_tempmail" hidden>
+  <div class="adm-hd"><div><h2>Temp Mail</h2><p class="meta">Pantau mail.gowithdme.com: ringkasan, kotak masuk aktif, batas dan daftar blokir. Hanya Pemilik.</p></div></div>
+  <div id="tmBody"></div>
+</section>
+
 <section id="v_push" hidden>
   <div class="adm-hd"><div><h2>Notifikasi Push</h2><p class="meta">Tes kirim per jenis, cari dan saring perangkat, ubah template teks, kirim pengumuman manual (Pemilik), dan lihat riwayat. Tes hanya menjangkau perangkat akunmu atau yang kamu pilih.</p></div></div>
   <div id="pushBody"><p class="meta">Memuat…</p></div>
@@ -481,7 +487,7 @@
 <script src="js/admin-artis.js?v=7"></script><script src="js/link-cek.js?v=2"></script><script src="js/draf-info.js?v=2"></script>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="js/admin-email.js?v=1"></script>
-<script src="js/admin-mail.js?v=1"></script>
+<script src="js/admin-mail.js?v=1"></script><script src="js/admin-tempmail.js?v=1"></script>
 <script src="js/artis-lengkap.js?v=1"></script>
 <script src="js/admin-ekspor.js?v=1"></script>
 <script src="js/admin-riwayat.js?v=1"></script>
