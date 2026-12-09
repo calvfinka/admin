@@ -183,4 +183,45 @@ t("susun: hasil impor tanpa simbol markdown", () => {
   const r = T.susun({ entries: e, ai: "Meta AI" });
   assert.strictEqual(r.pairs[0].a, "Saran\nGunung Andong cocok untuk pemula, jalurnya landai dan pendek.");
 });
+
+/* ---- v2: anti-dobel, saringan, prioritas relevan, batas "semua" ---- */
+const mk = (n, f) => { const e = []; for (let i = 0; i < n; i++) { const x = f(i); e.push({ sender: "U", text: x[0] }); e.push({ sender: "Meta AI", text: x[1] }); } return e; };
+t("kunci: sama walau beda huruf besar, spasi, tanda baca, emoji, dan penanda [nama]", () => {
+  assert.strictEqual(T.kunci("Gunung apa buat pemula?", "Coba Andong, landai [nama]!"), T.kunci("gunung  apa buat pemula", "coba andong landai 😀"));
+  assert.notStrictEqual(T.kunci("a b c", "jawaban satu"), T.kunci("a b c", "jawaban dua"));
+});
+t("susun: dobel dikenali walau nama samaran berbeda atau format markdown berbeda", () => {
+  const e = [
+    { sender: "U", text: "Kalfin tanya gunung pemula apa?" }, { sender: "Meta AI", text: "Coba **Gunung Andong**, jalurnya landai dan pendek." },
+    { sender: "U", text: "kalfin tanya gunung pemula apa" }, { sender: "Meta AI", text: "Coba Gunung Andong, jalurnya landai dan pendek" }
+  ];
+  const r = T.susun({ entries: e, ai: "Meta AI" }, { names: ["Kalfin"] });
+  assert.strictEqual(r.pairs.length, 1); assert.strictEqual(r.stat.dobel, 1);
+});
+t("susun: maks 0 = semua (tanpa batas 1000)", () => {
+  const e = mk(1500, i => ["pertanyaan unik nomor " + i + " tentang jalur", "jawaban unik nomor " + i + " dengan saran lengkap untuk pendaki"]);
+  assert.strictEqual(T.susun({ entries: e, ai: "Meta AI" }, { maks: 0 }).pairs.length, 1500);
+  assert.strictEqual(T.susun({ entries: e, ai: "Meta AI" }, { maks: 1000 }).pairs.length, 1000);
+});
+t("susun: prioritas relevan memilih yang berisi, terbaru memilih ekor, urut memilih awal; urutan hasil tetap kronologis", () => {
+  const e = mk(6, i => i < 3 ? ["ok", "siap bro lanjut ya"] .map((x, j) => j ? x + " nomor " + i + " saja" : x + " " + i) : ["pertanyaan lengkap nomor " + i + " soal jalur", "jawaban panjang nomor " + i + " " + "saran perlengkapan dan jalur yang lengkap. ".repeat(6)]);
+  const rel = T.susun({ entries: e, ai: "Meta AI" }, { maks: 3, prioritas: "relevan" });
+  assert.deepStrictEqual(rel.pairs.map(x => /lengkap nomor/.test(x.p)), [true, true, true]);
+  const baru = T.susun({ entries: e, ai: "Meta AI" }, { maks: 2, prioritas: "terbaru" });
+  assert.ok(/nomor 4/.test(baru.pairs[0].p) && /nomor 5/.test(baru.pairs[1].p));
+  const urut = T.susun({ entries: e, ai: "Meta AI" }, { maks: 2, prioritas: "urut" });
+  assert.ok(/^ok 0/.test(urut.pairs[0].p));
+  assert.strictEqual(rel.stat.terpotongMaks, 3);
+});
+t("susun: saringan ketat hanya Layak dan jawaban >= 40 huruf; longgar menerima jawaban pendek", () => {
+  const e = [
+    { sender: "U", text: "pinjol macet bagaimana?" }, { sender: "Meta AI", text: "Ajukan restrukturisasi ke penyedia pinjol dan sertakan bukti kesulitanmu ya." },
+    { sender: "U", text: "gunung pemula apa?" }, { sender: "Meta AI", text: "Coba Gunung Andong atau Prau, jalurnya landai dan cocok untuk pemula." },
+    { sender: "U", text: "jam berapa buka?" }, { sender: "Meta AI", text: "Jam 8 pagi, ya kak." }
+  ];
+  const ketat = T.susun({ entries: e, ai: "Meta AI" }, { saring: "ketat" });
+  assert.deepStrictEqual(ketat.pairs.map(x => x.n), ["layak"]); assert.strictEqual(ketat.stat.ketat, 1);
+  assert.strictEqual(T.susun({ entries: e, ai: "Meta AI" }, { saring: "longgar" }).pairs.length, 3);
+  assert.strictEqual(T.susun({ entries: e, ai: "Meta AI" }, { saring: "seimbang" }).pairs.length, 2);
+});
 console.log(n + " tes lulus");

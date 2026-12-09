@@ -4,7 +4,7 @@
    Bagian atas (core) logika murni dan diuji di tests/train-import.test.js; bagian bawah antarmuka. */
 (function (root) {
   var MODES = { ngobrol: "Ngobrol", gunung: "Gunung", konser: "Konser", trip: "Trip" };
-  var MAX_LEN = 4000, BATCH = 50;
+  var MAX_LEN = 4000, BATCH = 100, MAKS_ABS = 20000;
 
   /* ---------- core: baca ---------- */
   function rapikan(t) {
@@ -119,11 +119,11 @@
   var RE_JANJI = /(\d{1,3}\s?[-\u2013]\s?\d{1,3}\s?%|\bpeluang\b[^.\n]{0,40}\d+\s?%|\bdijamin\b|\bpasti (acc|berhasil|menang|disetujui)\b|\bgaransi\b)/i;
   var RE_HARGA = /(\brp\.?\s?\d|\b\d+([.,]\d+)?\s?(ribu|juta|jt|rb)\b)/i;
   var RE_MAAF = /^(maaf|mohon maaf|sorry|i can'?t|saya tidak bisa)/i;
-  function nilai(tanya, jawab) {
+  function nilai(tanya, jawab, minHuruf) {
     var a = String(jawab == null ? "" : jawab), tolak = [], cek = [];
     var tanpaSpasi = a.replace(/\s+/g, ""), ph = (a.match(RE_PH) || []).length;
     var phLen = (a.match(RE_PH) || []).join("").length;
-    if (tanpaSpasi.length < 25) tolak.push("Jawaban terlalu pendek");
+    if (tanpaSpasi.length < (minHuruf == null ? 25 : minHuruf)) tolak.push("Jawaban terlalu pendek");
     if (ph >= 4 || (ph >= 1 && tanpaSpasi.length && phLen / tanpaSpasi.length > 0.25)) tolak.push("Terlalu banyak data yang disamarkan");
     if (tolak.length) return { s: "tolak", alasan: tolak };
     if (ph >= 2) cek.push("Ada beberapa data yang disamarkan");
@@ -138,17 +138,39 @@
 
   /* ---------- core: pasangkan + susun ---------- */
   function sisa(t) { return String(t).replace(/\[(tautan|email|telepon|angka|nama)\]/g, "").replace(/\s+/g, ""); }
+  /* sidik jari anti-dobel: huruf kecil, tanpa spasi/tanda baca/emoji, tanpa penanda [nama] dst.
+     Sama maksudnya dengan import_kunci() di supabase/admin_ai_import.sql, jadi dobel di dalam file dan di database dikenali serupa. */
+  function norm(t) { return String(t == null ? "" : t).toLowerCase().replace(/\[(?:tautan|email|telepon|angka|akun|nama)\]/g, "").replace(/[^\p{L}\p{N}]+/gu, ""); }
+  function kunci(p, a) { return norm(p) + "\u0000" + norm(a); }
+  /* saringan: longgar = jawaban >= 12 huruf, seimbang = 25 (bawaan), ketat = 40 huruf dan hanya yang Layak */
+  var SARING = { longgar: { min: 12, cek: true }, seimbang: { min: 25, cek: true }, ketat: { min: 40, cek: false } };
+  var PRIORITAS = { relevan: "Paling relevan", terbaru: "Terbaru", urut: "Urutan file" };
+  /* skor relevansi (hanya dipakai saat jumlah pasangan melebihi batas): Layak > Perlu dicek, jawaban berisi,
+     pertanyaan utuh (bukan "ok"/"haha"), sedikit data disamarkan, sedikit bonus untuk yang lebih baru */
+  function skor(x, i, n) {
+    var s = x.n === "layak" ? 100 : 40;
+    s += Math.min(x.a.length, 400) / 8;
+    s += x.p.split(/\s+/).length >= 3 ? 15 : (x.p.length < 8 ? -20 : 0);
+    s -= (x.a.match(RE_PH) || []).length * 8;
+    s += n > 1 ? (i / (n - 1)) * 10 : 0;
+    return s;
+  }
+  var CF = ["tautan", "email", "telepon", "angka", "nama"];
   function susun(parsed, o) {
     o = o || {};
-    var ai = o.ai || parsed.ai, names = o.names || [], maks = Math.max(1, Math.min(+o.maks || 200, 1000)), minJawab = o.minJawab == null ? 20 : +o.minJawab;
+    var ai = o.ai || parsed.ai, names = o.names || [];
+    var semua = o.maks === 0 || o.maks === "semua";
+    var maks = semua ? MAKS_ABS : Math.max(1, Math.min(+o.maks || 200, MAKS_ABS));
+    var sar = SARING[o.saring] || SARING.seimbang, minJawab = o.minJawab == null ? Math.min(20, sar.min) : +o.minJawab;
+    var prioritas = PRIORITAS[o.prioritas] ? o.prioritas : "urut";
     var turns = [];
     (parsed.entries || []).forEach(function (e) {
       if (noise(e.text)) return;
       var isAi = e.sender === ai, last = turns[turns.length - 1];
       if (last && last.sender === e.sender) last.text += "\n" + e.text; else turns.push({ sender: e.sender, ai: isAi, text: e.text });
     });
-    var st = { turns: turns.length, pasangan: 0, otoTolak: 0, layak: 0, cek: 0, tanyaKosong: 0, pendek: 0, panjang: 0, dobel: 0, terpotongMaks: 0, bersih: { tautan: 0, email: 0, telepon: 0, angka: 0, nama: 0 } };
-    var pairs = [], seen = {};
+    var st = { turns: turns.length, pasangan: 0, otoTolak: 0, ketat: 0, layak: 0, cek: 0, tanyaKosong: 0, pendek: 0, panjang: 0, dobel: 0, terpotongMaks: 0, bersih: { tautan: 0, email: 0, telepon: 0, angka: 0, nama: 0 } };
+    var cand = [], seen = {};
     for (var i = 1; i < turns.length; i++) {
       if (!turns[i].ai || turns[i - 1].ai) continue;
       st.pasangan++;
@@ -156,16 +178,28 @@
       if (sisa(p.text).length < 2) { st.tanyaKosong++; continue; }
       if (a.text.trim().length < minJawab || sisa(a.text).length < 2) { st.pendek++; continue; }
       if (p.text.length > MAX_LEN || a.text.length > MAX_LEN) { st.panjang++; continue; }
-      var nl = nilai(p.text, a.text);
+      var nl = nilai(p.text, a.text, sar.min);
       if (nl.s === "tolak") { st.otoTolak++; continue; }
-      var k = p.text + "\u0000" + a.text;
+      if (nl.s === "cek" && !sar.cek) { st.ketat++; continue; }
+      var k = kunci(p.text, a.text);
       if (seen[k]) { st.dobel++; continue; }
       seen[k] = 1;
-      if (pairs.length >= maks) { st.terpotongMaks++; continue; }
-      ["tautan", "email", "telepon", "angka", "nama"].forEach(function (f) { st.bersih[f] += p.c[f] + a.c[f]; });
-      st[nl.s]++;
-      pairs.push({ p: p.text, a: a.text, n: nl.s, why: nl.alasan });
+      cand.push({ p: p.text, a: a.text, n: nl.s, why: nl.alasan, i: cand.length, pc: p.c, ac: a.c });
     }
+    var pick = cand;
+    if (cand.length > maks) {
+      st.terpotongMaks = cand.length - maks;
+      if (prioritas === "terbaru") pick = cand.slice(cand.length - maks);
+      else if (prioritas === "relevan") {
+        var n = cand.length;
+        pick = cand.map(function (x) { return { x: x, s: skor(x, x.i, n) }; }).sort(function (u, v) { return v.s - u.s || u.x.i - v.x.i; }).slice(0, maks).map(function (z) { return z.x; }).sort(function (u, v) { return u.i - v.i; });
+      } else pick = cand.slice(0, maks);
+    }
+    var pairs = pick.map(function (x) {
+      CF.forEach(function (f) { st.bersih[f] += x.pc[f] + x.ac[f]; });
+      st[x.n]++;
+      return { p: x.p, a: x.a, n: x.n, why: x.why };
+    });
     return { pairs: pairs, stat: st };
   }
 
@@ -201,12 +235,12 @@
     return rapikan(raw).split("\n").filter(function (l) { return l.trim(); }).slice(0, n || 5).map(function (l) { return bersihkan(l.length > 110 ? l.slice(0, 110) + "…" : l, []).text; });
   }
 
-  var core = { polos: polos, nilai: nilai, galat: galat, jenisKirim: jenisKirim, awal: awal, CONTOH: CONTOH, baca: baca, bersihkan: bersihkan, susun: susun, daftarNama: daftarNama, nameDefault: nameDefault, MODES: MODES, MAX_LEN: MAX_LEN };
+  var core = { kunci: kunci, norm: norm, skor: skor, SARING: SARING, PRIORITAS: PRIORITAS, polos: polos, nilai: nilai, galat: galat, jenisKirim: jenisKirim, awal: awal, CONTOH: CONTOH, baca: baca, bersihkan: bersihkan, susun: susun, daftarNama: daftarNama, nameDefault: nameDefault, MODES: MODES, MAX_LEN: MAX_LEN };
   if (typeof module !== "undefined" && module.exports) module.exports = core;
   if (typeof document === "undefined") return;
 
   /* ---------- antarmuka ---------- */
-  var S = { src: "", fname: "", fsize: 0, paste: "", file: "", parsed: null, ai: "", mode: "ngobrol", maks: 200, namesStr: "", res: null,
+  var S = { src: "", fname: "", fsize: 0, paste: "", file: "", parsed: null, ai: "", mode: "ngobrol", maks: 1000, prioritas: "relevan", saring: "seimbang", perbarui: true, setujui: false, cek: null, namesStr: "", res: null,
     busy: false, tahap: "", pct: 0, prog: "", err: null, done: null, info: null, lihat: "", raw: "", batal: false };
   function E(s) { return (root.esc || function (x) { return String(x == null ? "" : x).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); })(s); }
   function $(i) { return document.getElementById(i); }
@@ -253,11 +287,12 @@
     if (t === "baca") { judul = "Membaca file… (" + mb(S.fsize) + ")"; pct = S.pct; }
     else if (t === "bersih") judul = "Membersihkan data pribadi… (nama, nomor, link dihapus)";
     else if (t === "preview") judul = "Menyiapkan pratinjau… (" + nf(S.info || 0) + " pasangan ditemukan)";
+    else if (t === "cek") judul = "Mengecek yang sudah ada di database… (" + S.prog + ")";
     else judul = "Mengirim ke Supabase… (" + S.prog + ")";
-    if (t === "kirim") pct = S.pct;
-    var cap = t === "baca" ? "Sudah " + Math.round(S.pct || 0) + "%" : (t === "kirim" ? "Jangan tutup halaman sampai selesai." : "Sebentar ya, tidak lama.");
+    if (t === "kirim" || t === "cek") pct = S.pct;
+    var cap = t === "baca" ? "Sudah " + Math.round(S.pct || 0) + "%" : (t === "kirim" ? "Jangan tutup halaman sampai selesai." : (t === "cek" ? "Hanya menghitung, belum ada yang disimpan." : "Sebentar ya, tidak lama."));
     return '<div class="ic info" role="status" aria-live="polite"><i aria-hidden="true">' + ikon + '</i><div class="bd"><b id="impTxt">' + E(judul) + '</b>' + bar(pct) + '<p class="meta" id="impCap">' + E(cap) + '</p>' +
-      (t === "kirim" ? '<div class="row" style="margin-top:8px"><button class="btn ghost sm" data-imp="stop" type="button"' + (S.batal ? " disabled" : "") + '>' + (S.batal ? "Membatalkan…" : "Batal") + '</button></div>' : "") + '</div></div>';
+      ((t === "kirim" || t === "cek") ? '<div class="row" style="margin-top:8px"><button class="btn ghost sm" data-imp="stop" type="button"' + (S.batal ? " disabled" : "") + '>' + (S.batal ? "Membatalkan…" : "Batal") + '</button></div>' : "") + '</div></div>';
   }
   function kartuGalat() {
     var g = S.err, x = "";
@@ -271,8 +306,9 @@
   }
 
   function hitung() {
-    if (!S.parsed) { S.res = null; return; }
-    S.res = susun(S.parsed, { ai: S.ai, names: daftarNama(S.namesStr), maks: S.maks });
+    if (!S.parsed) { S.res = null; S.cek = null; return; }
+    S.cek = null;
+    S.res = susun(S.parsed, { ai: S.ai, names: daftarNama(S.namesStr), maks: S.maks, prioritas: S.prioritas, saring: S.saring });
   }
   function reset() { S.parsed = null; S.res = null; S.file = ""; S.paste = ""; S.fname = ""; S.fsize = 0; S.src = ""; S.raw = ""; S.tahap = ""; S.pct = 0; S.prog = ""; S.busy = false; S.batal = false; S.lihat = ""; }
 
@@ -306,43 +342,79 @@
     r.readAsText(f);
   }
 
+  /* kirim per BATCH baris ke rpc admin_ai_import. simulasi=true: hanya menghitung (tidak menulis). pr.i = jumlah baris yang sudah diproses */
+  function rpcLoop(rows, simulasi, tot, pr, onTick) {
+    var n = rows.length;
+    function next() {
+      if (S.batal) return { batal: true };
+      if (pr.i >= n) return { selesai: true };
+      var akhir = Math.min(pr.i + BATCH, n);
+      return root.sb.rpc("admin_ai_import", { p_mode: S.mode, p_rows: rows.slice(pr.i, akhir), p_perbarui: !!S.perbarui, p_setujui: !!S.setujui, p_simulasi: !!simulasi }).then(function (r) {
+        if (r.error) throw r.error;
+        var d = r.data || {}; ["masuk", "dobel", "lewat", "diperbarui", "disetujui"].forEach(function (f) { tot[f] += +d[f] || 0; });
+        pr.i = akhir; onTick(pr.i, n);
+        return next();
+      });
+    }
+    return Promise.resolve().then(next);
+  }
+  function tick(judul) { return function (i, n) { setProg(i / n * 100, nf(i) + " dari " + nf(n) + " contoh"); var t = $("impTxt"); if (t) t.textContent = judul + " (" + S.prog + ")"; }; }
+  function totBaru() { return { masuk: 0, dobel: 0, lewat: 0, diperbarui: 0, disetujui: 0 }; }
+
+  /* "Cek yang sudah ada": uji coba ke database, tidak menyimpan apa pun */
+  function cekDb() {
+    if (S.busy || !S.res || !S.res.pairs.length) return;
+    var rows = S.res.pairs, n = rows.length, tot = totBaru(), pr = { i: 0 };
+    S.busy = true; S.batal = false; S.err = null; S.cek = null; S.tahap = "cek"; S.pct = 0; S.prog = "0 dari " + nf(n) + " contoh"; paint();
+    rpcLoop(rows, true, tot, pr, tick("Mengecek yang sudah ada di database…")).then(function (h) {
+      S.busy = false; S.tahap = ""; S.batal = false;
+      if (!(h && h.batal)) S.cek = tot;
+      paint();
+    }).catch(function (er) { S.busy = false; S.tahap = ""; S.batal = false; setErr(jenisKirim(er), { ok: pr.i, total: n }); paint(); });
+  }
+
   function kirim() {
     if (S.busy || !S.res || !S.res.pairs.length) return;
     var rows = S.res.pairs, n = rows.length, ok = (root.askConfirm || function (t) { return Promise.resolve(root.confirm(t)); });
-    ok("Masukkan " + nf(n) + " contoh ke daftar Menunggu 👍? Belum dipakai Dea sebelum kamu Setujui satu per satu.", "Ya, masukkan").then(function (y) {
+    var teks = S.setujui
+      ? "Masukkan " + nf(n) + " contoh dan langsung setujui yang ✅ Layak? Dea langsung belajar dari yang disetujui. Yang ⚠️ perlu dicek tetap di Menunggu. Contoh yang sudah ada tidak akan dobel."
+      : "Masukkan " + nf(n) + " contoh ke daftar Menunggu 👍? Belum dipakai Dea sebelum kamu Setujui. Contoh yang sudah ada tidak akan dobel.";
+    ok(teks, "Ya, masukkan").then(function (y) {
       if (!y || S.busy) return;
-      S.busy = true; S.batal = false; S.err = null; S.tahap = "kirim"; S.pct = 0; S.prog = "0 dari " + nf(n) + " contoh";
-      var tot = { masuk: 0, dobel: 0, lewat: 0 }, i = 0; paint();
-      function next() {
-        if (S.batal) return { batal: true };
-        if (i >= n) return { selesai: true };
-        var akhir = Math.min(i + BATCH, n);
-        return root.sb.rpc("admin_ai_import", { p_mode: S.mode, p_rows: rows.slice(i, i + BATCH) }).then(function (r) {
-          if (r.error) throw r.error;
-          var d = r.data || {}; tot.masuk += +d.masuk || 0; tot.dobel += +d.dobel || 0; tot.lewat += +d.lewat || 0; i = akhir;
-          setProg(i / n * 100, nf(i) + " dari " + nf(n) + " contoh");
-          var t = $("impTxt"); if (t) t.textContent = "Mengirim ke Supabase… (" + S.prog + ")";
-          return next();
-        });
-      }
-      Promise.resolve().then(next).then(function (h) {
+      S.busy = true; S.batal = false; S.err = null; S.cek = null; S.tahap = "kirim"; S.pct = 0; S.prog = "0 dari " + nf(n) + " contoh";
+      var tot = totBaru(), pr = { i: 0 }; paint();
+      rpcLoop(rows, false, tot, pr, tick("Mengirim ke Supabase…")).then(function (h) {
         S.busy = false; S.tahap = "";
         if (h && h.batal) {
-          S.err = null; S.info = { dibatalkan: true, ok: i, total: n }; S.parsed = i >= n ? null : S.parsed; paint(); return;
+          S.err = null; S.info = { dibatalkan: true, ok: pr.i, total: n }; S.parsed = pr.i >= n ? null : S.parsed; paint(); return;
         }
-        reset(); S.done = tot; paint(); if (root.toast) root.toast("Selesai: " + nf(tot.masuk) + " contoh masuk.");
+        reset(); S.done = tot; paint(); if (root.toast) root.toast("Selesai: " + nf(tot.masuk) + " contoh baru masuk" + (tot.disetujui ? ", " + nf(tot.disetujui) + " langsung dipelajari Dea." : "."));
       }).catch(function (er) {
         S.busy = false; S.tahap = ""; S.batal = false;
-        setErr(jenisKirim(er), { ok: i, total: n }); paint();
+        setErr(jenisKirim(er), { ok: pr.i, total: n }); paint();
       });
     });
+  }
+
+  var MAKS_PRESET = [200, 500, 1000, 2500, 5000, 0];
+  function maksOpsi() {
+    var l = MAKS_PRESET.slice(); if (l.indexOf(S.maks) < 0) l.push(S.maks);
+    l.sort(function (x, y) { return (x || 1e9) - (y || 1e9); });
+    return l.map(function (v) { return '<option value="' + v + '"' + (v === S.maks ? " selected" : "") + ">" + (v === 0 ? "Semua" : nf(v)) + "</option>"; }).join("");
+  }
+  function kartuCek(dis) {
+    var c = S.cek, x = '<div class="row" style="gap:8px;margin:8px 0"><button class="btn ghost sm" data-imp="cekdb" type="button"' + dis + '>Cek yang sudah ada di database</button></div>';
+    if (!c) return x;
+    var sudah = c.dobel, baru = c.masuk;
+    return x + kartu("info", "🔎", nf(baru) + " baru, " + nf(sudah) + " sudah ada", (c.diperbarui ? nf(c.diperbarui) + " akan diperbarui. " : "") + (S.setujui ? nf(c.disetujui) + " akan langsung disetujui (Dea belajar). " : "") + (c.lewat ? nf(c.lewat) + " ditolak server. " : "") + "Hasil uji coba, belum ada yang disimpan.");
   }
 
   function html() {
     var o = '<div class="card sc"><h3>Impor chat (TXT / salin-tempel)</h3>' +
       '<p class="meta">Masuk ke daftar <b>Menunggu 👍</b> (belum disetujui). Dea baru memakainya setelah kamu klik Setujui di tab Tinjau jawaban. Nama, nomor telepon, email, dan tautan disamarkan dulu.</p>';
     var sibuk = S.busy;
-    if (S.done) o += kartu("ok", "✅", "Berhasil! " + nf(S.done.masuk) + " contoh masuk ke Menunggu.", "Lanjut ke Tinjau Jawaban untuk menyetujui." + (S.done.dobel ? " " + nf(S.done.dobel) + " contoh dobel dilewati." : "") + (S.done.lewat ? " " + nf(S.done.lewat) + " ditolak karena tidak memenuhi syarat." : ""),
+    if (S.done) o += kartu("ok", "✅", "Berhasil! " + nf(S.done.masuk) + " contoh baru masuk." + (S.done.disetujui ? " " + nf(S.done.disetujui) + " langsung disetujui, Dea sudah belajar dari itu." : ""),
+      (S.done.masuk - Math.min(S.done.disetujui, S.done.masuk) > 0 || !S.done.disetujui ? "Sisanya ada di Menunggu, lanjut ke Tinjau Jawaban untuk menyetujui. " : "") + (S.done.dobel ? nf(S.done.dobel) + " sudah ada, tidak dobel" + (S.done.diperbarui ? " (" + nf(S.done.diperbarui) + " diperbarui)" : "") + ". " : "") + (S.done.lewat ? nf(S.done.lewat) + " ditolak karena tidak memenuhi syarat." : ""),
       '<div class="row" style="gap:8px;margin-top:8px"><button class="btn pri sm" data-rk-go="pending" type="button">Buka Tinjau Jawaban</button><button class="btn ghost sm" data-imp="reset" type="button">Impor lagi</button></div>');
     if (S.info && S.info.dibatalkan && !sibuk) o += kartu("wait", "⏳", "Dibatalkan", nf(S.info.ok) + " dari " + nf(S.info.total) + " contoh sudah masuk ke Menunggu. Kalau diulang, yang sudah masuk tidak akan ke-double.");
     if (sibuk) o += kartuProses();
@@ -361,18 +433,24 @@
       '<div class="row" style="gap:8px;flex-wrap:wrap"><label class="meta">Siapa AI-nya <select id="impAi"' + dis + '>' + (S.ai ? "" : '<option value="">— pilih —</option>') +
       P.senders.map(function (s) { return '<option value="' + E(s.name) + '"' + (s.name === S.ai ? " selected" : "") + ">" + E(s.name) + " (" + nf(s.n) + ")</option>"; }).join("") + '</select></label>' +
       '<label class="meta">Mode <select id="impMode"' + dis + '>' + Object.keys(MODES).map(function (k) { return '<option value="' + k + '"' + (k === S.mode ? " selected" : "") + ">" + MODES[k] + "</option>"; }).join("") + '</select></label>' +
-      '<label class="meta">Maks contoh <input id="impMaks" type="number" min="1" max="1000" value="' + S.maks + '" style="width:80px"' + dis + '></label></div>' +
+      '<label class="meta">Maks contoh <select id="impMaks"' + dis + '>' + maksOpsi() + '</select></label></div>' +
+      '<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:6px"><label class="meta">Saringan <select id="impSaring"' + dis + '>' +
+      [["longgar", "Longgar"], ["seimbang", "Seimbang"], ["ketat", "Ketat (hanya ✅ Layak)"]].map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === S.saring ? " selected" : "") + ">" + x[1] + "</option>"; }).join("") + '</select></label>' +
+      '<label class="meta">Jika melebihi batas, pilih <select id="impPrio"' + dis + '>' + Object.keys(PRIORITAS).map(function (k) { return '<option value="' + k + '"' + (k === S.prioritas ? " selected" : "") + ">" + PRIORITAS[k] + "</option>"; }).join("") + '</select></label></div>' +
+      '<p class="meta" style="margin-top:8px"><label><input id="impPerbarui" type="checkbox"' + (S.perbarui ? " checked" : "") + dis + '> Perbarui contoh impor lama yang sama (tampilan/mode berubah). Yang sama persis tetap tidak dobel.</label></p>' +
+      '<p class="meta"><label><input id="impSetuju" type="checkbox"' + (S.setujui ? " checked" : "") + dis + '> Langsung disetujui: Dea langsung belajar dari yang ✅ Layak (yang ⚠️ tetap Menunggu)</label></p>' +
       '<p class="meta" style="margin-top:8px">Nama yang disamarkan (pisahkan koma; tebakan awal dari nama pengirim):</p><input id="impNames" type="text" value="' + E(S.namesStr) + '" style="width:100%"' + dis + '>';
     if (!S.ai) { o += '<p class="meta">Pilih dulu siapa yang AI supaya tanya-jawab bisa dipasangkan.</p><div class="row"><button class="btn ghost" data-imp="batal" type="button"' + dis + '>Batal</button></div></div>'; return o; }
     var b = st.bersih;
     o += '<div class="kps"><div class="kp"><small>Siap masuk</small><b>' + nf(R.pairs.length) + '</b></div><div class="kp"><small>Pasangan ditemukan</small><b>' + nf(st.pasangan) + '</b></div></div>' +
       '<p class="meta">Saringan: <b style="color:var(--ok)">✅ ' + nf(st.layak) + ' layak</b> · <b style="color:var(--soon)">⚠️ ' + nf(st.cek) + ' perlu dicek</b>. Yang layak bisa disetujui sekaligus di Tinjau Jawaban.</p><p class="meta">Disamarkan: ' + nf(b.nama) + ' nama, ' + nf(b.telepon) + ' telepon, ' + nf(b.email) + ' email, ' + nf(b.tautan) + ' tautan, ' + nf(b.angka) + ' angka panjang.' +
-      ' Dilewati: ' + nf(st.otoTolak) + ' disaring otomatis (terlalu banyak data disamarkan), ' + nf(st.pendek) + ' jawaban terlalu pendek, ' + nf(st.tanyaKosong) + ' pertanyaan kosong, ' + nf(st.panjang) + ' lebih dari 4000 karakter, ' + nf(st.dobel) + ' dobel' + (st.terpotongMaks ? ", " + nf(st.terpotongMaks) + " melebihi batas maks" : "") + '.</p>';
+      ' Dilewati: ' + nf(st.otoTolak) + ' disaring otomatis (terlalu banyak data disamarkan), ' + nf(st.pendek) + ' jawaban terlalu pendek, ' + nf(st.tanyaKosong) + ' pertanyaan kosong, ' + nf(st.panjang) + ' lebih dari 4000 karakter, ' + nf(st.dobel) +  ' dobel di file' + (st.ketat ? ", " + nf(st.ketat) + " perlu dicek (dilewati saringan ketat)" : "") + (st.terpotongMaks ? ", " + nf(st.terpotongMaks) + " melebihi batas maks (" + PRIORITAS[S.prioritas].toLowerCase() + " yang dipilih)" : "") + '.</p>';
+    if (R.pairs.length) o += kartuCek(dis);
     if (R.pairs.length) o += '<p class="meta"><b>Pratinjau</b> (' + Math.min(8, R.pairs.length) + ' pertama, sudah dibersihkan):</p>' + R.pairs.slice(0, 8).map(function (x) {
       return '<div class="card sc"><p class="meta">' + (x.n === "layak" ? "✅ Layak" : "⚠️ Perlu dicek: " + E(x.why.join(", "))) + '</p><p><b>Pengguna:</b> ' + E(cut(x.p, 300)) + '</p><p><b>Dea:</b> ' + E(cut(x.a, 400)) + '</p></div>'; }).join("");
     else { var g = galat("nol", { pilihAi: true }); o += kartu("err", "❌", g.judul, g.isi); }
     o += '<div class="row" style="gap:8px">' +
-      (R.pairs.length ? '<button class="btn pri" data-imp="setuju" type="button"' + dis + '>' + (sibuk ? "Memproses..." : "Setuju, masukkan " + nf(R.pairs.length) + " contoh") + '</button>' : "") +
+      (R.pairs.length ? '<button class="btn pri" data-imp="setuju" type="button"' + dis + '>' + (sibuk ? "Memproses..." : "Setuju, masukkan " + nf(R.pairs.length) + " contoh" + (S.setujui ? " + langsung dipelajari Dea" : "")) + '</button>' : "") +
       (S.tahap === "kirim" ? "" : '<button class="btn ghost" data-imp="batal" type="button"' + dis + '>Batal</button>') + '</div></div>';
     return o;
   }
@@ -382,6 +460,7 @@
     var a = b.dataset.imp;
     if (a === "baca") { if (!S.busy) dariTempel(); }
     else if (a === "setuju") kirim();
+    else if (a === "cekdb") cekDb();
     else if (a === "stop") { S.batal = true; paint(); }
     else if (a === "contoh" || a === "awal") { S.lihat = S.lihat === a ? "" : a; paint(); }
     else if (a === "tutup") { S.err = null; S.lihat = ""; paint(); }
@@ -392,11 +471,16 @@
     var t = e.target, id = t && t.id;
     if (id === "impFile") { var f = t.files && t.files[0]; if (f && !S.busy) { S.info = null; bacaFile(f); } }
     else if (id === "impAi") { S.ai = t.value; S.namesStr = nameDefault(S.parsed.senders, S.ai); hitung(); paint(); }
-    else if (id === "impMode") { S.mode = MODES[t.value] ? t.value : "ngobrol"; }
-    else if (id === "impMaks") { S.maks = Math.max(1, Math.min(+t.value || 200, 1000)); hitung(); paint(); }
+    else if (id === "impMode") { S.mode = MODES[t.value] ? t.value : "ngobrol"; S.cek = null; paint(); }
+    else if (id === "impMaks") { S.maks = +t.value === 0 ? 0 : Math.max(1, Math.min(+t.value || 200, MAKS_ABS)); hitung(); paint(); }
+    else if (id === "impSaring") { S.saring = SARING[t.value] ? t.value : "seimbang"; hitung(); paint(); }
+    else if (id === "impPrio") { S.prioritas = PRIORITAS[t.value] ? t.value : "relevan"; hitung(); paint(); }
+    else if (id === "impPerbarui") { S.perbarui = !!t.checked; S.cek = null; paint(); }
+    else if (id === "impSetuju") { S.setujui = !!t.checked; S.cek = null; paint(); }
     else if (id === "impNames") { S.namesStr = t.value; hitung(); paint(); }
   });
 
   core.html = html;
+  core._state = S;
   root.DEA_IMPORT = core;
 })(typeof window !== "undefined" ? window : globalThis);
