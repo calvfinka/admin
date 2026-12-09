@@ -9,7 +9,7 @@ if(!box||!window.sb||!C)return;
 var $=function(i){return document.getElementById(i)};
 var NF=new Intl.NumberFormat("id-ID"),MON=["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
 var WORKER=((window.IB_CONFIG&&window.IB_CONFIG.AI_WORKER_URL)||"https://dme-ai.calvfinka.workers.dev").replace(/\/+$/,"");
-var S={tab:"buat",days:30,stats:null,loading:false,fail:"",rk:"pending",rows:[],total:0,roff:0,rloading:false,rfail:"",open:{},runs:null,rufail:"",health:null,hloading:false,hfail:"",
+var S={tab:"buat",days:30,stats:null,loading:false,fail:"",rk:"pending",sel:{},rows:[],total:0,roff:0,rloading:false,rfail:"",open:{},runs:null,rufail:"",health:null,hloading:false,hfail:"",
   price:{i:0,o:0},
   pq:"",people:[],ptotal:0,poff:0,pload:false,pfail:"",who:null,chat:null,cload:false,cfail:"",
   sess:[],smore:false,sload:false,sfail:"",sm:"",cur:null};
@@ -128,31 +128,44 @@ function rowHtml(r){
     S.rk==="approved"?'<button class="btn ghost sm" data-act="unapprove" data-id="'+esc(r.id)+'" type="button">Batalkan persetujuan</button>':
     '<button class="btn ghost sm" data-act="delete" data-id="'+esc(r.id)+'" type="button">Selesai (hapus)</button>';
   var nb="";if(S.rk==="pending"&&window.DEA_IMPORT&&DEA_IMPORT.nilai){var nl=DEA_IMPORT.nilai(r.prompt,r.response);nb=nl.s==="layak"?" · ✅ Layak":nl.s==="cek"?" · ⚠️ Perlu dicek: "+esc(nl.alasan.join(", ")):" · ❌ Sebaiknya ditolak: "+esc(nl.alasan.join(", "))}
-  return'<div class="card sc"><div class="meta"><span class="badge adm">'+esc(C.label(C.MODE,r.mode))+"</span> "+(r.rating===-1?"👎 "+esc(C.label(C.REASON,r.reason||"tanpa")):"👍")+" · "+dt(r.created_at)+nb+"</div>"+
+  var ck=S.rk==="pending"?'<input type="checkbox" data-sel="'+esc(r.id)+'"'+(S.sel[r.id]?" checked":"")+' aria-label="Pilih contoh ini" style="width:18px;height:18px;margin:0 8px 0 0;vertical-align:middle;accent-color:#e8541e;cursor:pointer"> ':"";
+  return'<div class="card sc"><div class="meta">'+ck+'<span class="badge adm">'+esc(C.label(C.MODE,r.mode))+"</span> "+(r.rating===-1?"👎 "+esc(C.label(C.REASON,r.reason||"tanpa")):"👍")+" · "+dt(r.created_at)+nb+"</div>"+
     "<p><b>Pengguna:</b> "+cut(r.prompt,r.id+"p")+"</p><p><b>Dea:</b> "+cut(r.response,r.id+"r")+'</p><div class="row" style="gap:6px;flex-wrap:wrap">'+acts+"</div></div>"}
 /* Setujui massal: hanya baris yang lolos saringan "Layak" (DEA_IMPORT.nilai) di daftar yang sedang dimuat */
 function layakIds(){if(!window.DEA_IMPORT||!DEA_IMPORT.nilai)return[];return S.rows.filter(function(r){return r.rating===1&&!r.approved&&DEA_IMPORT.nilai(r.prompt,r.response).s==="layak"}).map(function(r){return r.id})}
+function selIds(){return S.rows.filter(function(r){return S.sel[r.id]}).map(function(r){return r.id})}
 function bulkBar(){
-  var B=S.bulk,ids=layakIds(),nn=ids.length;
-  if(B&&B.busy)return'<div class="card sc" role="status" aria-live="polite"><b>⏳ Menyetujui… ('+n(B.i)+" dari "+n(B.n)+')</b><div style="height:8px;border-radius:99px;background:rgba(47,124,246,.18);overflow:hidden;margin:8px 0"><span style="display:block;height:100%;width:'+Math.max(2,Math.round(B.i/B.n*100))+'%;background:#2f7cf6"></span></div><p class="meta">Jangan tutup halaman sampai selesai.</p></div>';
-  var info=B&&B.msg?'<p class="meta">'+esc(B.msg)+"</p>":"";
-  return'<div class="card sc"><b>Setujui sekaligus</b><p class="meta">Hanya yang berlabel ✅ Layak di daftar yang sudah dimuat. Yang ⚠️ Perlu dicek tetap kamu tinjau satu per satu.</p>'+info+
-    '<div class="row"><button class="btn pri" data-bulk="1" type="button"'+(nn?"":" disabled")+">Setujui Semua yang Layak ("+n(nn)+")</button></div></div>"}
-function bulkRun(){
-  var ids=layakIds();if(!ids.length||(S.bulk&&S.bulk.busy))return;
-  askConfirm("Setujui "+n(ids.length)+" contoh yang berlabel Layak? Setelah disetujui, Dea mulai memakainya sebagai contoh gaya jawaban.","Ya, setujui").then(function(y){
+  var B=S.bulk;
+  if(B&&B.busy)return'<div class="card sc" role="status" aria-live="polite"><b>⏳ '+esc(B.verb)+"… ("+n(B.i)+" dari "+n(B.n)+')</b><div style="height:8px;border-radius:99px;background:rgba(47,124,246,.18);overflow:hidden;margin:8px 0"><span style="display:block;height:100%;width:'+Math.max(2,Math.round(B.i/B.n*100))+'%;background:#2f7cf6"></span></div><p class="meta">Jangan tutup halaman sampai selesai.</p></div>';
+  var lay=layakIds().length,sel=selIds().length,tot=S.rows.length,info=B&&B.msg?'<p class="meta">'+esc(B.msg)+"</p>":"";
+  return'<div class="card sc" style="position:sticky;top:8px;z-index:5"><b>Aksi massal</b> <span class="meta">· '+n(sel)+" dipilih dari "+n(tot)+' yang dimuat</span>'+
+    '<p class="meta">Centang contoh yang mau diproses, atau pakai pilihan cepat. <b>Tolak terpilih</b> menghapus (sama seperti tombol Tolak). Yang ⚠️ Perlu dicek sebaiknya dilihat dulu.</p>'+info+
+    '<div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn ghost sm" data-pick="all" type="button"'+(tot?"":" disabled")+">Pilih semua ("+n(tot)+')</button>'+
+    '<button class="btn ghost sm" data-pick="layak" type="button"'+(lay?"":" disabled")+">Pilih yang ✅ Layak ("+n(lay)+')</button>'+
+    '<button class="btn ghost sm" data-pick="none" type="button"'+(sel?"":" disabled")+'>Kosongkan</button></div>'+
+    '<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px"><button class="btn pri" data-bulk="sel-approve" type="button"'+(sel?"":" disabled")+">Setujui terpilih ("+n(sel)+')</button>'+
+    '<button class="btn ghost" data-bulk="sel-delete" type="button"'+(sel?"":" disabled")+">Tolak terpilih ("+n(sel)+')</button>'+
+    '<button class="btn ghost" data-bulk="layak" type="button"'+(lay?"":" disabled")+">Setujui Semua yang Layak ("+n(lay)+")</button></div></div>"}
+/* Aksi massal lewat satu RPC per 50 baris (admin_ai_review_bulk, supabase/admin_ai_review_bulk.sql); approve selalu mengosongkan rejected */
+function bulkRun(mode){
+  var del=mode==="sel-delete",ids=mode==="layak"?layakIds():selIds();if(!ids.length||(S.bulk&&S.bulk.busy))return;
+  var act=del?"delete":"approve",verb=del?"Menolak":"Menyetujui";
+  askConfirm(del?"Tolak dan HAPUS "+n(ids.length)+" contoh terpilih? Tidak bisa dibatalkan.":"Setujui "+n(ids.length)+" contoh"+(mode==="layak"?" berlabel Layak":" terpilih")+"? Setelah disetujui, Dea mulai memakainya sebagai contoh gaya jawaban.",del?"Ya, tolak":"Ya, setujui").then(function(y){
     if(!y)return;
-    var B=S.bulk={busy:true,i:0,n:ids.length,msg:""},done={};render();
+    var B=S.bulk={busy:true,i:0,n:ids.length,ok:0,verb:verb,msg:""},done={};render();
+    function fin(msg){
+      S.rows=S.rows.filter(function(r){return!done[r.id]});Object.keys(done).forEach(function(k){delete S.sel[k]});
+      S.total=Math.max(0,S.total-Object.keys(done).length);S.stats=null;S.runs=null;
+      S.bulk={busy:false,msg:msg};render()}
     function next(){
       if(B.i>=ids.length)return Promise.resolve();
-      var id=ids[B.i];
-      return rpc("admin_ai_review_set",{p_id:id,p_action:"approve"}).then(function(){done[id]=1;B.i++;if(B.i%5===0||B.i===ids.length)render();return next()})}
+      var ch=ids.slice(B.i,B.i+50);
+      return rpc("admin_ai_review_bulk",{p_ids:ch,p_action:act}).then(function(c){ch.forEach(function(id){done[id]=1});B.i+=ch.length;B.ok+=+c||0;render();return next()})}
     next().then(function(){
-      S.rows=S.rows.filter(function(r){return!done[r.id]});S.total=Math.max(0,S.total-B.i);S.stats=null;S.runs=null;
-      S.bulk={busy:false,msg:"Berhasil! "+n(B.i)+" contoh disetujui."};render();if(window.toast)toast("Berhasil! "+n(B.i)+" contoh disetujui.")
+      var m="Berhasil! "+n(B.ok)+" contoh "+(del?"ditolak (dihapus)":"disetujui")+"."+(B.ok<B.n?" "+n(B.n-B.ok)+" dilewati (sudah diekspor atau bukan 👍).":"");
+      fin(m);if(window.toast)toast(m)
     }).catch(function(er){
-      S.rows=S.rows.filter(function(r){return!done[r.id]});S.total=Math.max(0,S.total-B.i);S.stats=null;S.runs=null;
-      S.bulk={busy:false,msg:"Berhenti di "+n(B.i)+" dari "+n(ids.length)+". Coba lagi, yang sudah disetujui tidak akan ke-double."};render()})})}
+      fin("Berhenti di "+n(B.i)+" dari "+n(ids.length)+": "+((window.friendlyErr?friendlyErr(er):er&&er.message)||"Gagal")+". Coba lagi, yang sudah diproses tidak akan ke-double.")})})}
 function review(){
   var seg='<div class="seg" id="aiRk">'+Object.keys(RK).map(function(k){return'<button class="tab'+(k===S.rk?" on":"")+'" data-rk="'+k+'" type="button">'+RK[k]+"</button>"}).join("")+"</div>";
   var note='<p class="meta">Hanya pasangan tanya-jawab yang sengaja dinilai pengguna, nomor telepon/email sudah disamarkan di database. <b>Setujui</b> = Dea memakainya sebagai contoh gaya jawaban; <b>Tolak</b> menghapusnya. Tinjau dulu: tolak yang berisi data pribadi, fakta usang (jadwal/harga), atau jawaban yang sebenarnya kurang bagus.</p>';
@@ -191,7 +204,7 @@ function render(){
   var b=$("aiBody");if(b)b.innerHTML=h}
 function loadStats(){S.loading=true;S.fail="";render();
   return rpc("admin_ai_stats",{p_days:S.days}).then(function(d){S.stats=d}).catch(function(e){S.fail=e&&e.message||"Gagal"}).then(function(){S.loading=false;render()})}
-function loadReview(more){if(S.rloading)return;S.rloading=true;S.rfail="";if(!more){S.rows=[];S.total=0;S.roff=0}render();
+function loadReview(more){if(S.rloading)return;S.rloading=true;S.rfail="";if(!more){S.rows=[];S.total=0;S.roff=0;S.sel={}}render();
   return rpc("admin_ai_review_list",{p_kind:S.rk,p_limit:20,p_offset:S.roff}).then(function(d){S.rows=S.rows.concat(d.rows||[]);S.total=d.total||0;S.roff=S.rows.length})
     .catch(function(e){S.rfail=e&&e.message||"Gagal"}).then(function(){S.rloading=false;render()})}
 function loadRuns(){S.rufail="";return rpc("admin_ai_runs").then(function(d){S.runs=d}).catch(function(e){S.rufail=e&&e.message||"Gagal"}).then(render)}
@@ -227,12 +240,13 @@ box.addEventListener("click",async function(e){
     b.disabled=true;
     rpc("admin_ai_person_delete",{p_user:S.who.user_id||null,p_device:S.who.user_id?null:S.who.device}).then(function(){S.who=null;S.cur=null;S.chat=null;S.sess=[];S.people=[];loadPeople();if(window.toast)toast("Riwayat dihapus.")})
       .catch(function(er){b.disabled=false;if(window.msg)msg(window.friendlyErr?friendlyErr(er):(er&&er.message)||"Gagal","err")});return}
-  if(b.dataset.rk){S.rk=b.dataset.rk;S.bulk=null;loadReview();return}
+  if(b.dataset.rk){S.rk=b.dataset.rk;S.bulk=null;S.sel={};loadReview();return}
   if(b.dataset.rkGo){S.rk=b.dataset.rkGo;S.tab="tinjau";loadReview();return}
   if(b.dataset.more){loadReview(true);return}
   if(b.dataset.exp){S.open[b.dataset.exp]=1;render();return}
   if(b.dataset.retry){var k=b.dataset.retry;if(k==="stats")loadStats();else if(k==="review")loadReview();else if(k==="runs")loadRuns();else if(k==="people")loadPeople();else if(k==="chat")loadChat();else if(k==="sess")loadSessions();else loadHealth();return}
-  if(b.dataset.bulk){bulkRun();return}
+  if(b.dataset.pick){var pk=b.dataset.pick;if(pk==="none")S.sel={};else S.rows.forEach(function(r){if(pk==="all"||(r.rating===1&&!r.approved&&window.DEA_IMPORT&&DEA_IMPORT.nilai&&DEA_IMPORT.nilai(r.prompt,r.response).s==="layak"))S.sel[r.id]=true});render();return}
+  if(b.dataset.bulk){bulkRun(b.dataset.bulk);return}
   if(b.dataset.act){
     var act=b.dataset.act,id=b.dataset.id;
     if(act==="delete"&&!await askConfirm(S.rk==="pending"?"Tolak dan hapus contoh ini?":"Hapus baris ini dari daftar?"))return;
@@ -242,6 +256,7 @@ box.addEventListener("click",async function(e){
 });
 box.addEventListener("keydown",function(e){if(e.key==="Enter"&&e.target.id==="aiQ"){e.preventDefault();S.pq=e.target.value||"";loadPeople()}});
 box.addEventListener("change",function(e){
+  if(e.target.dataset&&e.target.dataset.sel){if(e.target.checked)S.sel[e.target.dataset.sel]=true;else delete S.sel[e.target.dataset.sel];render();return}
   if(e.target.id!=="aiPi"&&e.target.id!=="aiPo")return;
   S.price.i=Math.max(0,+($("aiPi")||{}).value||0);S.price.o=Math.max(0,+($("aiPo")||{}).value||0);
   try{localStorage.setItem("gwm_ai_price",JSON.stringify(S.price))}catch(er){}
