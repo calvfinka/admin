@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-09T11:25:35Z",
+  "judul": "Pelatihan: impor chat TXT/salin-tempel ke training_logs (approved=false)"
+ },
+ {
   "tanggal": "2026-12-09T10:40:57Z",
   "judul": "rapihin: gabungin admin-main ke root"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-12-03T00:35:09Z",
   "judul": "Dea di latar belakang (panel)"
- },
- {
-  "tanggal": "2026-12-02T18:32:23Z",
-  "judul": "Admin: rundown dirapikan otomatis saat ditempel"
  }
 ]
