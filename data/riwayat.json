@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-09T16:37:02Z",
+  "judul": "tambah fitur impor chat v2"
+ },
+ {
   "tanggal": "2026-12-09T12:26:53Z",
   "judul": "Saringan Layak + setujui massal + perbaikan telepon"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-12-03T06:28:38Z",
   "judul": "Urutan daftar antrean draf: yang selesai di atas"
- },
- {
-  "tanggal": "2026-12-03T06:22:49Z",
-  "judul": "Tanda centang proses antrean draf artis"
  }
 ]
