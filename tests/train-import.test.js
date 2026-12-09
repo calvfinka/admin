@@ -98,4 +98,42 @@ t("kinerja: file ~5 MB terbaca dan dipasangkan cepat", () => {
   assert.strictEqual(p.entries.length, 28000); assert.strictEqual(r.pairs.length, 1000);
   assert.ok(Date.now() - t0 < 5000, "terlalu lambat: " + (Date.now() - t0) + " md");
 });
+
+t("baca: tanggal ISO dan nama bulan Indonesia dikenali (WhatsApp variasi)", () => {
+  const a = T.baca("2023-12-31 22:15 - Budi: tanya dong\n2023-12-31 22:16 - Meta AI: jawaban lengkap di sini ya");
+  assert.strictEqual(a.format, "whatsapp"); assert.strictEqual(a.entries.length, 2);
+  const b = T.baca("31 Des 2023 22.15 - Budi: tanya dong\n31 Des 2023 22.16 - Meta AI: jawaban lengkap di sini ya");
+  assert.strictEqual(b.format, "whatsapp"); assert.strictEqual(b.entries.length, 2);
+});
+t("baca: label Anda / Meta AI dikenali", () => {
+  const p = T.baca("Anda: apa kabar?\nMeta AI: baik, ada yang bisa dibantu?\nAnda: cuaca?\nMeta AI: cek BMKG ya.");
+  assert.strictEqual(p.entries.length, 4); assert.strictEqual(p.ai, "Meta AI");
+});
+t("baca: label bebas yang berulang (Nama: pesan) dikenali, AI = Meta AI", () => {
+  const p = T.baca("Rina: gunung apa yang bagus?\nMeta AI: coba Andong, landai dan indah.\nRina: tiketnya?\nMeta AI: sekitar 20 ribu rupiah per orang.");
+  assert.strictEqual(p.entries.length, 4); assert.strictEqual(p.ai, "Meta AI");
+});
+t("baca: teks tanpa pola apa pun -> tidak ada 2 pengirim (ditolak jadi 'format tidak dikenali' di antarmuka)", () => {
+  const p = T.baca("ini hanya satu paragraf panjang tanpa pola apa pun.\nbaris kedua saja.");
+  assert.ok(p.entries.length < 2 || p.senders.length < 2);
+});
+t("galat: pesan Indonesia sopan, ada solusi, tanpa istilah teknis", () => {
+  assert.strictEqual(T.galat("format").judul, "Format chat tidak dikenali");
+  assert.ok(T.galat("format").contoh);
+  assert.ok(/WhatsApp \(\.txt\) atau Meta AI \(\.txt\) atau salin-tempel/.test(T.galat("format").isi));
+  assert.strictEqual(T.galat("besar", { ukuran: 16.5 * 1048576 }).isi, "File terlalu besar (16,50 MB). Maksimal 15 MB. Coba bagi jadi 2 file.");
+  assert.strictEqual(T.galat("nol").isi, "Tidak ada pasangan tanya-jawab yang ditemukan. Pastikan chat ada tanya + jawab, bukan 1 pesan saja.");
+  assert.strictEqual(T.galat("kirim", { ok: 50, total: 200 }).isi, "Gagal menyimpan (50 dari 200 berhasil). Coba lagi, yang sudah masuk tidak akan ke-double.");
+  ["format", "besar", "nol", "kirim", "belumPasang", "izin", "koneksi", "gagalBaca", "kosong"].forEach(k => assert.ok(!/RPC|parsing|timeout|PGRST|exception/i.test(T.galat(k, { ok: 1, total: 2 }).isi), k));
+});
+t("jenisKirim: galat Supabase dipetakan ke pesan awam", () => {
+  assert.strictEqual(T.jenisKirim({ message: "Could not find the function public.admin_ai_import", code: "PGRST202" }), "belumPasang");
+  assert.strictEqual(T.jenisKirim({ message: "permission denied", code: "42501" }), "izin");
+  assert.strictEqual(T.jenisKirim({ message: "Failed to fetch" }), "koneksi");
+  assert.strictEqual(T.jenisKirim({ message: "xyz" }), "kirim");
+});
+t("awal: 5 baris pertama, data pribadi disamarkan, baris kosong dilewati", () => {
+  const a = T.awal("\n\nhalo 081234567890\nmail a@b.co\n3\n4\n5\n6\n7", 5);
+  assert.strictEqual(a.length, 5); assert.strictEqual(a[0], "halo [telepon]"); assert.strictEqual(a[1], "mail [email]");
+});
 console.log(n + " tes lulus");
