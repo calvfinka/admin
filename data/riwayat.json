@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-11T04:48:30Z",
+  "judul": "Detail riwayat email bisa dibuka"
+ },
+ {
   "tanggal": "2026-12-11T04:43:04Z",
   "judul": "Riwayat email dan perapian menu Email"
  },
@@ -233,10 +237,6 @@
  },
  {
   "tanggal": "2026-12-03T10:24:46Z",
-  "judul": "Poster: tambah kota baru otomatis dari panel, cache v12"
- },
- {
-  "tanggal": "2026-12-03T10:21:20Z",
   "judul": "Poster: tambah kota baru otomatis dari panel, cache v12"
  }
 ]
