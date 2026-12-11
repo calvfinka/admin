@@ -5,7 +5,7 @@ var R=window.RBAC;
 if(!R||!window.sb){window.IB_ADMIN_P=Promise.resolve({m:null,a:null});return}
 var cssName=function(p){return"rb-no-"+p.replace(/\./g,"-")};
 var ADMIN=null,ME=null,staff=[],invs=[],editing=null,found=null;
-var MAIL_API="https://gwm-mail.calvfinka.workers.dev",PANEL_URL="https://admin.gowithdme.com/";
+var PANEL_URL="https://admin.gowithdme.com/";
 
 /* 1) Status akses. Bila fungsi my_admin belum ada di database (SQL belum dijalankan), admin lama tetap jadi pemilik. */
 window.IB_ADMIN_P=getMe().then(function(m){
@@ -189,8 +189,8 @@ function prepareAccount(id){
   return token().then(function(t){var C=window.IB_CONFIG||{};
     return postJson(C.SUPABASE_URL+"/functions/v1/admin-invite",{authorization:"Bearer "+t,apikey:C.SUPABASE_ANON_KEY,"content-type":"application/json"},{invite_id:id})})}
 /* Worker gwm-mail: pengirim info@gowithdme.com (sama dengan menu Email) */
-function sendMail(to,subject,text){
-  return token().then(function(t){return postJson(MAIL_API,{authorization:"Bearer "+t,"content-type":"application/json"},{aksi:"kirim",to:to,subject:subject,text:text})})}
+function sendMail(to,subject,text,ref){
+  return window.IBMail.send({kind:"undangan",ref:ref,to:to,subject:subject,text:text})}
 function mailText(o){
   var L=["Halo,","",(o.by||"Pemilik GoWithDME")+" mengundangmu menjadi admin GoWithDME dengan peran: "+o.label+"."];
   if(o.access)L.push("Akses berlaku sampai "+dt(o.access)+".");
@@ -208,8 +208,8 @@ function deliver(o){
     function(){return{link:null,registered:o.registered}})
   .then(function(a){
     var text=mailText({email:o.email,label:o.label,access:o.access,exp:o.exp,link:a.link,registered:a.registered,by:ME&&ME.profile&&ME.profile.nickname});
-    return sendMail(o.email,"Undangan menjadi admin GoWithDME",text).then(
-      function(){return{ok:true,msg:"Undangan terkirim ke "+o.email+" dari info@gowithdme.com."}},
+    return sendMail(o.email,"Undangan menjadi admin GoWithDME",text,o.id).then(
+      function(){return{ok:true,msg:"Undangan diserahkan ke server email untuk "+o.email+" (pengirim info@gowithdme.com). Status ada di Email > Riwayat."}},
       function(e){return{ok:false,msg:"Undangan tersimpan, tapi email gagal terkirim ("+e.message+"). Klik Kirim ulang di daftar Undangan."}})})}
 function doInvite(role,perms,pe){
   var b=$("stSave");b.disabled=true;say("Membuat undangan…");

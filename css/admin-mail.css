@@ -1,0 +1,13 @@
+/* Menu Email: riwayat */
+.ml-filter{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.ml-filter input{flex:1 1 100%;min-width:0}
+.ml-filter select{flex:1 1 45%;min-width:0}
+@media (min-width:640px){.ml-filter input{flex:2 1 auto}.ml-filter select{flex:1 1 auto}}
+.ml-row b{word-break:break-word}
+.ml-row .meta{word-break:break-all}
+.badge.ml-bad{background:rgba(220,38,38,.14);color:#b91c1c}
+:root[data-theme="dark"] .badge.ml-bad{color:#f87171}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .badge.ml-bad{color:#f87171}}
+.ml-err{color:#b91c1c}
+:root[data-theme="dark"] .ml-err{color:#f87171}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .ml-err{color:#f87171}}

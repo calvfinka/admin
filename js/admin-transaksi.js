@@ -81,8 +81,8 @@
         +'<label class="f"><span>Cari (no., nama, email, domain)</span><input id="trxQ" type="search" maxlength="80" autocomplete="off" value="'+esc(q)+'"></label></div>'
         +'<p class="meta tj-count">'+list.length+' dari '+rows.length+' transaksi</p>'
         +(list.length?list.map(function(t){return card(t,list.length===1)}).join(""):'<p class="meta">'+(rows.length?"Tidak ada transaksi di filter ini.":"Belum ada transaksi.")+'</p>')}
-    /* ---- Email tanda terima ke pembeli (lewat Worker gwm-mail, pengirim info@gowithdme.com) ---- */
-    var MAIL_API="https://gwm-mail.calvfinka.workers.dev",GUIDE="https://template.gowithdme.com/cara-pasang.html";
+    /* ---- Email tanda terima ke pembeli (lewat js/mail-client.js, tercatat di Riwayat menu Email) ---- */
+    var GUIDE="https://template.gowithdme.com/cara-pasang.html";
     function resiTeks(t,key,dom,when){
       var tgl=new Date(when||Date.now()).toLocaleString("id-ID",{timeZone:"Asia/Jakarta",day:"numeric",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit"})+" WIB";
       return "Halo "+t.buyer_name+",\n\nTerima kasih sudah membeli "+t.product_name+"! Pembayaranmu sudah kami konfirmasi.\n\n"
@@ -99,11 +99,7 @@
     function kirimResi(t,key,dom,when){
       if(!t||!t.buyer_email)return Promise.reject(new Error("Email pembeli kosong."));
       if(!key)return Promise.reject(new Error("Kunci lisensi belum ada."));
-      return sb.auth.getSession().then(function(r){
-        var se=r.data&&r.data.session;if(!se)throw new Error("Sesi habis, masuk ulang.");
-        return fetch(MAIL_API,{method:"POST",headers:{authorization:"Bearer "+se.access_token,"content-type":"application/json"},
-          body:JSON.stringify({aksi:"kirim",to:t.buyer_email,subject:"Tanda terima pembelian "+t.product_name+" ("+t.trx_no+")",text:resiTeks(t,key,dom||t.domain,when)})})
-      }).then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok)throw new Error(j.error||("HTTP "+r.status))})})}
+      return window.IBMail.send({kind:"resi",ref:t.trx_no,to:t.buyer_email,subject:"Tanda terima pembelian "+t.product_name+" ("+t.trx_no+")",text:resiTeks(t,key,dom||t.domain,when)})}
     function setStatus(id,st,note){
       if(busy)return;busy=true;say("Menyimpan…");
       var t0=rows.filter(function(x){return x.id===id})[0];

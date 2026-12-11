@@ -75,6 +75,17 @@ Keamanan: undangan hanya bisa diterima akun dengan email **terverifikasi** yang 
 - Pasang: jalankan `supabase/admin_invite.sql` (setelah `schema_rbac.sql`) dan `supabase functions deploy admin-invite`. Tautan kata sandi memakai Site URL / Redirect URLs `https://admin.gowithdme.com/` yang sudah terdaftar.
 - Berkas: `js/admin-access.js` (form, daftar, kartu penerima), `css/admin-access.css`, `supabase/admin_invite.sql`, `supabase/functions/admin-invite/index.ts`.
 
+## Email (khusus Pemilik): kirim, riwayat, penerusan
+
+Menu **Email** punya tiga tab: **Kirim** (sebagai info@gowithdme.com), **Riwayat**, dan **Penerusan** email masuk.
+
+- Semua kiriman panel (menu Email, tanda terima pembelian, undangan admin) lewat satu modul `js/mail-client.js` (`window.IBMail.send({kind,to,subject,text,ref})`) ke Worker `gwm-mail` (Brevo).
+- Riwayat tersimpan di tabel `email_log` (`supabase/email_log.sql`), tertutup untuk browser; dibaca lewat RPC khusus Pemilik `email_log_list`, `email_log_stats`, `email_log_get`, ditulis lewat `email_log_add`. Riwayat lebih dari 90 hari dihapus otomatis.
+- Isi pesan hanya disimpan untuk email **manual** (agar bisa **Kirim ulang**). Isi tanda terima (kunci lisensi) dan undangan (tautan kata sandi) tidak pernah disimpan; database menolaknya.
+- Status "Diserahkan" = Brevo menerima permintaan kirim, belum tentu sampai. Notifikasi otomatis (`pg_net`) ikut tercatat lewat trigger pada `email_notif_log` (tanpa judul/isi).
+- Sumber Worker ada di `workers/gwm-mail/worker.js`. Versi itu mencatat sendiri ke `email_log` (memakai JWT Pemilik, tanpa kunci service role) dan mengembalikan `messageId` Brevo; panel otomatis berhenti mencatat ganda bila balasan Worker memuat `logged:true`. Sebelum Worker diperbarui, panel yang mencatat.
+- Uji: `node tests/email-log.test.js`.
+
 ## Tampilan HP
 
 - Layar <= 899px (dan HP yang membuka "Situs desktop", 900-1023px berjari): sidebar jadi laci geser dengan tombol hamburger di kiri atas; konten selebar layar; statistik 2 kolom; di Event Terdekat tiap event punya satu tombol "Kelola" yang membuka Edit / Tarik / Duplikat / Hapus. Laptop/PC tidak berubah.

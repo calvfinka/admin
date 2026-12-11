@@ -1,30 +1,103 @@
-/* Menu Email (khusus Pemilik): kirim sebagai info@ dan atur penerusan. Lewat Worker gwm-mail. */
+/* Menu Email (khusus Pemilik): Kirim sebagai info@, Riwayat (email_log), Penerusan email masuk.
+   Kirim lewat js/mail-client.js (window.IBMail); aturan penerusan lewat Worker gwm-mail. */
 (function(){
 var view=document.getElementById("v_email"),body=document.getElementById("mailBody");
 if(!view||!body||!window.sb)return;
-var API="https://gwm-mail.calvfinka.workers.dev";
-body.innerHTML='<div class="card"><h3>Kirim email</h3><p class="meta">Pengirim: info@gowithdme.com. Satu penerima per kiriman.</p>'+
- '<p><label>Kepada<br><input type="email" data-f="to" style="width:100%"></label></p>'+
- '<p><label>Subjek<br><input type="text" data-f="subject" maxlength="150" style="width:100%"></label></p>'+
- '<p><label>Pesan<br><textarea data-f="text" rows="8" maxlength="5000" style="width:100%"></textarea></label></p>'+
+var API=(window.IBMail&&window.IBMail.API)||"https://gwm-mail.calvfinka.workers.dev";
+var BATAS=300; /* batas harian paket gratis Brevo; ubah bila paket berbeda */
+var KIND={manual:"Manual",resi:"Tanda terima",undangan:"Undangan",notif:"Notifikasi",tes:"Tes"};
+var STAT={diserahkan:["Diserahkan","badge"],terkirim:["Terkirim","badge ok"],gagal:["Gagal","badge ml-bad"],bounce:["Ditolak penerima","badge ml-bad"]};
+function E(s){return window.esc?window.esc(s):String(s==null?"":s).replace(/[&<>"']/g,function(c){return"&#"+c.charCodeAt(0)+";"})}
+function ask(o){return window.admAsk(o)}
+function opts(m,all){return'<option value="">'+all+'</option>'+Object.keys(m).map(function(k){return'<option value="'+k+'">'+(Array.isArray(m[k])?m[k][0]:m[k])+'</option>'}).join("")}
+body.innerHTML='<div class="seg" data-tabs><button class="on tab" type="button" data-t="kirim">Kirim</button><button class="tab" type="button" data-t="riwayat">Riwayat</button><button class="tab" type="button" data-t="rute">Penerusan</button></div>'+
+ '<div class="card" data-p="kirim"><h3>Kirim email</h3><p class="meta">Pengirim: info@gowithdme.com. Satu penerima per kiriman, teks biasa. Tercatat di Riwayat.</p>'+
+ '<p><label>Kepada<br><input type="email" data-f="to" autocomplete="off" style="width:100%"></label></p>'+
+ '<p><label>Subjek <small class="meta" data-c="subject"></small><br><input type="text" data-f="subject" maxlength="150" style="width:100%"></label></p>'+
+ '<p><label>Pesan <small class="meta" data-c="text"></small><br><textarea data-f="text" rows="8" maxlength="5000" style="width:100%"></textarea></label></p>'+
  '<p><button class="btn pri sm" type="button" data-a="kirim">Kirim</button></p><p class="meta" data-m="send" role="status"></p></div>'+
- '<div class="card"><h3>Penerusan email masuk</h3><p class="meta">Alamat tujuan harus sudah Verified di Cloudflare.</p><div data-list></div>'+
+ '<div data-p="riwayat" hidden><div class="card"><p class="meta" data-stats>Memuat ringkasan…</p>'+
+ '<div class="ml-filter"><input type="search" data-q placeholder="Cari penerima atau subjek"><select data-k>'+opts(KIND,"Semua jenis")+'</select><select data-s>'+opts(STAT,"Semua status")+'</select></div>'+
+ '<p class="meta">"Diserahkan" berarti Brevo menerima permintaan kirim; belum tentu sudah masuk kotak penerima. Riwayat disimpan 90 hari. Isi tanda terima dan undangan tidak disimpan.</p></div>'+
+ '<div data-log></div><p class="row"><button class="btn ghost sm" type="button" data-a="more" hidden>Muat lagi</button> <button class="btn ghost sm" type="button" data-a="csv">Unduh CSV</button></p></div>'+
+ '<div class="card" data-p="rute" hidden><h3>Penerusan email masuk</h3><p class="meta">Alamat tujuan harus sudah Verified di Cloudflare.</p><div data-list></div>'+
  '<p><label>Alamat<br><input type="email" data-f="from" placeholder="nama@gowithdme.com" style="width:100%"></label></p>'+
- '<p><label>Teruskan ke<br><input type="email" data-f="dest" value="calvfinka@yahoo.com" style="width:100%"></label></p>'+
+ '<p><label>Teruskan ke<br><input type="email" data-f="dest" style="width:100%"></label></p>'+
  '<p><button class="btn ghost sm" type="button" data-a="tambah">Tambah</button></p><p class="meta" data-m="rule" role="status"></p></div>';
-function el(f){return body.querySelector('[data-f="'+f+'"]')}
-function say(k,t){body.querySelector('[data-m="'+k+'"]').textContent=t}
+function q(s){return body.querySelector(s)}
+function el(f){return q('[data-f="'+f+'"]')}
+function say(k,t){q('[data-m="'+k+'"]').textContent=t}
+function rpc(fn,a){return Promise.resolve(window.sb.rpc(fn,a||{})).then(function(r){if(r.error)throw r.error;return r.data})}
+function emsg(e){return window.friendlyErr?window.friendlyErr(e):(e&&e.message)||String(e)}
+function dt(s){try{return new Date(s).toLocaleString("id-ID",{timeZone:"Asia/Jakarta",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}catch(_){return s}}
+/* --- tab --- */
+var tab="kirim",loaded={};
+function show(t){tab=t;[].forEach.call(body.querySelectorAll("[data-tabs] button"),function(b){b.classList.toggle("on",b.dataset.t===t)});
+  [].forEach.call(body.querySelectorAll("[data-p]"),function(p){p.hidden=p.dataset.p!==t});
+  if(t==="riwayat")reload();if(t==="rute"&&!loaded.rute){loaded.rute=1;load();fillDest()}}
+q("[data-tabs]").addEventListener("click",function(ev){var b=ev.target.closest("button[data-t]");if(b)show(b.dataset.t)});
+/* --- kirim --- */
+function count(f,max){var c=q('[data-c="'+f+'"]');if(c)c.textContent=el(f).value.length+"/"+max}
+el("subject").addEventListener("input",function(){count("subject",150)});el("text").addEventListener("input",function(){count("text",5000)});
+var sending=false;
+function kirim(b){
+  if(sending)return;
+  var d={kind:"manual",to:el("to").value.trim(),subject:el("subject").value.trim(),text:el("text").value.trim()};
+  var bad=window.IBMail?window.IBMail.check(d):"Modul kirim belum dimuat. Muat ulang halaman.";if(bad)return say("send",bad);
+  ask({title:"Kirim email?",text:"Ke "+d.to+" · "+d.subject,ok:"Kirim"}).then(function(ok){if(ok===null||ok===false)return;
+    sending=true;b.disabled=true;say("send","Mengirim…");
+    window.IBMail.send(d).then(function(r){el("subject").value="";el("text").value="";count("subject",150);count("text",5000);
+      say("send","Diserahkan ke Brevo untuk dikirim ke "+d.to+"."+(r.logged?" Tercatat di Riwayat.":" (Catatan riwayat gagal disimpan.)"))})
+    .catch(function(e){say("send","Gagal: "+e.message+". Isi pesan tetap di formulir, coba lagi.")})
+    .then(function(){sending=false;b.disabled=false;loaded.stats=0})})}
+/* --- riwayat --- */
+var rows=[],more=false,seq=0,tq;
+function filters(){return{p_kind:q("[data-k]").value||null,p_status:q("[data-s]").value||null,p_q:q("[data-q]").value.trim()||null}}
+function row(x){var s=STAT[x.status]||[x.status,"badge"];
+  var meta=[x.to_email,KIND[x.kind]||x.kind,dt(x.at),x.sent_by_name?"oleh "+x.sent_by_name:"",x.ref?"ref "+x.ref:""].filter(Boolean).join(" · ");
+  var act=(x.status==="gagal"&&x.can_resend)?'<div class="row" style="margin-top:6px"><button class="btn ghost sm" type="button" data-a="resend" data-id="'+E(x.id)+'">Kirim ulang</button></div>':
+    (x.status==="gagal"&&x.kind==="resi")?'<div class="meta">Kirim ulang lewat menu Transaksi (tombol Kirim ulang tanda terima).</div>':
+    (x.status==="gagal"&&x.kind==="undangan")?'<div class="meta">Kirim ulang lewat Admin &amp; Akses › Undangan.</div>':"";
+  return'<div class="it ml-row"><div class="ib"><b>'+E(x.subject||"(tanpa subjek)")+'</b> <span class="'+s[1]+'">'+s[0]+'</span><div class="meta">'+E(meta)+'</div>'+
+    (x.error?'<div class="meta ml-err">'+E(x.error)+'</div>':"")+act+'</div></div>'}
+function draw(){var box=q("[data-log]");box.innerHTML=rows.length?rows.map(row).join(""):'<p class="meta card">Belum ada catatan yang cocok.</p>';q('[data-a="more"]').hidden=!more}
+function page(reset){
+  var my=++seq,a=filters();a.p_limit=30;
+  if(!reset&&rows.length){var l=rows[rows.length-1];a.p_before=l.at;a.p_before_id=l.id}
+  if(reset){rows=[];q("[data-log]").innerHTML='<p class="meta">Memuat…</p>'}
+  return rpc("email_log_list",a).then(function(d){if(my!==seq)return;d=d||[];rows=rows.concat(d);more=d.length===30;draw()},
+    function(e){if(my!==seq)return;q("[data-log]").innerHTML='<p class="meta card">Gagal memuat riwayat: '+E(emsg(e))+'</p>'})}
+function stats(){rpc("email_log_stats").then(function(s){
+  q("[data-stats]").textContent="Hari ini: "+s.hari_ini+" email (batas paket gratis Brevo "+BATAS+"/hari) · notifikasi otomatis: "+s.notif_hari_ini+" · gagal 7 hari: "+s.gagal_7h+" · 30 hari: "+s.total_30h},
+  function(e){q("[data-stats]").textContent="Ringkasan tidak termuat: "+emsg(e)})}
+function reload(){stats();page(true)}
+q("[data-q]").addEventListener("input",function(){clearTimeout(tq);tq=setTimeout(function(){page(true)},350)});
+q("[data-k]").addEventListener("change",function(){page(true)});q("[data-s]").addEventListener("change",function(){page(true)});
+function resend(b){
+  rpc("email_log_get",{p_id:b.dataset.id}).then(function(x){
+    if(!x||!x.body)throw new Error("Isi pesan tidak tersimpan, tidak bisa dikirim ulang.");
+    return ask({title:"Kirim ulang?",text:"Ke "+x.to_email+" · "+x.subject,ok:"Kirim ulang"}).then(function(ok){if(ok===null||ok===false)return;
+      b.disabled=true;b.textContent="Mengirim…";
+      return window.IBMail.send({kind:"manual",to:x.to_email,subject:x.subject,text:x.body}).then(function(){(window.toast||alert)("Diserahkan ke Brevo untuk "+x.to_email+".")})
+        .catch(function(e){(window.toast||alert)("Gagal lagi: "+e.message)}).then(reload)})
+  }).catch(function(e){(window.toast||alert)(emsg(e))})}
+function csv(){
+  if(!rows.length)return(window.toast||alert)("Belum ada baris untuk diunduh.");
+  var H=["waktu","jenis","penerima","subjek","status","galat","ref"],c=function(v){v=String(v==null?"":v);return/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+  var t=[H.join(",")].concat(rows.map(function(x){return[x.at,x.kind,x.to_email,x.subject,x.status,x.error,x.ref].map(c).join(",")})).join("\n");
+  var a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+t],{type:"text/csv"}));a.download="riwayat-email.csv";document.body.appendChild(a);a.click();a.remove()}
+/* --- penerusan --- */
 function call(d){
   return window.sb.auth.getSession().then(function(r){
     var s=r.data&&r.data.session;if(!s)throw new Error("Sesi habis, masuk ulang.");
     return fetch(API,{method:"POST",headers:{authorization:"Bearer "+s.access_token,"content-type":"application/json"},body:JSON.stringify(d)})
-  }).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||r.status);return j})})
-}
+  }).then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok)throw new Error(j.error||r.status);return j})})}
+function fillDest(){if(el("dest").value)return;rpc("email_notif_get").then(function(n){if(n&&n.email&&!el("dest").value)el("dest").value=n.email},function(){})}
 var rules=[];
 function load(){
-  var box=body.querySelector("[data-list]");box.textContent="Memuat…";
+  var box=q("[data-list]");box.textContent="Memuat…";
   call({aksi:"daftar"}).then(function(j){
-    rules=j.rules;box.textContent=rules.length?"":"Belum ada aturan.";
+    rules=j.rules||[];box.textContent=rules.length?"":"Belum ada aturan.";
     rules.forEach(function(x,i){
       var p=document.createElement("p");p.textContent=x.from+" → "+x.to+(x.enabled?" ":" (mati) ");
       [["ubah",x.enabled?"Matikan":"Nyalakan"],["hapus","Hapus"]].forEach(function(a){
@@ -32,17 +105,15 @@ function load(){
       box.appendChild(p)});
   }).catch(function(e){box.textContent="Gagal memuat: "+e.message});
 }
+function rule(b,a){
+  var x=rules[b.dataset.i],d={aksi:a};
+  if(a==="tambah"){d.from=el("from").value.trim();d.to=el("dest").value.trim();if(!d.from||!d.to)return say("rule","Isi alamat dan tujuan.")}
+  else{d.id=x.id;d.enabled=!x.enabled}
+  var go=function(){b.disabled=true;say("rule","Memproses…");
+    call(d).then(function(){say("rule","Tersimpan.");if(a==="tambah")el("from").value="";load()}).catch(function(e){say("rule","Gagal: "+e.message)}).then(function(){b.disabled=false})};
+  if(a==="hapus")ask({title:"Hapus aturan?",text:x.from+" → "+x.to,ok:"Hapus"}).then(function(ok){if(ok!==null&&ok!==false)go()});else go()}
 body.addEventListener("click",function(ev){
-  var b=ev.target.closest("button[data-a]");if(!b)return;
-  var a=b.dataset.a,x=rules[b.dataset.i],k=a==="kirim"?"send":"rule",d={aksi:a};
-  if(a==="kirim"){d.to=el("to").value;d.subject=el("subject").value;d.text=el("text").value;if(!confirm("Kirim email ke "+d.to+"?"))return}
-  else if(a==="tambah"){d.from=el("from").value;d.to=el("dest").value}
-  else{if(a==="hapus"&&!confirm("Hapus aturan "+x.from+"?"))return;d.id=x.id;d.enabled=!x.enabled}
-  b.disabled=true;say(k,"Memproses…");
-  call(d).then(function(){
-    if(a==="kirim"){el("subject").value="";el("text").value="";say(k,"Diterima Brevo untuk dikirim.")}
-    else{say(k,"Tersimpan.");if(a==="tambah")el("from").value="";load()}
-  }).catch(function(e){say(k,"Gagal: "+e.message)}).then(function(){b.disabled=false});
-});
-new MutationObserver(function(){if(!view.hidden)load()}).observe(view,{attributes:true,attributeFilter:["hidden"]});
+  var b=ev.target.closest("button[data-a]");if(!b)return;var a=b.dataset.a;
+  if(a==="kirim")kirim(b);else if(a==="more")page(false);else if(a==="csv")csv();else if(a==="resend")resend(b);else rule(b,a)});
+new MutationObserver(function(){if(view.hidden)return;if(tab==="riwayat")reload();if(tab==="rute")load()}).observe(view,{attributes:true,attributeFilter:["hidden"]});
 })();
