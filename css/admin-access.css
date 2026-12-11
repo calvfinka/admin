@@ -32,3 +32,4 @@ body.inv-land #lock,body.inv-check #lock,body.has-invite #lock{display:none!impo
 .lg-inv.bad{border-color:var(--err);color:var(--err)}
 #invLand{display:grid;gap:10px}
 #invLand p{margin:0}
+.inv-over{position:fixed;inset:0;z-index:9999;background:var(--bg,var(--s1,#fff));display:grid;place-items:center;padding:16px;overflow:auto}

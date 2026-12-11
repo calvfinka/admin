@@ -32,6 +32,7 @@ var AUTO="gwm_inv_auto";
 IB_ADMIN_P.then(function(x){
   ADMIN=x.a;window.IB_ADMIN=ADMIN;if(!ADMIN){if(x.m)checkInvites(x.m);else landing();return}
   document.body.classList.remove("inv-land");
+  if(INV)adminNotice(x.m);
   ME=x.m;
   var b=document.body;
   R.missing(ADMIN).forEach(function(p){b.classList.add(cssName(p))});
@@ -297,6 +298,26 @@ document.addEventListener("click",function(ev){
 /* ===== Sisi penerima: kartu "Terima undangan" untuk akun yang login tetapi belum admin ===== */
 /* Belum login: tampilkan pratinjau undangan (siapa, peran, izin, batas waktu) dengan tombol Terima. Tombol -> form masuk;
    setelah masuk, undangan diterima otomatis (lihat AUTO di drawInvites) dan panel langsung terbuka. */
+/* Sudah masuk sebagai admin lain lalu membuka tautan undangan untuk email berbeda: jangan langsung ke panel tanpa penjelasan. */
+function adminNotice(m){
+  var q=String(location.search||""),em="";
+  try{var e=/[?&]email=([^&]+)/.exec(q);em=e?decodeURIComponent(e[1]).trim().toLowerCase():""}catch(x){}
+  var me=String(m&&m.user&&m.user.email||"").toLowerCase();
+  if(!em||em===me){try{history.replaceState(null,"",location.pathname)}catch(x){}return}
+  sb.rpc("admin_invite_preview",{p_id:INV}).then(function(r){
+    var d=r&&!r.error&&r.data;if(!d||d.status!=="pending"||document.getElementById("invOver"))return;
+    var o=document.createElement("div");o.id="invOver";o.className="inv-over";
+    o.innerHTML='<div class="card narrow lg-card" style="display:grid;gap:10px"><div class="lg-brand"><img src="assets/favicon.svg" alt="" width="44" height="44"><div><b>GoWithDME</b><span>Panel Admin</span></div></div>'+
+      '<h3>Undangan menjadi admin</h3>'+
+      '<p style="margin:0"><b>'+(d.invited_by?esc(d.invited_by)+" mengundang":"Undangan untuk")+" "+esc(em)+'</b> sebagai <b>'+esc(d.label)+'</b>.</p>'+
+      '<div class="meta">Kamu sedang masuk sebagai '+esc(me)+'. Untuk menerima undangan ini, keluar dulu lalu masuk dengan '+esc(em)+'.</div>'+
+      '<div class="st-tags">'+(d.perms||[]).map(function(p){return'<span title="'+esc(permLabel(p))+'">'+esc(permLabel(p))+'</span>'}).join("")+'</div>'+
+      '<div class="row inv-act"><button class="btn pri" id="invOverOut" type="button">Keluar &amp; terima undangan</button><button class="btn ghost" id="invOverGo" type="button">Lanjut ke panel</button></div></div>';
+    document.body.appendChild(o);
+    document.getElementById("invOverOut").addEventListener("click",function(){this.disabled=true;sb.auth.signOut({scope:"local"}).then(function(){location.reload()},function(){location.reload()})});
+    document.getElementById("invOverGo").addEventListener("click",function(){o.remove();try{history.replaceState(null,"",location.pathname)}catch(x){}});
+  },function(){})
+}
 function landing(){
   var b=document.body;if(!INV){return}
   var lock=$("lock");if(!lock||$("invLand")){return}
