@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-11T04:53:08Z",
+  "judul": "Templat email ke penyelenggara event"
+ },
+ {
   "tanggal": "2026-12-11T04:48:30Z",
   "judul": "Detail riwayat email bisa dibuka"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-12-03T10:38:53Z",
   "judul": "Admin: sesi passkey bertahan 15 menit"
- },
- {
-  "tanggal": "2026-12-03T10:24:46Z",
-  "judul": "Poster: tambah kota baru otomatis dari panel, cache v12"
  }
 ]
