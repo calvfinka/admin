@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-11T08:20:05Z",
+  "judul": "Pesan Resmi: inbox balasan akun GoWithDME"
+ },
+ {
   "tanggal": "2026-12-11T04:53:08Z",
   "judul": "Templat email ke penyelenggara event"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-12-04T07:58:20Z",
   "judul": "Poles UI admin: pencarian cepat Ctrl+K, aktivitas terbaru, filter dan kartu event"
- },
- {
-  "tanggal": "2026-12-03T10:38:53Z",
-  "judul": "Admin: sesi passkey bertahan 15 menit"
  }
 ]
