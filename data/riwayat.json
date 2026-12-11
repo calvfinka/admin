@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-11T10:40:02Z",
+  "judul": "Feat: halaman terima undangan admin + email baru"
+ },
+ {
   "tanggal": "2026-12-11T08:20:05Z",
   "judul": "Pesan Resmi: inbox balasan akun GoWithDME"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-12-04T12:41:42Z",
   "judul": "Login langkah kedua: PIN + UI baru"
- },
- {
-  "tanggal": "2026-12-04T07:58:20Z",
-  "judul": "Poles UI admin: pencarian cepat Ctrl+K, aktivitas terbaru, filter dan kartu event"
  }
 ]
