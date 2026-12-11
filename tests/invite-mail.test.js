@@ -29,4 +29,8 @@ if (M) {
 }
 const login = fs.readFileSync(path.join(root, "js/admin-login.js"), "utf8");
 ok(/undangan=\[0-9a-f-\]\{36\}/i.test(login), "login mengenali ?undangan=");
+const acc = fs.readFileSync(path.join(root, "js/admin-access.js"), "utf8"), man = fs.readFileSync(path.join(root, "supabase/admin_invite_manage.sql"), "utf8");
+ok(/admin_invite_delete/.test(acc) && /admin_user_search/.test(acc), "panel memanggil hapus undangan + cari akun");
+ok(/status in \('revoked','declined'\)/.test(man) && !/status\s*=\s*'accepted'/.test(man.split("delete from")[1].split(";")[0]), "SQL hanya menghapus undangan gagal, bukan yang diterima");
+ok(/is_owner\(\)/.test(man) && /revoke all on function admin_invite_delete, admin_user_search from public, anon/.test(man), "hapus + cari khusus Pemilik, anon ditutup");
 console.log(bad ? "\n" + bad + " GAGAL" : "\nSemua pemeriksaan lolos."); process.exit(bad ? 1 : 0);

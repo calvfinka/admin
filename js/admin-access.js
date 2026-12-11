@@ -167,7 +167,7 @@ function loadStaff(){
     $("stList").innerHTML=staff.map(row).join("")||'<div class="empty">Belum ada admin.</div>';
   });
   sb.rpc("admin_audit_list",{p_limit:30}).then(function(r){
-    var L=r.data||[],A={staff_add:"menambah admin",staff_update:"mengubah akses",staff_remove:"mencabut akses",invite_create:"mengundang admin",invite_accept:"menerima undangan admin",invite_decline:"menolak undangan admin",invite_revoke:"membatalkan undangan admin"};
+    var L=r.data||[],A={staff_add:"menambah admin",staff_update:"mengubah akses",staff_remove:"mencabut akses",invite_create:"mengundang admin",invite_delete:"menghapus undangan admin",invite_accept:"menerima undangan admin",invite_decline:"menolak undangan admin",invite_revoke:"membatalkan undangan admin"};
     $("stAudit").innerHTML=L.length?L.map(function(a){return'<div class="meta">'+esc(dt(a.at))+" · "+esc(a.actor||"?")+" "+esc(A[a.action]||a.action)+" "+esc(/^invite_/.test(a.action)?(a.detail&&a.detail.email||""):(a.target||""))+(a.detail&&a.detail.role?" ("+esc(a.detail.role)+")":"")+'</div>'}).join(""):'<div class="meta">Belum ada riwayat.</div>';
   });
 }
@@ -265,20 +265,31 @@ function invRow(i){
     i.status==="pending"?"berlaku sampai "+dt(i.expires_at):"",i.access_expires_at?"akses sampai "+dt(i.access_expires_at):""].filter(Boolean).join(" · ");
   var acts="";
   if(i.status==="pending")acts='<button class="btn ghost sm" data-iv="resend" data-id="'+i.id+'" type="button">Kirim ulang email</button><button class="btn ghost sm" data-iv="revoke" data-id="'+i.id+'" type="button">Batalkan</button>';
-  else if(i.status!=="accepted")acts='<button class="btn ghost sm" data-iv="reinvite" data-id="'+i.id+'" type="button">Undang lagi</button>';
+  else if(i.status!=="accepted")acts='<button class="btn ghost sm" data-iv="reinvite" data-id="'+i.id+'" type="button">Undang lagi</button><button class="btn ghost sm" data-iv="del" data-id="'+i.id+'" type="button">Hapus</button>';
   return'<div class="it st-row"><div class="ib"><b>'+esc(i.email)+'</b> <span class="'+st[1]+'">'+st[0]+'</span> <span class="badge adm">'+esc(i.label)+'</span>'+
     '<div class="meta">'+esc(meta)+'</div>'+(acts?'<div class="row" style="margin-top:6px">'+acts+'</div>':'')+'</div></div>'}
+function isDead(i){return i.status==="revoked"||i.status==="declined"||i.status==="expired"}
 function loadInvites(){
   var box=$("invList");if(!box)return;
   sb.rpc("admin_invite_list").then(function(r){
     if(r.error){box.innerHTML='<div class="empty">'+(/function|schema cache|not exist/i.test(r.error.message||"")?"Fitur undangan belum aktif. Jalankan supabase/admin_invite.sql di Supabase SQL Editor, lalu muat ulang.":esc(friendlyErr(r.error)))+'</div>';return}
-    invs=r.data||[];box.innerHTML=invs.map(invRow).join("")||'<div class="empty">Belum ada undangan.</div>';
+    invs=r.data||[];var dead=invs.filter(isDead);
+    box.innerHTML=(dead.length?'<div class="row inv-clear"><button class="btn ghost sm" data-iv="delall" type="button">Hapus '+dead.length+' undangan gagal / dibatalkan</button></div>':"")+
+      (invs.map(invRow).join("")||'<div class="empty">Belum ada undangan.</div>');
   });
 }
 function tell(t,bad){say(t,bad);if(window.toast)toast(t,4500,!bad)}
 document.addEventListener("click",function(ev){
   var b=ev.target.closest("button[data-iv]");if(!b)return;
+  var del=function(ids,msg){sb.rpc("admin_invite_delete",{p_ids:ids}).then(function(r){tell(r.error?friendlyErr(r.error):(r.data||0)+" undangan dihapus dari daftar.",!!r.error);loadStaff()})};
+  if(b.dataset.iv==="delall"){
+    var ids=invs.filter(isDead).map(function(x){return x.id});if(!ids.length)return;
+    admAsk({title:"Hapus undangan gagal",text:"Hapus "+ids.length+" undangan yang dibatalkan, ditolak, atau kedaluwarsa? Undangan aktif dan yang sudah diterima tidak ikut terhapus.",ok:"Hapus"}).then(function(ok){if(ok)del(ids)});
+    return}
   var i=invs.filter(function(x){return x.id===b.dataset.id})[0];if(!i)return;
+  if(b.dataset.iv==="del"){
+    admAsk({title:"Hapus undangan",text:"Hapus undangan untuk "+i.email+" dari daftar? Riwayat perubahan akses tetap tercatat.",ok:"Hapus"}).then(function(ok){if(ok)del([i.id])});
+    return}
   var a=b.dataset.iv;
   if(a==="revoke"){
     admAsk({title:"Batalkan undangan",text:"Batalkan undangan admin untuk "+i.email+"?",ok:"Batalkan"}).then(function(ok){
@@ -395,12 +406,40 @@ function drawInvites(L,m){
   if(want&&/^[0-9a-f-]{36}$/i.test(want)){var ab=c.querySelector('.inv-it[data-id="'+want+'"] [data-inv="ok"]');if(ab)ab.click()}
 }
 
+/* Saran akun saat mengetik (seperti mencari kontributor di GitHub): cari berdasarkan email atau nama, ketuk untuk memilih. */
+var sugList=[],sugN=0,sugT=null,EMRE=/^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+function sugHide(){var b=$("stSug");if(b){b.hidden=true;b.innerHTML=""}sugList=[]}
+function sugDraw(list,q){
+  var b=$("stSug");if(!b)return;sugList=list.slice();var ql=q.toLowerCase();
+  var h=list.map(function(u,i){var nm=u.nickname||String(u.email).split("@")[0];
+    var av=u.avatar&&/^https:\/\//.test(u.avatar)?'<img src="'+esc(u.avatar)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':esc(nm.charAt(0).toUpperCase());
+    return'<button type="button" class="sug-it" data-i="'+i+'"><span class="sug-av">'+av+'</span><span class="sug-tx"><b>'+esc(nm)+'</b><small>'+esc(u.email)+(u.invited?" · sudah diundang":"")+'</small></span></button>'}).join("");
+  if(EMRE.test(q)&&!list.some(function(u){return String(u.email).toLowerCase()===ql}))
+    h+='<button type="button" class="sug-it" data-i="new"><span class="sug-av">+</span><span class="sug-tx"><b>Undang '+esc(q)+'</b><small>Belum terdaftar, akun dibuatkan otomatis</small></span></button>';
+  if(!h){b.hidden=true;b.innerHTML="";return}
+  b.innerHTML=h;b.hidden=false}
+function suggest(){
+  var inp=$("stEmail"),box=$("stSug");if(!inp||!box)return;
+  inp.addEventListener("input",function(){
+    var q=inp.value.trim();clearTimeout(sugT);
+    if(q.length<2){sugHide();return}
+    var n=++sugN;
+    sugT=setTimeout(function(){
+      sb.rpc("admin_user_search",{p_q:q}).then(function(r){
+        if(n!==sugN)return;
+        sugDraw(r&&!r.error&&r.data?r.data:[],q)},function(){if(n===sugN)sugDraw([],q)})},250)});
+  box.addEventListener("click",function(e){
+    var b=e.target.closest(".sug-it");if(!b)return;
+    var v=b.dataset.i==="new"?inp.value.trim().toLowerCase():(sugList[+b.dataset.i]||{}).email;
+    if(!v)return;inp.value=v;sugHide();find()});
+  document.addEventListener("click",function(e){if(!e.target.closest("#stSug")&&e.target!==inp)sugHide()})}
 function boot(){
   if(!$("stRole"))return;
   $("stRole").innerHTML=R.PRESETS.map(function(p){return'<option value="'+p.key+'">'+esc(p.label)+'</option>'}).join("");
   $("stRole").addEventListener("change",onRole);$("stPerms").addEventListener("change",onPerm);
   $("stFind").addEventListener("click",find);$("stSave").addEventListener("click",save);$("stCancel").addEventListener("click",resetForm);
-  $("stEmail").addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();find()}});
+  $("stEmail").addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();sugHide();find()}else if(e.key==="Escape")sugHide()});
+  suggest();
   resetForm();
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();

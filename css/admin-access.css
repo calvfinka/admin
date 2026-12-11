@@ -33,3 +33,15 @@ body.inv-land #lock,body.inv-check #lock,body.has-invite #lock{display:none!impo
 #invLand{display:grid;gap:10px}
 #invLand p{margin:0}
 .inv-over{position:fixed;inset:0;z-index:9999;background:var(--bg,var(--s1,#fff));display:grid;place-items:center;padding:16px;overflow:auto}
+
+/* Saran akun saat mengetik email */
+.st-sug{display:grid;gap:2px;margin-top:6px;border:1px solid var(--line);border-radius:12px;padding:4px;background:var(--s1);max-height:280px;overflow:auto}
+.st-sug[hidden]{display:none}
+.sug-it{display:flex;gap:10px;align-items:center;text-align:left;background:none;border:0;border-radius:8px;padding:8px;cursor:pointer;color:inherit;font:inherit;width:100%}
+.sug-it:hover,.sug-it:focus-visible{background:var(--line)}
+.sug-av{width:34px;height:34px;border-radius:50%;background:var(--line);display:grid;place-items:center;overflow:hidden;flex:none;font-weight:700}
+.sug-av img{width:100%;height:100%;object-fit:cover}
+.sug-tx{display:grid;min-width:0}
+.sug-tx b,.sug-tx small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sug-tx small{opacity:.7;font-size:12px}
+.inv-clear{margin-bottom:8px}
