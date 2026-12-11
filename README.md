@@ -84,7 +84,8 @@ Menu **Email** punya tiga tab: **Kirim** (sebagai info@gowithdme.com), **Riwayat
 - Isi pesan hanya disimpan untuk email **manual** (agar bisa **Kirim ulang**). Isi tanda terima (kunci lisensi) dan undangan (tautan kata sandi) tidak pernah disimpan; database menolaknya.
 - Status "Diserahkan" = Brevo menerima permintaan kirim, belum tentu sampai. Notifikasi otomatis (`pg_net`) ikut tercatat lewat trigger pada `email_notif_log` (tanpa judul/isi).
 - Sumber Worker ada di `workers/gwm-mail/worker.js`. Versi itu mencatat sendiri ke `email_log` (memakai JWT Pemilik, tanpa kunci service role) dan mengembalikan `messageId` Brevo; panel otomatis berhenti mencatat ganda bila balasan Worker memuat `logged:true`. Sebelum Worker diperbarui, panel yang mencatat.
-- Uji: `node tests/email-log.test.js`.
+- **Templat ke penyelenggara** (tab Kirim): pilih templat (izin publikasi, izin liputan, tawaran media partner), cari event, lalu subjek dan isi terisi dari tabel `events` (judul, tanggal, tempat/gunung, kota, penyelenggara, IG, tautan tiket). Email penyelenggara belum ada di data, jadi panel menampilkan IG/situs/WA untuk mencarinya. Riwayat mencatat `ref = event:<id>`. Teks templat ada di `js/mail-templates.js`.
+- Uji: `node tests/email-log.test.js` dan `node tests/mail-templates.test.js`.
 
 ## Tampilan HP
 

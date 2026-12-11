@@ -12,6 +12,10 @@ function ask(o){return window.admAsk(o)}
 function opts(m,all){return'<option value="">'+all+'</option>'+Object.keys(m).map(function(k){return'<option value="'+k+'">'+(Array.isArray(m[k])?m[k][0]:m[k])+'</option>'}).join("")}
 body.innerHTML='<div class="seg" data-tabs><button class="on tab" type="button" data-t="kirim">Kirim</button><button class="tab" type="button" data-t="riwayat">Riwayat</button><button class="tab" type="button" data-t="rute">Penerusan</button></div>'+
  '<div class="card" data-p="kirim"><h3>Kirim email</h3><p class="meta">Pengirim: info@gowithdme.com. Satu penerima per kiriman, teks biasa. Tercatat di Riwayat.</p>'+
+ '<div class="ml-tpl"><p><label>Templat<br><select data-tpl style="width:100%"><option value="">Tanpa templat (tulis sendiri)</option>'+
+ ((window.IBMailTpl&&window.IBMailTpl.list)||[]).map(function(t){return'<option value="'+t.id+'">'+E(t.label)+'</option>'}).join("")+'</select></label></p>'+
+ '<div data-evbox hidden><p><label>Event<br><input type="search" data-evq placeholder="Cari nama event, penyelenggara, atau tempat" style="width:100%"></label></p>'+
+ '<div data-evres class="ml-evres"></div><div data-evsel></div></div></div>'+
  '<p><label>Kepada<br><input type="email" data-f="to" autocomplete="off" style="width:100%"></label></p>'+
  '<p><label>Subjek <small class="meta" data-c="subject"></small><br><input type="text" data-f="subject" maxlength="150" style="width:100%"></label></p>'+
  '<p><label>Pesan <small class="meta" data-c="text"></small><br><textarea data-f="text" rows="8" maxlength="5000" style="width:100%"></textarea></label></p>'+
@@ -42,14 +46,45 @@ el("subject").addEventListener("input",function(){count("subject",150)});el("tex
 var sending=false;
 function kirim(b){
   if(sending)return;
-  var d={kind:"manual",to:el("to").value.trim(),subject:el("subject").value.trim(),text:el("text").value.trim()};
+  var d={kind:"manual",to:el("to").value.trim(),subject:el("subject").value.trim(),text:el("text").value.trim(),ref:ev?"event:"+ev.id:null};
   var bad=window.IBMail?window.IBMail.check(d):"Modul kirim belum dimuat. Muat ulang halaman.";if(bad)return say("send",bad);
   ask({title:"Kirim email?",text:"Ke "+d.to+" · "+d.subject,ok:"Kirim"}).then(function(ok){if(ok===null||ok===false)return;
     sending=true;b.disabled=true;say("send","Mengirim…");
-    window.IBMail.send(d).then(function(r){el("subject").value="";el("text").value="";count("subject",150);count("text",5000);
+    window.IBMail.send(d).then(function(r){el("subject").value="";el("text").value="";if(d.ref)el("to").value="";resetTpl();count("subject",150);count("text",5000);
       say("send","Diserahkan ke Brevo untuk dikirim ke "+d.to+"."+(r.logged?" Tercatat di Riwayat.":" (Catatan riwayat gagal disimpan.)"))})
     .catch(function(e){say("send","Gagal: "+e.message+". Isi pesan tetap di formulir, coba lagi.")})
     .then(function(){sending=false;b.disabled=false;loaded.stats=0})})}
+/* --- templat ke penyelenggara --- */
+var ev=null,evRows=[],evSeq=0,evT,filled="";
+var EVCOLS="id,title,category,venue,event_date,end_date,organizer,source_ig,ticket_url,contact_wa,mountain,status,cities(name)";
+function tglEv(e){return window.IBMailTpl?window.IBMailTpl.tgl(e.event_date,e.end_date):e.event_date}
+function today(){var d=new Date(Date.now()+7*3600e3);return d.toISOString().slice(0,10)}
+function evSearch(){
+  var my=++evSeq,t=q("[data-evq]").value.replace(/[,()*%\\]/g," ").trim(),box=q("[data-evres]");box.innerHTML='<p class="meta">Mencari…</p>';
+  var r=window.sb.from("events").select(EVCOLS);
+  r=t?r.or("title.ilike.%"+t+"%,organizer.ilike.%"+t+"%,venue.ilike.%"+t+"%").order("event_date",{ascending:false}).limit(10)
+     :r.gte("event_date",today()).order("event_date",{ascending:true}).limit(8);
+  Promise.resolve(r).then(function(x){if(my!==evSeq)return;if(x.error)throw x.error;evRows=x.data||[];
+    box.innerHTML=(t?"":'<p class="meta">Event terdekat:</p>')+(evRows.length?evRows.map(function(e,i){
+      return'<button type="button" class="ml-ev" data-a="pickev" data-i="'+i+'"><b>'+E(e.title)+'</b><span class="meta">'+E([tglEv(e),e.cities&&e.cities.name,e.organizer].filter(Boolean).join(" · "))+(e.status!=="published"?" · draf":"")+'</span></button>'}).join(""):'<p class="meta">Tidak ada event yang cocok.</p>')},
+    function(e){if(my===evSeq)box.innerHTML='<p class="meta ml-err">Gagal mencari: '+E(emsg(e))+'</p>'})}
+function contactHint(e){var L=[],h=window.IBMailTpl?window.IBMailTpl.ig(e):"";
+  if(h)L.push('<a href="https://instagram.com/'+encodeURIComponent(h.slice(1))+'" target="_blank" rel="noopener">IG '+E(h)+'</a>');
+  if(e.ticket_url&&/^https?:\/\//i.test(e.ticket_url))L.push('<a href="'+E(e.ticket_url)+'" target="_blank" rel="noopener">situs tiket/info</a>');
+  if(e.contact_wa)L.push("WA "+E(e.contact_wa));
+  return L.length?"Email penyelenggara belum ada di data. Cek di: "+L.join(" · "):"Email penyelenggara belum ada di data; isi manual."}
+function fill(){
+  var id=q("[data-tpl]").value;if(!id||!ev||!window.IBMailTpl)return;
+  var go=function(){var m=window.IBMailTpl.build(id,ev);el("subject").value=m.subject;el("text").value=m.text;filled=m.text;count("subject",150);count("text",5000);
+    say("send","Templat terisi. Isi alamat email penyelenggara, periksa, lalu Kirim.");if(!el("to").value)el("to").focus()};
+  var cur=el("text").value.trim();
+  if(cur&&cur!==filled.trim())ask({title:"Ganti isi pesan?",text:"Pesan yang sudah diketik akan diganti dengan templat.",ok:"Ganti"}).then(function(ok){if(ok!==null&&ok!==false)go()});else go()}
+function pick(e){ev=e;q("[data-evres]").innerHTML="";q("[data-evq]").value="";
+  q("[data-evsel]").innerHTML='<div class="ml-evpick"><div><b>'+E(e.title)+'</b><div class="meta">'+E([tglEv(e),window.IBMailTpl?window.IBMailTpl.lokasi(e):"",e.organizer].filter(Boolean).join(" · "))+'</div>'+
+    '<div class="meta">'+contactHint(e)+'</div></div><button type="button" class="btn ghost sm" data-a="unpick">Ganti</button></div>';fill()}
+function resetTpl(){ev=null;filled="";q("[data-tpl]").value="";q("[data-evbox]").hidden=true;q("[data-evsel]").innerHTML="";q("[data-evres]").innerHTML=""}
+q("[data-tpl]").addEventListener("change",function(){var on=!!this.value;q("[data-evbox]").hidden=!on;if(!on)return resetTpl();if(ev)fill();else evSearch()});
+q("[data-evq]").addEventListener("input",function(){clearTimeout(evT);evT=setTimeout(evSearch,350)});
 /* --- riwayat --- */
 var rows=[],more=false,seq=0,tq;
 function filters(){return{p_kind:q("[data-k]").value||null,p_status:q("[data-s]").value||null,p_q:q("[data-q]").value.trim()||null}}
@@ -135,6 +170,6 @@ function rule(b,a){
   if(a==="hapus")ask({title:"Hapus aturan?",text:x.from+" → "+x.to,ok:"Hapus"}).then(function(ok){if(ok!==null&&ok!==false)go()});else go()}
 body.addEventListener("click",function(ev){
   var b=ev.target.closest("button[data-a]");if(!b)return;var a=b.dataset.a;
-  if(a==="kirim")kirim(b);else if(a==="more")page(false);else if(a==="copy")copy(b.dataset.v);else if(a==="draft")draft(b.dataset.id);else if(a==="resend")resend(b);else rule(b,a)});
+  if(a==="kirim")kirim(b);else if(a==="more")page(false);else if(a==="pickev")pick(evRows[b.dataset.i]);else if(a==="unpick"){ev=null;q("[data-evsel]").innerHTML="";evSearch();q("[data-evq]").focus()}else if(a==="copy")copy(b.dataset.v);else if(a==="draft")draft(b.dataset.id);else if(a==="resend")resend(b);else rule(b,a)});
 new MutationObserver(function(){if(view.hidden)return;if(tab==="riwayat")reload();if(tab==="rute")load()}).observe(view,{attributes:true,attributeFilter:["hidden"]});
 })();

@@ -23,3 +23,11 @@
 .ml-kv b{font-weight:500;min-width:0;word-break:break-word}
 .ml-body{white-space:pre-wrap;word-break:break-word;font:inherit;font-size:.9em;background:rgba(127,127,127,.08);border-radius:8px;padding:10px;margin:4px 0 8px;max-height:320px;overflow:auto}
 .ml-act{flex-wrap:wrap;gap:6px;margin-top:8px}
+.ml-tpl{background:rgba(127,127,127,.06);border-radius:10px;padding:2px 10px 6px;margin:8px 0 10px}
+.ml-evres{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
+.ml-ev{display:block;width:100%;text-align:left;border:1px solid rgba(127,127,127,.25);background:transparent;color:inherit;border-radius:10px;padding:9px 11px;font:inherit;cursor:pointer}
+.ml-ev b{display:block;overflow-wrap:anywhere}
+.ml-ev .meta{display:block;overflow-wrap:anywhere}
+.ml-evpick{display:flex;gap:8px;align-items:flex-start;justify-content:space-between;border:1px solid rgba(127,127,127,.25);border-radius:10px;padding:9px 11px;margin-bottom:8px}
+.ml-evpick>div{min-width:0;overflow-wrap:anywhere}
+.ml-evpick a{text-decoration:underline}

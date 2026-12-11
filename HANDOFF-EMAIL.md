@@ -112,3 +112,5 @@ Worker **`gwm-mail`** (`https://gwm-mail.calvfinka.workers.dev`):
 - Pemilik memasang `workers/gwm-mail/worker.js` di Cloudflare (dashboard > Workers > gwm-mail > Edit code, tempel, Deploy). Tanpa ini log tetap jalan dari browser, hanya tanpa `messageId`.
 - Webhook Brevo (delivered/bounce/spam) untuk status `terkirim`/`bounce`.
 - Uji nyata: kirim satu email ke alamat sendiri, cek muncul di Riwayat.
+
+**Tambahan 11 Des 2026**: detail riwayat bisa dibuka (isi manual, ID Brevo, Salin alamat, Pakai sebagai draf); CSV riwayat lewat kartu Unduh data; templat email ke penyelenggara (`js/mail-templates.js`, 3 templat) dengan pencarian event dari tabel `events`. Kolom email penyelenggara belum ada di `events` (usulan berikutnya: kolom `organizer_email` aditif + isian di form event).
