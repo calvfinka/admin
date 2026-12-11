@@ -19,7 +19,7 @@ body.innerHTML='<div class="seg" data-tabs><button class="on tab" type="button" 
  '<div data-p="riwayat" hidden><div class="card"><p class="meta" data-stats>Memuat ringkasan…</p>'+
  '<div class="ml-filter"><input type="search" data-q placeholder="Cari penerima atau subjek"><select data-k>'+opts(KIND,"Semua jenis")+'</select><select data-s>'+opts(STAT,"Semua status")+'</select></div>'+
  '<p class="meta">"Diserahkan" berarti Brevo menerima permintaan kirim; belum tentu sudah masuk kotak penerima. Riwayat disimpan 90 hari. Isi tanda terima dan undangan tidak disimpan.</p></div>'+
- '<div data-log></div><p class="row"><button class="btn ghost sm" type="button" data-a="more" hidden>Muat lagi</button> <button class="btn ghost sm" type="button" data-a="csv">Unduh CSV</button></p></div>'+
+ '<div data-log></div><p class="row"><button class="btn ghost sm" type="button" data-a="more" hidden>Muat lagi</button></p></div>'+
  '<div class="card" data-p="rute" hidden><h3>Penerusan email masuk</h3><p class="meta">Alamat tujuan harus sudah Verified di Cloudflare.</p><div data-list></div>'+
  '<p><label>Alamat<br><input type="email" data-f="from" placeholder="nama@gowithdme.com" style="width:100%"></label></p>'+
  '<p><label>Teruskan ke<br><input type="email" data-f="dest" style="width:100%"></label></p>'+
@@ -53,13 +53,39 @@ function kirim(b){
 /* --- riwayat --- */
 var rows=[],more=false,seq=0,tq;
 function filters(){return{p_kind:q("[data-k]").value||null,p_status:q("[data-s]").value||null,p_q:q("[data-q]").value.trim()||null}}
+var INFO={diserahkan:"Brevo menerima permintaan kirim. Belum ada kabar sampai atau tidak.",terkirim:"Brevo melaporkan email sudah masuk ke server penerima.",
+  gagal:"Email tidak diterima Brevo, jadi tidak dikirim.",bounce:"Server penerima menolak email ini."};
+function dtl(s){try{return new Date(s).toLocaleString("id-ID",{timeZone:"Asia/Jakarta",weekday:"long",day:"numeric",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit"})+" WIB"}catch(_){return s}}
+function kv(k,v){return v?'<div class="ml-kv"><span>'+k+'</span><b>'+E(v)+'</b></div>':""}
 function row(x){var s=STAT[x.status]||[x.status,"badge"];
-  var meta=[x.to_email,KIND[x.kind]||x.kind,dt(x.at),x.sent_by_name?"oleh "+x.sent_by_name:"",x.ref?"ref "+x.ref:""].filter(Boolean).join(" · ");
-  var act=(x.status==="gagal"&&x.can_resend)?'<div class="row" style="margin-top:6px"><button class="btn ghost sm" type="button" data-a="resend" data-id="'+E(x.id)+'">Kirim ulang</button></div>':
-    (x.status==="gagal"&&x.kind==="resi")?'<div class="meta">Kirim ulang lewat menu Transaksi (tombol Kirim ulang tanda terima).</div>':
-    (x.status==="gagal"&&x.kind==="undangan")?'<div class="meta">Kirim ulang lewat Admin &amp; Akses › Undangan.</div>':"";
-  return'<div class="it ml-row"><div class="ib"><b>'+E(x.subject||"(tanpa subjek)")+'</b> <span class="'+s[1]+'">'+s[0]+'</span><div class="meta">'+E(meta)+'</div>'+
-    (x.error?'<div class="meta ml-err">'+E(x.error)+'</div>':"")+act+'</div></div>'}
+  var meta=[x.to_email,KIND[x.kind]||x.kind,dt(x.at)].join(" · ");
+  return'<details class="it ml-row" data-id="'+E(x.id)+'"><summary><div class="ib"><b>'+E(x.subject||"(tanpa subjek)")+'</b> <span class="'+s[1]+'">'+s[0]+'</span><div class="meta">'+E(meta)+'</div>'+
+    (x.error?'<div class="meta ml-err">'+E(x.error)+'</div>':"")+'</div></summary><div class="ml-det" data-det></div></details>'}
+function detail(x){
+  var h='<p class="meta">'+E(INFO[x.status]||"")+'</p>'+kv("Waktu",dtl(x.at))+kv("Jenis",KIND[x.kind]||x.kind)+kv("Penerima",x.to_email)+kv("Subjek",x.subject)+
+    kv("Dikirim oleh",x.sent_by_name||(x.kind==="notif"?"Sistem (otomatis)":"-"))+kv("Galat",x.error)+
+    kv(x.kind==="resi"?"No. transaksi":x.kind==="undangan"?"ID undangan":"Referensi",x.ref)+
+    kv("ID Brevo",x.provider_id||(x.kind==="notif"?"":"belum tercatat (Worker versi lama)"))+
+    '<div data-isi><p class="meta">'+(x.kind==="manual"?"Memuat isi pesan…":x.kind==="notif"?"Isi notifikasi otomatis tidak dicatat.":"Isi tidak disimpan karena memuat "+(x.kind==="resi"?"kunci lisensi":"tautan kata sandi")+".")+'</p></div>';
+  var b='<button class="btn ghost sm" type="button" data-a="copy" data-v="'+E(x.to_email)+'">Salin alamat</button>';
+  if(x.kind==="manual")b+='<button class="btn ghost sm" type="button" data-a="draft" data-id="'+E(x.id)+'">Pakai sebagai draf</button>';
+  if(x.status==="gagal"&&x.can_resend)b+='<button class="btn pri sm" type="button" data-a="resend" data-id="'+E(x.id)+'">Kirim ulang</button>';
+  if(x.status==="gagal"&&x.kind==="resi")h+='<p class="meta">Kirim ulang lewat menu Transaksi › Kirim ulang tanda terima.</p>';
+  if(x.status==="gagal"&&x.kind==="undangan")h+='<p class="meta">Kirim ulang lewat Admin &amp; Akses › Undangan.</p>';
+  return h+'<div class="row ml-act">'+b+'</div>'}
+var bodies={};
+function getBody(id){return bodies[id]?Promise.resolve(bodies[id]):rpc("email_log_get",{p_id:id}).then(function(x){bodies[id]=x;return x})}
+body.addEventListener("toggle",function(ev){
+  var d=ev.target;if(!d.classList||!d.classList.contains("ml-row")||!d.open)return;
+  var box=d.querySelector("[data-det]");if(box.dataset.done)return;box.dataset.done=1;
+  var x=rows.filter(function(r){return r.id===d.dataset.id})[0];if(!x)return;
+  box.innerHTML=detail(x);if(x.kind!=="manual")return;
+  getBody(x.id).then(function(g){box.querySelector("[data-isi]").innerHTML=g&&g.body?'<div class="ml-kv"><span>Isi pesan</span></div><pre class="ml-body">'+E(g.body)+'</pre>':'<p class="meta">Isi pesan tidak tersimpan.</p>'},
+    function(e){box.querySelector("[data-isi]").innerHTML='<p class="meta ml-err">Isi gagal dimuat: '+E(emsg(e))+'</p>'})},true);
+function draft(id){getBody(id).then(function(x){if(!x)return;el("to").value=x.to_email||"";el("subject").value=x.subject||"";el("text").value=x.body||"";
+  count("subject",150);count("text",5000);show("kirim");say("send","Draf dimuat dari Riwayat. Periksa lalu tekan Kirim.");el("to").focus()},function(e){(window.toast||alert)(emsg(e))})}
+function copy(v){var done=function(){(window.toast||alert)("Alamat disalin.")};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(v).then(done,function(){prompt("Salin alamat:",v)});else prompt("Salin alamat:",v)}
 function draw(){var box=q("[data-log]");box.innerHTML=rows.length?rows.map(row).join(""):'<p class="meta card">Belum ada catatan yang cocok.</p>';q('[data-a="more"]').hidden=!more}
 function page(reset){
   var my=++seq,a=filters();a.p_limit=30;
@@ -81,11 +107,6 @@ function resend(b){
       return window.IBMail.send({kind:"manual",to:x.to_email,subject:x.subject,text:x.body}).then(function(){(window.toast||alert)("Diserahkan ke Brevo untuk "+x.to_email+".")})
         .catch(function(e){(window.toast||alert)("Gagal lagi: "+e.message)}).then(reload)})
   }).catch(function(e){(window.toast||alert)(emsg(e))})}
-function csv(){
-  if(!rows.length)return(window.toast||alert)("Belum ada baris untuk diunduh.");
-  var H=["waktu","jenis","penerima","subjek","status","galat","ref"],c=function(v){v=String(v==null?"":v);return/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
-  var t=[H.join(",")].concat(rows.map(function(x){return[x.at,x.kind,x.to_email,x.subject,x.status,x.error,x.ref].map(c).join(",")})).join("\n");
-  var a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+t],{type:"text/csv"}));a.download="riwayat-email.csv";document.body.appendChild(a);a.click();a.remove()}
 /* --- penerusan --- */
 function call(d){
   return window.sb.auth.getSession().then(function(r){
@@ -114,6 +135,6 @@ function rule(b,a){
   if(a==="hapus")ask({title:"Hapus aturan?",text:x.from+" → "+x.to,ok:"Hapus"}).then(function(ok){if(ok!==null&&ok!==false)go()});else go()}
 body.addEventListener("click",function(ev){
   var b=ev.target.closest("button[data-a]");if(!b)return;var a=b.dataset.a;
-  if(a==="kirim")kirim(b);else if(a==="more")page(false);else if(a==="csv")csv();else if(a==="resend")resend(b);else rule(b,a)});
+  if(a==="kirim")kirim(b);else if(a==="more")page(false);else if(a==="copy")copy(b.dataset.v);else if(a==="draft")draft(b.dataset.id);else if(a==="resend")resend(b);else rule(b,a)});
 new MutationObserver(function(){if(view.hidden)return;if(tab==="riwayat")reload();if(tab==="rute")load()}).observe(view,{attributes:true,attributeFilter:["hidden"]});
 })();
