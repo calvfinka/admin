@@ -23,9 +23,15 @@ window.IB_ADMIN_P=getMe().then(function(m){
   });
 });
 
+/* Halaman "Terima undangan" dari tautan email: sembunyikan form masuk sampai pratinjau siap (dilepas di landing()/checkInvites). */
+var INV=(/[?&]undangan=([0-9a-f-]{36})/i.exec(String(location.search||""))||[])[1]||"";
+if(INV)document.body.classList.add("inv-land");
+var AUTO="gwm_inv_auto";
+
 /* 2) Terapkan pembatasan tampilan setelah verifikasi */
 IB_ADMIN_P.then(function(x){
-  ADMIN=x.a;window.IB_ADMIN=ADMIN;if(!ADMIN){if(x.m)checkInvites(x.m);return}
+  ADMIN=x.a;window.IB_ADMIN=ADMIN;if(!ADMIN){if(x.m)checkInvites(x.m);else landing();return}
+  document.body.classList.remove("inv-land");
   ME=x.m;
   var b=document.body;
   R.missing(ADMIN).forEach(function(p){b.classList.add(cssName(p))});
@@ -189,26 +195,57 @@ function prepareAccount(id){
   return token().then(function(t){var C=window.IB_CONFIG||{};
     return postJson(C.SUPABASE_URL+"/functions/v1/admin-invite",{authorization:"Bearer "+t,apikey:C.SUPABASE_ANON_KEY,"content-type":"application/json"},{invite_id:id})})}
 /* Worker gwm-mail: pengirim info@gowithdme.com (sama dengan menu Email) */
-function sendMail(to,subject,text,ref){
-  return window.IBMail.send({kind:"undangan",ref:ref,to:to,subject:subject,text:text})}
+function sendMail(to,subject,text,ref,html){
+  return window.IBMail.send({kind:"undangan",ref:ref,to:to,subject:subject,text:text,html:html})}
+/* Tautan undangan khusus: membuka halaman masuk yang sudah berisi email penerima + penjelasan undangan. Bukan rahasia:
+   undangan hanya bisa diterima akun dengan email terverifikasi yang sama (dijaga database). */
+function inviteUrl(id,email){return PANEL_URL+"?undangan="+encodeURIComponent(id)+"&email="+encodeURIComponent(email)}
+function roleDesc(key){for(var i=0;i<R.PRESETS.length;i++)if(R.PRESETS[i].key===key)return R.PRESETS[i].desc||"";return""}
+function mailParts(o){
+  var by=o.by||"Pemilik GoWithDME",url=inviteUrl(o.id,o.email);
+  var acc=o.access?"Akses berlaku sampai "+dt(o.access)+".":"Akses tanpa batas waktu dan bisa dicabut Pemilik kapan saja.";
+  var mode=o.link?"baru":(o.registered===false?"daftar":"masuk");
+  return{by:by,url:url,acc:acc,mode:mode}}
 function mailText(o){
-  var L=["Halo,","",(o.by||"Pemilik GoWithDME")+" mengundangmu menjadi admin GoWithDME dengan peran: "+o.label+"."];
-  if(o.access)L.push("Akses berlaku sampai "+dt(o.access)+".");
-  L.push("","Cara menerima:");
-  if(o.link){L.push("1. Buka tautan ini untuk membuat kata sandi (bila sudah kedaluwarsa, pilih \"Lupa kata sandi?\" di halaman masuk):",o.link,
-    "2. Setelah masuk ke panel, klik \"Terima undangan\".")}
-  else if(o.registered===false){L.push("1. Daftar dulu di https://gowithdme.com/login memakai email ini ("+o.email+") dan konfirmasi emailnya.",
-    "2. Buka "+PANEL_URL+", masuk dengan email itu, lalu klik \"Terima undangan\".")}
-  else{L.push("1. Buka "+PANEL_URL+" dan masuk dengan email ini ("+o.email+").","2. Klik \"Terima undangan\".")}
-  L.push("","Undangan berlaku sampai "+dt(o.exp)+". Bila kamu tidak mengenal pengundang, abaikan email ini: tanpa menekan Terima, tidak ada akses yang diberikan.","","GoWithDME · info@gowithdme.com");
+  var m=mailParts(o),L=["Halo,","",m.by+" mengundangmu menjadi admin GoWithDME dengan peran "+o.label+"."];
+  if(o.desc)L.push(o.desc);
+  L.push(m.acc,"");
+  if(m.mode==="baru")L.push("Kamu belum punya kata sandi. Mulai dari tautan ini (sekali pakai) untuk membuatnya:",o.link,"",
+    "Setelah masuk ke panel, klik \"Terima undangan\".","",
+    "Kalau tautan di atas sudah tidak berlaku, buka tautan undangan ini lalu pilih \"Lupa kata sandi?\":",m.url);
+  else if(m.mode==="daftar")L.push("Kamu belum punya akun GoWithDME. Daftar dulu di https://gowithdme.com/login memakai email ini ("+o.email+") dan konfirmasi emailnya.","",
+    "Setelah itu buka undangan di sini, masuk, lalu klik \"Terima undangan\":",m.url);
+  else L.push("Lihat dan terima undangan di sini:",m.url,"","Masuk dengan email ini ("+o.email+"), lalu klik \"Terima undangan\".");
+  L.push("","Undangan ini khusus untuk "+o.email+" dan berlaku sampai "+dt(o.exp)+".",
+    "Tidak mengenal pengundang? Abaikan saja email ini. Tanpa menekan \"Terima undangan\", tidak ada akses yang diberikan.","",
+    "GoWithDME · info@gowithdme.com");
   return L.join("\n")}
+function mailHtml(o){
+  var m=mailParts(o),go=m.mode==="baru"?o.link:m.url,lbl=m.mode==="baru"?"Buat kata sandi &amp; buka undangan":m.mode==="daftar"?"Buka undangan":"Lihat undangan";
+  var P='margin:0 0 12px;font-size:15px;line-height:1.55;color:#1f2430';
+  var h='<div style="background:#f3f4f8;padding:24px 12px;font-family:Arial,Helvetica,sans-serif"><div style="max-width:520px;margin:0 auto;background:#ffffff;border:1px solid #e3e5ec;border-radius:14px;padding:24px">'+
+    '<p style="margin:0 0 14px;font-size:13px;font-weight:bold;letter-spacing:.04em;color:#6b5bd6">GoWithDME · PANEL ADMIN</p>'+
+    '<p style="'+P+'">Halo,</p>'+
+    '<p style="'+P+'"><b>'+esc(m.by)+'</b> mengundangmu menjadi admin GoWithDME dengan peran <b>'+esc(o.label)+'</b>.</p>'+
+    (o.desc?'<p style="'+P+'">'+esc(o.desc)+'</p>':'')+
+    '<p style="'+P+'">'+esc(m.acc)+'</p>'+
+    (m.mode==="daftar"?'<p style="'+P+'">Kamu belum punya akun. Daftar dulu di <a href="https://gowithdme.com/login" style="color:#4b3fc4">gowithdme.com/login</a> memakai email ini ('+esc(o.email)+'), lalu kembali ke email ini.</p>':'')+
+    (m.mode==="baru"?'<p style="'+P+'">Kamu belum punya kata sandi. Tombol di bawah (sekali pakai) akan membuatkannya, lalu klik <b>Terima undangan</b> di panel.</p>':'')+
+    '<p style="margin:18px 0"><a href="'+esc(go)+'" style="display:inline-block;background:#4b3fc4;color:#ffffff;text-decoration:none;font-weight:bold;font-size:15px;padding:12px 22px;border-radius:10px">'+lbl+'</a></p>'+
+    (m.mode==="baru"?'<p style="margin:0 0 12px;font-size:13px;line-height:1.5;color:#59606f">Tombol tidak berfungsi atau sudah kedaluwarsa? Buka <a href="'+esc(m.url)+'" style="color:#4b3fc4">halaman undangan</a> lalu pilih &quot;Lupa kata sandi?&quot;.</p>':
+      '<p style="margin:0 0 12px;font-size:13px;line-height:1.5;color:#59606f">Masuk dengan email '+esc(o.email)+', lalu klik <b>Terima undangan</b>. Tombol tidak berfungsi? Salin tautan ini: <br><span style="word-break:break-all">'+esc(m.url)+'</span></p>')+
+    '<hr style="border:0;border-top:1px solid #e3e5ec;margin:18px 0">'+
+    '<p style="margin:0;font-size:12px;line-height:1.5;color:#59606f">Undangan ini khusus untuk '+esc(o.email)+' dan berlaku sampai '+esc(dt(o.exp))+'. Tidak mengenal pengundang? Abaikan email ini; tanpa menekan &quot;Terima undangan&quot;, tidak ada akses yang diberikan.<br>GoWithDME · info@gowithdme.com</p>'+
+    '</div></div>';
+  return h}
+window.IBInviteMail={text:mailText,html:mailHtml,url:inviteUrl};
 /* Siapkan akun (bila perlu) lalu kirim email. Selalu mengembalikan {ok,msg}; undangan tidak hilang bila email gagal. */
 function deliver(o){
   return prepareAccount(o.id).then(function(j){return{link:j.link||null,registered:true}},
     function(){return{link:null,registered:o.registered}})
   .then(function(a){
-    var text=mailText({email:o.email,label:o.label,access:o.access,exp:o.exp,link:a.link,registered:a.registered,by:ME&&ME.profile&&ME.profile.nickname});
-    return sendMail(o.email,"Undangan menjadi admin GoWithDME",text,o.id).then(
+    var d={id:o.id,email:o.email,label:o.label,desc:roleDesc(o.role),access:o.access,exp:o.exp,link:a.link,registered:a.registered,by:ME&&ME.profile&&ME.profile.nickname};
+    return sendMail(o.email,"Undangan admin GoWithDME: peran "+o.label,mailText(d),o.id,mailHtml(d)).then(
       function(){return{ok:true,msg:"Undangan diserahkan ke server email untuk "+o.email+" (pengirim info@gowithdme.com). Status ada di Email > Riwayat."}},
       function(e){return{ok:false,msg:"Undangan tersimpan, tapi email gagal terkirim ("+e.message+"). Klik Kirim ulang di daftar Undangan."}})})}
 function doInvite(role,perms,pe){
@@ -216,7 +253,7 @@ function doInvite(role,perms,pe){
   sb.rpc("admin_invite_create",{p_email:found.email,p_role:role,p_perms:role==="custom"?perms:[],p_expires:pe,p_note:$("stNote").value.trim()||null}).then(function(r){
     if(r.error){b.disabled=false;return say(friendlyErr(r.error),true)}
     say("Mengirim email…");
-    return deliver({id:r.data.id,email:r.data.email,label:roleLabel(role),access:pe,exp:r.data.expires_at,registered:r.data.user_exists}).then(function(res){
+    return deliver({id:r.data.id,email:r.data.email,role:role,label:roleLabel(role),access:pe,exp:r.data.expires_at,registered:r.data.user_exists}).then(function(res){
       b.disabled=false;resetForm();say(res.msg,!res.ok);loadStaff()})
   },function(){b.disabled=false;say("Tidak bisa terhubung. Coba lagi.",true)});
 }
@@ -249,23 +286,63 @@ document.addEventListener("click",function(ev){
   b.disabled=true;
   if(a==="resend"){
     tell("Mengirim ulang…");
-    deliver({id:i.id,email:i.email,label:i.label,access:i.access_expires_at,exp:i.expires_at,registered:i.registered}).then(function(res){tell(res.msg,!res.ok);b.disabled=false});
+    deliver({id:i.id,email:i.email,role:i.role,label:i.label,access:i.access_expires_at,exp:i.expires_at,registered:i.registered}).then(function(res){tell(res.msg,!res.ok);b.disabled=false});
     return}
   if(a==="reinvite"){
     sb.rpc("admin_invite_create",{p_email:i.email,p_role:i.role,p_perms:i.role==="custom"?i.perms:[],p_expires:i.access_expires_at||null,p_note:i.note||null}).then(function(r){
       if(r.error){b.disabled=false;return tell(friendlyErr(r.error),true)}
-      deliver({id:r.data.id,email:r.data.email,label:i.label,access:i.access_expires_at,exp:r.data.expires_at,registered:r.data.user_exists}).then(function(res){tell(res.msg,!res.ok);loadStaff()})})}
+      deliver({id:r.data.id,email:r.data.email,role:i.role,label:i.label,access:i.access_expires_at,exp:r.data.expires_at,registered:r.data.user_exists}).then(function(res){tell(res.msg,!res.ok);loadStaff()})})}
 });
 
 /* ===== Sisi penerima: kartu "Terima undangan" untuk akun yang login tetapi belum admin ===== */
+/* Belum login: tampilkan pratinjau undangan (siapa, peran, izin, batas waktu) dengan tombol Terima. Tombol -> form masuk;
+   setelah masuk, undangan diterima otomatis (lihat AUTO di drawInvites) dan panel langsung terbuka. */
+function landing(){
+  var b=document.body;if(!INV){return}
+  var lock=$("lock");if(!lock||$("invLand")){return}
+  var c=document.createElement("div");c.className="card narrow lg-card";c.id="invLand";
+  var brand='<div class="lg-brand"><img src="assets/favicon.svg" alt="" width="44" height="44"><div><b>GoWithDME</b><span>Panel Admin</span></div></div>';
+  var toLogin=function(){b.classList.remove("inv-land");c.remove();try{sessionStorage.setItem(AUTO,INV)}catch(e){}};
+  c.innerHTML=brand+'<h3>Undangan menjadi admin</h3><p class="meta" id="invLandT">Memuat undangan…</p>';
+  lock.parentNode.insertBefore(c,lock);
+  sb.rpc("admin_invite_preview",{p_id:INV}).then(function(r){
+    var d=r&&!r.error&&r.data;
+    if(!d||d.status!=="pending"){
+      var why=!d?"Undangan tidak dapat dibuka. Periksa tautannya atau minta Pemilik mengirim ulang.":
+        d.status==="accepted"?"Undangan ini sudah diterima. Silakan masuk seperti biasa.":
+        d.status==="expired"?"Undangan ini sudah kedaluwarsa. Minta Pemilik mengirim undangan baru.":
+        "Undangan ini sudah tidak aktif (dibatalkan atau ditolak). Minta Pemilik mengirim undangan baru.";
+      c.innerHTML=brand+'<h3>Undangan menjadi admin</h3><p class="lg-inv bad" role="status">'+esc(why)+'</p><button class="btn pri" id="invLandGo" type="button">Ke halaman masuk</button>';
+      $("invLandGo").addEventListener("click",function(){b.classList.remove("inv-land");c.remove()});return}
+    var who=d.invited_by?esc(d.invited_by)+" mengundangmu":"Kamu diundang";
+    c.innerHTML=brand+'<h3>Undangan menjadi admin</h3>'+
+      '<p><b>'+who+'</b> menjadi <b>'+esc(d.label)+'</b> di panel admin GoWithDME.</p>'+
+      '<div class="meta">'+(d.access_expires_at?"Akses berlaku sampai "+esc(dt(d.access_expires_at))+". ":"Tanpa batas waktu akses. ")+"Undangan berlaku sampai "+esc(dt(d.expires_at))+'.</div>'+
+      '<div class="meta">Dengan peran ini kamu bisa:</div>'+
+      '<div class="st-tags">'+(d.perms||[]).map(function(p){return'<span title="'+esc(permLabel(p))+'">'+esc(permLabel(p))+'</span>'}).join("")+'</div>'+
+      '<div class="row inv-act"><button class="btn pri" id="invLandGo" type="button">Terima undangan</button></div>'+
+      '<p class="meta">Berikutnya kamu diminta masuk dengan email yang diundang. Setelah masuk, undangan langsung diterima dan panel terbuka.</p>';
+    $("invLandGo").addEventListener("click",toLogin)
+  },function(){c.querySelector("#invLandT").textContent="Tidak bisa terhubung. Muat ulang halaman.";});
+}
 function checkInvites(m){
-  document.body.classList.add("inv-check");
+  document.body.classList.remove("inv-land");document.body.classList.add("inv-check");
   var done=function(){document.body.classList.remove("inv-check")};
   sb.rpc("my_admin_invites").then(function(r){
-    done();var L=r&&!r.error&&r.data||[];if(!L.length)return;
+    done();var L=r&&!r.error&&r.data||[];if(!L.length){inviteGone(m);return}
     document.body.classList.add("has-invite");drawInvites(L,m);
   },done);
 }
+/* Datang dari tautan undangan tetapi tidak ada undangan aktif untuk akun ini: jelaskan alasannya, jangan hanya "bukan admin". */
+function inviteGone(m){
+  var q=String(location.search||"");if(!/[?&]undangan=/.test(q))return;
+  var em="";try{var e=/[?&]email=([^&]+)/.exec(q);em=e?decodeURIComponent(e[1]).trim().toLowerCase():""}catch(x){}
+  var me=String(m&&m.user&&m.user.email||"").toLowerCase();
+  var t=em&&me&&em!==me?"Undangan ini untuk "+em+", sedangkan kamu masuk sebagai "+me+". Keluar dulu, lalu masuk dengan email yang diundang.":
+    "Undangan ini sudah tidak aktif (kedaluwarsa, dibatalkan, atau sudah diproses). Minta Pemilik mengirim undangan baru.";
+  var lock=document.getElementById("lock");if(!lock||document.getElementById("invGone"))return;
+  var p=document.createElement("p");p.id="invGone";p.className="lg-inv bad";p.setAttribute("role","status");p.textContent=t;
+  var f=document.getElementById("lgForm");lock.insertBefore(p,f||null)}
 function drawInvites(L,m){
   var lock=document.getElementById("lock");if(!lock||document.getElementById("invCard"))return;
   var c=document.createElement("div");c.className="card narrow lg-card";c.id="invCard";
@@ -288,10 +365,13 @@ function drawInvites(L,m){
       [].forEach.call(c.querySelectorAll("button"),function(x){x.disabled=true});im("Memproses…");
       sb.rpc(fn,{p_id:it.dataset.id}).then(function(r){
         if(r.error){[].forEach.call(c.querySelectorAll("button"),function(x){x.disabled=false});return im(friendlyErr(r.error),true)}
-        im(okMsg);setTimeout(function(){location.reload()},900)})};
+        im(okMsg);try{history.replaceState(null,"",location.pathname)}catch(x){}setTimeout(function(){location.reload()},900)})};
     if(b.dataset.inv==="ok")go("admin_invite_accept","Undangan diterima. Membuka panel…");
     else admAsk({title:"Tolak undangan",text:"Tolak undangan admin ini?",ok:"Tolak"}).then(function(ok){if(ok)go("admin_invite_decline","Undangan ditolak.")});
   });
+  /* Datang lewat tombol "Terima undangan" di halaman undangan sebelum login: terima otomatis tanpa klik kedua. */
+  var want="";try{want=sessionStorage.getItem(AUTO)||"";sessionStorage.removeItem(AUTO)}catch(e){}
+  if(want&&/^[0-9a-f-]{36}$/i.test(want)){var ab=c.querySelector('.inv-it[data-id="'+want+'"] [data-inv="ok"]');if(ab)ab.click()}
 }
 
 function boot(){

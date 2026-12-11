@@ -36,6 +36,18 @@ $("lgEye").addEventListener("click",function(){
   function foc(){if(!l.hidden&&!$("lgEmail").value)try{$("lgEmail").focus({preventScroll:true})}catch(e){}}
   try{new MutationObserver(foc).observe(l,{attributes:true,attributeFilter:["hidden"]})}catch(e){}
   setTimeout(foc,400)})();
+/* Tautan undangan admin (?undangan=<id>&email=<email>): isi email penerima + jelaskan kenapa diminta masuk. */
+(function(){
+  var A=window.IB_ARRIVAL||{},q=String(A.search||"");
+  if(!/[?&]undangan=[0-9a-f-]{36}/i.test(q))return;
+  var em="";try{var m=/[?&]email=([^&]+)/.exec(q);em=m?decodeURIComponent(m[1]).trim():""}catch(x){}
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)||em.length>254)em="";
+  var l=$("lock");if(!l)return;
+  var b=document.createElement("p");b.className="lg-inv";b.setAttribute("role","status");
+  b.textContent=em?"Kamu diundang menjadi admin GoWithDME. Masuk dengan "+em+", lalu klik \"Terima undangan\".":"Kamu diundang menjadi admin GoWithDME. Masuk dengan email yang diundang, lalu klik \"Terima undangan\".";
+  l.insertBefore(b,$("lgForm"));
+  if(em){$("lgEmail").value=em;setTimeout(function(){if(!l.hidden)try{$("lgPass").focus({preventScroll:true})}catch(x){}},450)}
+})();
 /* Tautan reset terbuka: tampilkan form kata sandi baru (panel disembunyikan sampai selesai). */
 (function(){
   var A=window.IB_ARRIVAL||{},h=String(A.hash||"")+"&"+String(A.search||"").replace(/^\?/,"");

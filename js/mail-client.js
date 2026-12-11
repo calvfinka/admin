@@ -11,6 +11,7 @@ function check(o){
   if(!EMAIL.test(to))return"Isi satu alamat penerima yang valid.";
   if(!s||s.length>150)return"Subjek wajib, maksimal 150 karakter.";
   if(!t||t.length>5000)return"Pesan wajib, maksimal 5000 karakter.";
+  if(o.html&&String(o.html).length>20000)return"Versi HTML terlalu panjang.";
   return"";
 }
 function log(o,status,err,pid){
@@ -20,13 +21,13 @@ function log(o,status,err,pid){
     .then(function(r){return r&&!r.error},function(){return false});
 }
 function send(o){
-  o=o||{};o={kind:KINDS[o.kind]?o.kind:"manual",to:String(o.to||"").trim(),subject:String(o.subject||"").trim(),text:String(o.text||"").trim(),ref:o.ref||null};
+  o=o||{};o={kind:KINDS[o.kind]?o.kind:"manual",to:String(o.to||"").trim(),subject:String(o.subject||"").trim(),text:String(o.text||"").trim(),ref:o.ref||null,html:o.html?String(o.html):""};
   var bad=check(o);if(bad)return Promise.reject(new Error(bad));
   if(!window.sb||!window.sb.auth)return Promise.reject(new Error("Panel belum siap."));
   return window.sb.auth.getSession().then(function(r){
     var s=r&&r.data&&r.data.session;if(!s)throw new Error("Sesi habis, masuk ulang.");
     return fetch(API,{method:"POST",headers:{authorization:"Bearer "+s.access_token,"content-type":"application/json"},
-      body:JSON.stringify({aksi:"kirim",kind:o.kind,ref:o.ref,to:o.to,subject:o.subject,text:o.text})})
+      body:JSON.stringify({aksi:"kirim",kind:o.kind,ref:o.ref,to:o.to,subject:o.subject,text:o.text,html:o.html||undefined})})
       .catch(function(){var e=new Error("Tidak bisa menghubungi server email. Periksa koneksi.");e.net=true;throw e});
   }).then(function(r){
     return r.json().catch(function(){return{}}).then(function(j){

@@ -61,11 +61,12 @@ export default {
         if (!EMAIL.test(to)) return fail("Isi satu alamat penerima yang valid.");
         if (!subject || subject.length > 150) return fail("Subjek wajib, maksimal 150 karakter.");
         if (!text || text.length > 5000) return fail("Pesan wajib, maksimal 5000 karakter.");
+        const html = typeof b.html === "string" && b.html.trim() && b.html.length <= 20000 ? b.html : null; // opsional: versi HTML (teks tetap dikirim sebagai cadangan)
         const from = { name: "GoWithDME", email: "info@gowithdme.com" };
         const row = { p_kind: kind, p_to: to, p_subject: subject, p_ref: ref, p_body: kind === "manual" ? text : null, p_meta: { via: "worker" } };
         const r = await fetch("https://api.brevo.com/v3/smtp/email", {
           method: "POST", headers: { "api-key": env.BREVO_API_KEY, "content-type": "application/json", accept: "application/json" },
-          body: JSON.stringify({ sender: from, replyTo: from, to: [{ email: to }], subject, textContent: text }) });
+          body: JSON.stringify({ sender: from, replyTo: from, to: [{ email: to }], subject, textContent: text, ...(html ? { htmlContent: html } : {}) }) });
         const d = await r.json().catch(() => ({}));
         if (!r.ok) {
           const msg = "Brevo: " + (d.message || r.status);
