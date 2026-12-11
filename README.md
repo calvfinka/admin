@@ -61,6 +61,20 @@ Halaman **Admin & Akses** (khusus Pemilik) menambah admin baru dengan peran/izin
 - `js/rbac-core.js` = katalog izin & preset (harus sama dengan `schema_rbac.sql`); `js/admin-access.js` = gerbang menu + halaman kelola admin.
 - Uji: `node tests/rbac.test.js` (cek logika dan kecocokan dengan `tests/schema_rbac.sql`; salin ulang berkas SQL itu bila SQL berubah).
 
+## Undangan admin (ala kontributor GitHub)
+
+Di **Admin & Akses** (khusus Pemilik): isi email penerima, pilih peran (bawaan **Kontributor**) atau centang izin, lalu **Kirim undangan**.
+
+1. Undangan tersimpan di `admin_invites` (berlaku 7 hari, satu undangan tertunda per email; mengirim ulang menggantikan yang lama).
+2. Email dikirim dari **info@gowithdme.com** lewat Worker `gwm-mail` (sama dengan menu Email).
+3. Penerima **belum punya akun**: Edge Function `admin-invite` mendaftarkannya otomatis (email terverifikasi) dan email memuat tautan membuat kata sandi. **Sudah punya akun**: cukup masuk ke panel.
+4. Setelah masuk, penerima melihat kartu **Undangan menjadi admin** dengan peran dan izinnya, lalu menekan **Terima** (atau **Tolak**). Terima = baris `admin_staff` terbuat, semua pagar izin RBAC langsung berlaku.
+
+Keamanan: undangan hanya bisa diterima akun dengan email **terverifikasi** yang sama dengan email undangan; tabel tertutup untuk browser (semua lewat fungsi); Edge Function hanya melayani Pemilik dan hanya untuk undangan yang masih tertunda; semua langkah masuk `admin_audit` (`invite_create/accept/decline/revoke`). Pemilik bisa **Kirim ulang email**, **Batalkan**, atau **Undang lagi** dari daftar Undangan.
+
+- Pasang: jalankan `supabase/admin_invite.sql` (setelah `schema_rbac.sql`) dan `supabase functions deploy admin-invite`. Tautan kata sandi memakai Site URL / Redirect URLs `https://admin.gowithdme.com/` yang sudah terdaftar.
+- Berkas: `js/admin-access.js` (form, daftar, kartu penerima), `css/admin-access.css`, `supabase/admin_invite.sql`, `supabase/functions/admin-invite/index.ts`.
+
 ## Tampilan HP
 
 - Layar <= 899px (dan HP yang membuka "Situs desktop", 900-1023px berjari): sidebar jadi laci geser dengan tombol hamburger di kiri atas; konten selebar layar; statistik 2 kolom; di Event Terdekat tiap event punya satu tombol "Kelola" yang membuka Edit / Tarik / Duplikat / Hapus. Laptop/PC tidak berubah.

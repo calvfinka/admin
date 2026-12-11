@@ -19,3 +19,10 @@ body.rb-no-forum-moderate #fCta{display:none!important}
 .st-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
 .st-tags span{font-size:11px;font-family:'JetBrains Mono',monospace;background:var(--s1);border:1px solid var(--line);border-radius:99px;padding:2px 8px}
 #stBox{display:grid;gap:10px;margin-top:12px}
+
+/* Undangan admin: sembunyikan kartu masuk saat undangan ditemukan / sedang diperiksa */
+body.inv-check #lock,body.has-invite #lock{display:none!important}
+#invCard{display:grid;gap:10px}
+.inv-it{border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:8px}
+.inv-it p{margin:0}
+.inv-act{gap:8px;flex-wrap:wrap}

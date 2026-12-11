@@ -4,7 +4,8 @@
 var R=window.RBAC;
 if(!R||!window.sb){window.IB_ADMIN_P=Promise.resolve({m:null,a:null});return}
 var cssName=function(p){return"rb-no-"+p.replace(/\./g,"-")};
-var ADMIN=null,staff=[],editing=null,found=null;
+var ADMIN=null,ME=null,staff=[],invs=[],editing=null,found=null;
+var MAIL_API="https://gwm-mail.calvfinka.workers.dev",PANEL_URL="https://admin.gowithdme.com/";
 
 /* 1) Status akses. Bila fungsi my_admin belum ada di database (SQL belum dijalankan), admin lama tetap jadi pemilik. */
 window.IB_ADMIN_P=getMe().then(function(m){
@@ -24,7 +25,8 @@ window.IB_ADMIN_P=getMe().then(function(m){
 
 /* 2) Terapkan pembatasan tampilan setelah verifikasi */
 IB_ADMIN_P.then(function(x){
-  ADMIN=x.a;window.IB_ADMIN=ADMIN;if(!ADMIN)return;
+  ADMIN=x.a;window.IB_ADMIN=ADMIN;if(!ADMIN){if(x.m)checkInvites(x.m);return}
+  ME=x.m;
   var b=document.body;
   R.missing(ADMIN).forEach(function(p){b.classList.add(cssName(p))});
   if(!ADMIN.owner)b.classList.add("rb-staff");
@@ -74,13 +76,15 @@ function setRole(key){$("stRole").value=key;var p=R.PRESETS.filter(function(x){r
 function resetForm(){
   editing=null;found=null;$("stEmail").value="";$("stEmail").disabled=false;$("stFind").disabled=false;$("stFound").textContent="";
   $("stBox").hidden=true;$("stExp").value="";$("stNote").value="";$("stActive").checked=true;
-  setRole("editor");drawChecks(R.presetPerms("editor"));say("");$("stFormT").textContent="Tambah admin baru";
+  setRole("kontributor");drawChecks(R.presetPerms("kontributor"));say("");$("stFormT").textContent="Undang admin baru";$("stSave").textContent="Simpan";
 }
 function openBox(target,cur){
   $("stBox").hidden=false;
   $("stWho").textContent=target.nickname?target.nickname+" · "+target.email:target.email;
-  var perms=cur?cur.perms:R.presetPerms("editor");
-  setRole(cur?cur.role:"editor");drawChecks(perms);
+  var perms=cur?cur.perms:R.presetPerms("kontributor");
+  setRole(cur?cur.role:"kontributor");drawChecks(perms);
+  $("stSave").textContent=target.invite?"Kirim undangan":"Simpan";
+  $("stFormT").textContent=target.invite?"Undang admin baru":"Ubah akses admin";
   $("stExp").value=cur&&cur.expires_at?String(cur.expires_at).slice(0,10):"";
   $("stNote").value=cur&&cur.note||"";$("stActive").checked=cur?cur.active:true;
   $("stBox").scrollIntoView({behavior:"smooth",block:"nearest"});
@@ -94,16 +98,23 @@ function onRole(){
   if(k!=="custom")drawChecks(R.presetPerms(k));
 }
 function find(){
-  var em=$("stEmail").value.trim();if(!em)return say("Isi email akun yang sudah terdaftar di GoWithDME.",true);
-  say("Mencari…");
+  var em=$("stEmail").value.trim().toLowerCase();if(!em)return say("Isi email orang yang ingin diundang jadi admin.",true);
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em))return say("Alamat email tidak valid.",true);
+  say("Memeriksa…");
   sb.rpc("admin_staff_find",{p_email:em}).then(function(r){
     if(r.error)return say(friendlyErr(r.error),true);
-    if(!r.data){found=null;$("stBox").hidden=true;return say("Akun dengan email itu belum terdaftar. Minta orangnya daftar dulu di gowithdme.com/login, lalu cari lagi.",true)}
+    if(!r.data){
+      /* Belum punya akun: dibuatkan otomatis saat undangan dikirim */
+      found={id:null,email:em,nickname:null,invite:true};editing=null;say("");
+      $("stFound").textContent="Email ini belum terdaftar. Akunnya dibuatkan otomatis dan penerima mendapat email undangan.";
+      return openBox(found,null)}
     if(r.data.owner){found=null;$("stBox").hidden=true;return say("Akun ini sudah Pemilik (akses penuh).",true)}
     found=r.data;say("");
     var cur=staff.filter(function(s){return s.user_id===found.id})[0];
-    $("stFound").textContent=cur?"Akun ini sudah admin; mengubah pengaturannya.":"Akun ditemukan.";
-    editing=cur?found.id:null;openBox(found,cur);
+    if(cur){$("stFound").textContent="Akun ini sudah admin; mengubah pengaturannya.";editing=found.id;return openBox(found,cur)}
+    found.invite=true;editing=null;
+    $("stFound").textContent="Akun sudah terdaftar. Penerima mendapat email undangan dan baru jadi admin setelah menekan Terima.";
+    openBox(found,null);
   });
 }
 function save(){
@@ -112,6 +123,7 @@ function save(){
   if(role==="custom"&&!perms.length)return say("Pilih minimal satu izin.",true);
   var exp=$("stExp").value,pe=exp?exp+"T23:59:59+07:00":null;
   if(pe&&new Date(pe)<=new Date())return say("Tanggal berakhir harus di masa depan.",true);
+  if(found.invite)return doInvite(role,perms,pe);
   var b=$("stSave");b.disabled=true;say("Menyimpan…");
   sb.rpc("admin_staff_set",{p_user:found.id,p_role:role,p_perms:role==="custom"?perms:[],p_active:$("stActive").checked,p_expires:pe,p_note:$("stNote").value.trim()||null}).then(function(r){
     b.disabled=false;if(r.error)return say(friendlyErr(r.error),true);
@@ -138,6 +150,7 @@ function row(s){
 }
 function loadStaff(){
   if(!$("stList"))return;
+  loadInvites();
   sb.rpc("admin_staff_list").then(function(r){
     if(r.error){
       $("stList").innerHTML='<div class="empty">'+(/function|schema cache|not exist/i.test(r.error.message||"")?
@@ -147,8 +160,8 @@ function loadStaff(){
     $("stList").innerHTML=staff.map(row).join("")||'<div class="empty">Belum ada admin.</div>';
   });
   sb.rpc("admin_audit_list",{p_limit:30}).then(function(r){
-    var L=r.data||[],A={staff_add:"menambah admin",staff_update:"mengubah akses",staff_remove:"mencabut akses"};
-    $("stAudit").innerHTML=L.length?L.map(function(a){return'<div class="meta">'+esc(dt(a.at))+" · "+esc(a.actor||"?")+" "+esc(A[a.action]||a.action)+" "+esc(a.target||"")+(a.detail&&a.detail.role?" ("+esc(a.detail.role)+")":"")+'</div>'}).join(""):'<div class="meta">Belum ada riwayat.</div>';
+    var L=r.data||[],A={staff_add:"menambah admin",staff_update:"mengubah akses",staff_remove:"mencabut akses",invite_create:"mengundang admin",invite_accept:"menerima undangan admin",invite_decline:"menolak undangan admin",invite_revoke:"membatalkan undangan admin"};
+    $("stAudit").innerHTML=L.length?L.map(function(a){return'<div class="meta">'+esc(dt(a.at))+" · "+esc(a.actor||"?")+" "+esc(A[a.action]||a.action)+" "+esc(/^invite_/.test(a.action)?(a.detail&&a.detail.email||""):(a.target||""))+(a.detail&&a.detail.role?" ("+esc(a.detail.role)+")":"")+'</div>'}).join(""):'<div class="meta">Belum ada riwayat.</div>';
   });
 }
 document.addEventListener("click",function(ev){
@@ -164,6 +177,123 @@ document.addEventListener("click",function(ev){
       if(!ok)return;sb.rpc("admin_staff_remove",{p_user:s.user_id}).then(function(r){say(r.error?friendlyErr(r.error):"Akses dicabut.",!!r.error);loadStaff()})});
   }
 });
+
+/* ===== Undangan admin (ala kontributor GitHub) ===== */
+function roleLabel(key){for(var i=0;i<R.PRESETS.length;i++)if(R.PRESETS[i].key===key)return R.PRESETS[i].label;return key}
+function token(){return sb.auth.getSession().then(function(s){var t=s.data&&s.data.session&&s.data.session.access_token;if(!t)throw new Error("Sesi habis, masuk ulang.");return t})}
+function postJson(url,headers,body){
+  return fetch(url,{method:"POST",headers:headers,body:JSON.stringify(body)}).then(function(r){
+    return r.json().catch(function(){return{}}).then(function(j){if(!r.ok)throw new Error(j.error||("HTTP "+r.status));return j})})}
+/* Edge Function admin-invite: membuat akun otomatis bila belum ada + tautan buat kata sandi */
+function prepareAccount(id){
+  return token().then(function(t){var C=window.IB_CONFIG||{};
+    return postJson(C.SUPABASE_URL+"/functions/v1/admin-invite",{authorization:"Bearer "+t,apikey:C.SUPABASE_ANON_KEY,"content-type":"application/json"},{invite_id:id})})}
+/* Worker gwm-mail: pengirim info@gowithdme.com (sama dengan menu Email) */
+function sendMail(to,subject,text){
+  return token().then(function(t){return postJson(MAIL_API,{authorization:"Bearer "+t,"content-type":"application/json"},{aksi:"kirim",to:to,subject:subject,text:text})})}
+function mailText(o){
+  var L=["Halo,","",(o.by||"Pemilik GoWithDME")+" mengundangmu menjadi admin GoWithDME dengan peran: "+o.label+"."];
+  if(o.access)L.push("Akses berlaku sampai "+dt(o.access)+".");
+  L.push("","Cara menerima:");
+  if(o.link){L.push("1. Buka tautan ini untuk membuat kata sandi (bila sudah kedaluwarsa, pilih \"Lupa kata sandi?\" di halaman masuk):",o.link,
+    "2. Setelah masuk ke panel, klik \"Terima undangan\".")}
+  else if(o.registered===false){L.push("1. Daftar dulu di https://gowithdme.com/login memakai email ini ("+o.email+") dan konfirmasi emailnya.",
+    "2. Buka "+PANEL_URL+", masuk dengan email itu, lalu klik \"Terima undangan\".")}
+  else{L.push("1. Buka "+PANEL_URL+" dan masuk dengan email ini ("+o.email+").","2. Klik \"Terima undangan\".")}
+  L.push("","Undangan berlaku sampai "+dt(o.exp)+". Bila kamu tidak mengenal pengundang, abaikan email ini: tanpa menekan Terima, tidak ada akses yang diberikan.","","GoWithDME · info@gowithdme.com");
+  return L.join("\n")}
+/* Siapkan akun (bila perlu) lalu kirim email. Selalu mengembalikan {ok,msg}; undangan tidak hilang bila email gagal. */
+function deliver(o){
+  return prepareAccount(o.id).then(function(j){return{link:j.link||null,registered:true}},
+    function(){return{link:null,registered:o.registered}})
+  .then(function(a){
+    var text=mailText({email:o.email,label:o.label,access:o.access,exp:o.exp,link:a.link,registered:a.registered,by:ME&&ME.profile&&ME.profile.nickname});
+    return sendMail(o.email,"Undangan menjadi admin GoWithDME",text).then(
+      function(){return{ok:true,msg:"Undangan terkirim ke "+o.email+" dari info@gowithdme.com."}},
+      function(e){return{ok:false,msg:"Undangan tersimpan, tapi email gagal terkirim ("+e.message+"). Klik Kirim ulang di daftar Undangan."}})})}
+function doInvite(role,perms,pe){
+  var b=$("stSave");b.disabled=true;say("Membuat undangan…");
+  sb.rpc("admin_invite_create",{p_email:found.email,p_role:role,p_perms:role==="custom"?perms:[],p_expires:pe,p_note:$("stNote").value.trim()||null}).then(function(r){
+    if(r.error){b.disabled=false;return say(friendlyErr(r.error),true)}
+    say("Mengirim email…");
+    return deliver({id:r.data.id,email:r.data.email,label:roleLabel(role),access:pe,exp:r.data.expires_at,registered:r.data.user_exists}).then(function(res){
+      b.disabled=false;resetForm();say(res.msg,!res.ok);loadStaff()})
+  },function(){b.disabled=false;say("Tidak bisa terhubung. Coba lagi.",true)});
+}
+var IST={pending:["Menunggu","badge"],accepted:["Diterima","badge pub"],declined:["Ditolak","badge"],revoked:["Dibatalkan","badge"],expired:["Kedaluwarsa","badge"]};
+function invRow(i){
+  var st=IST[i.status]||[i.status,"badge"];
+  var meta=[i.email,i.registered?"sudah punya akun":"belum punya akun",i.invited_by?"oleh "+i.invited_by:"","dikirim "+dt(i.created_at),
+    i.status==="pending"?"berlaku sampai "+dt(i.expires_at):"",i.access_expires_at?"akses sampai "+dt(i.access_expires_at):""].filter(Boolean).join(" · ");
+  var acts="";
+  if(i.status==="pending")acts='<button class="btn ghost sm" data-iv="resend" data-id="'+i.id+'" type="button">Kirim ulang email</button><button class="btn ghost sm" data-iv="revoke" data-id="'+i.id+'" type="button">Batalkan</button>';
+  else if(i.status!=="accepted")acts='<button class="btn ghost sm" data-iv="reinvite" data-id="'+i.id+'" type="button">Undang lagi</button>';
+  return'<div class="it st-row"><div class="ib"><b>'+esc(i.email)+'</b> <span class="'+st[1]+'">'+st[0]+'</span> <span class="badge adm">'+esc(i.label)+'</span>'+
+    '<div class="meta">'+esc(meta)+'</div>'+(acts?'<div class="row" style="margin-top:6px">'+acts+'</div>':'')+'</div></div>'}
+function loadInvites(){
+  var box=$("invList");if(!box)return;
+  sb.rpc("admin_invite_list").then(function(r){
+    if(r.error){box.innerHTML='<div class="empty">'+(/function|schema cache|not exist/i.test(r.error.message||"")?"Fitur undangan belum aktif. Jalankan supabase/admin_invite.sql di Supabase SQL Editor, lalu muat ulang.":esc(friendlyErr(r.error)))+'</div>';return}
+    invs=r.data||[];box.innerHTML=invs.map(invRow).join("")||'<div class="empty">Belum ada undangan.</div>';
+  });
+}
+function tell(t,bad){say(t,bad);if(window.toast)toast(t,4500,!bad)}
+document.addEventListener("click",function(ev){
+  var b=ev.target.closest("button[data-iv]");if(!b)return;
+  var i=invs.filter(function(x){return x.id===b.dataset.id})[0];if(!i)return;
+  var a=b.dataset.iv;
+  if(a==="revoke"){
+    admAsk({title:"Batalkan undangan",text:"Batalkan undangan admin untuk "+i.email+"?",ok:"Batalkan"}).then(function(ok){
+      if(!ok)return;sb.rpc("admin_invite_revoke",{p_id:i.id}).then(function(r){tell(r.error?friendlyErr(r.error):"Undangan dibatalkan.",!!r.error);loadStaff()})});
+    return}
+  b.disabled=true;
+  if(a==="resend"){
+    tell("Mengirim ulang…");
+    deliver({id:i.id,email:i.email,label:i.label,access:i.access_expires_at,exp:i.expires_at,registered:i.registered}).then(function(res){tell(res.msg,!res.ok);b.disabled=false});
+    return}
+  if(a==="reinvite"){
+    sb.rpc("admin_invite_create",{p_email:i.email,p_role:i.role,p_perms:i.role==="custom"?i.perms:[],p_expires:i.access_expires_at||null,p_note:i.note||null}).then(function(r){
+      if(r.error){b.disabled=false;return tell(friendlyErr(r.error),true)}
+      deliver({id:r.data.id,email:r.data.email,label:i.label,access:i.access_expires_at,exp:r.data.expires_at,registered:r.data.user_exists}).then(function(res){tell(res.msg,!res.ok);loadStaff()})})}
+});
+
+/* ===== Sisi penerima: kartu "Terima undangan" untuk akun yang login tetapi belum admin ===== */
+function checkInvites(m){
+  document.body.classList.add("inv-check");
+  var done=function(){document.body.classList.remove("inv-check")};
+  sb.rpc("my_admin_invites").then(function(r){
+    done();var L=r&&!r.error&&r.data||[];if(!L.length)return;
+    document.body.classList.add("has-invite");drawInvites(L,m);
+  },done);
+}
+function drawInvites(L,m){
+  var lock=document.getElementById("lock");if(!lock||document.getElementById("invCard"))return;
+  var c=document.createElement("div");c.className="card narrow lg-card";c.id="invCard";
+  c.innerHTML='<div class="lg-brand"><img src="assets/favicon.svg" alt="" width="44" height="44"><div><b>GoWithDME</b><span>Panel Admin</span></div></div>'+
+    '<h3>Undangan menjadi admin</h3><p class="meta">Masuk sebagai '+esc(m.user&&m.user.email||"")+'</p>'+
+    L.map(function(i){
+      var who=i.invited_by?esc(i.invited_by)+" mengundangmu":"Kamu diundang";
+      return'<div class="inv-it" data-id="'+i.id+'"><p><b>'+who+'</b> menjadi <b>'+esc(i.label)+'</b>.</p>'+
+        '<div class="meta">'+(i.access_expires_at?"Akses berlaku sampai "+esc(dt(i.access_expires_at))+". ":"Tanpa batas waktu akses. ")+"Undangan berlaku sampai "+esc(dt(i.expires_at))+'.</div>'+
+        '<div class="st-tags">'+(i.perms||[]).map(function(p){return'<span title="'+esc(permLabel(p))+'">'+esc(p)+'</span>'}).join("")+'</div>'+
+        '<div class="row inv-act"><button class="btn pri" data-inv="ok" type="button">Terima undangan</button><button class="btn ghost" data-inv="no" type="button">Tolak</button></div></div>'}).join("")+
+    '<p class="meta" id="invMsg" role="status"></p><button class="btn ghost sm" id="invOut" type="button">Keluar dari akun ini</button>';
+  lock.parentNode.insertBefore(c,lock);
+  var im=function(t,bad){var e=document.getElementById("invMsg");e.textContent=t||"";e.style.color=bad?"var(--err)":""};
+  c.addEventListener("click",function(ev){
+    var b=ev.target.closest("button");if(!b)return;
+    if(b.id==="invOut"){sb.auth.signOut({scope:"local"}).then(function(){location.reload()},function(){location.reload()});return}
+    var it=b.closest(".inv-it");if(!it||!b.dataset.inv)return;
+    var go=function(fn,okMsg){
+      [].forEach.call(c.querySelectorAll("button"),function(x){x.disabled=true});im("Memproses…");
+      sb.rpc(fn,{p_id:it.dataset.id}).then(function(r){
+        if(r.error){[].forEach.call(c.querySelectorAll("button"),function(x){x.disabled=false});return im(friendlyErr(r.error),true)}
+        im(okMsg);setTimeout(function(){location.reload()},900)})};
+    if(b.dataset.inv==="ok")go("admin_invite_accept","Undangan diterima. Membuka panel…");
+    else admAsk({title:"Tolak undangan",text:"Tolak undangan admin ini?",ok:"Tolak"}).then(function(ok){if(ok)go("admin_invite_decline","Undangan ditolak.")});
+  });
+}
+
 function boot(){
   if(!$("stRole"))return;
   $("stRole").innerHTML=R.PRESETS.map(function(p){return'<option value="'+p.key+'">'+esc(p.label)+'</option>'}).join("");
