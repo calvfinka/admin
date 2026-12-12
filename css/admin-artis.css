@@ -23,3 +23,15 @@
 .ar-delta p{margin:2px 0;padding-left:2px}.ar-add{color:var(--ok)}.ar-del{color:var(--err)}
 .ar-delta details{margin-top:6px}.ar-delta summary{cursor:pointer;color:var(--mute);font-size:13px}
 @media(max-width:899px){.ar-all .btn,.ar-gh .btn{width:100%;justify-content:center}}
+
+/* Tambah foto langsung */
+.ar-add .f{display:block;margin:10px 0 0}.ar-add .f span{display:block;color:var(--mute);font-size:13px;margin-bottom:4px}
+.ar-add input[type=search],.ar-add input[type=text],.ar-add input[type=file]{width:100%;max-width:100%}
+.ar-hasil-box{display:grid;gap:6px;margin:6px 0}.ar-hasil-box:not(:empty){font-size:13px;color:var(--mute)}
+.ar-hasil{text-align:left;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--s1);color:inherit;font:inherit;cursor:pointer}
+.ar-cur{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0 0}
+.ar-pv{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;padding:0;margin:10px 0;list-style:none}.ar-pv:empty{display:none}
+.ar-pv li{position:relative;border-radius:12px;overflow:hidden}.ar-pv img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
+.ar-x{position:absolute;top:4px;right:4px;width:28px;height:28px;padding:0;border:0;border-radius:99px;background:rgba(0,0,0,.65);color:#fff;font-size:18px;line-height:1;cursor:pointer}
+.ar-cb{display:flex;gap:10px;align-items:flex-start;margin:10px 0;font-size:14px}.ar-cb input{width:20px;height:20px;flex:none;margin-top:1px}
+#arAddGo{width:100%;margin-top:6px}
