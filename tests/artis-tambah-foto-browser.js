@@ -47,20 +47,20 @@ const sec=fs.readFileSync(path.join(root,"index.html"),"utf8").match(/<section i
   await pg.waitForSelector("#arAddPv li");
   ok(await pg.locator("#arAddPv li").count()===1,"hanya 1 foto valid masuk (PDF ditolak)");
   ok((await pg.textContent("#arAddSt")).includes("dok.pdf"),"pesan menyebut berkas yang ditolak");
-  ok((await pg.textContent("#arAddGo")).includes("Unggah 1 foto"),"tombol: Unggah 1 foto & tayangkan");
+  ok((await pg.textContent("#arAddGo")).includes("jadikan foto profil"),"tombol: Unggah & jadikan foto profil");
   await pg.click("#arAddGo");
   ok((await pg.textContent("#arAddSt")).includes("sumber"),"wajib isi sumber");
   await pg.fill("#arAddSumber","Instagram @newjeans");await pg.click("#arAddGo");
   ok((await pg.textContent("#arAddSt")).includes("hak foto"),"wajib centang hak foto");
-  await pg.check("#arAddMilik");await pg.check("#arAddMain");await pg.click("#arAddGo");
+  await pg.check("#arAddMilik");await pg.click("#arAddGo");
   await pg.waitForFunction(()=>/sudah tayang/.test(document.getElementById("arAddSt").textContent));
   const L=await pg.evaluate(()=>__log);const kinds=L.map(x=>x[0]+":"+(x[1]||""));
   ok(L.some(x=>x[0]==="upload"&&x[1]==="artist-photos-queue"&&x[2]==="jpg"),"unggah ke bucket antrean (JPEG)");
   ok(L.some(x=>x[0]==="insert"&&x[2]==="a1"&&x[3]==="Instagram @newjeans"),"baris antrean dibuat untuk artis a1 dengan sumber");
   const rp=L.find(x=>x[0]==="rpc");
-  ok(rp&&rp[1]==="artist_review_photo"&&rp[2]==="q1"&&rp[3]===true&&/^newjeans\/q1\.jpg$/.test(rp[4])&&rp[5]===true,"langsung disetujui sebagai foto utama: newjeans/q1.jpg");
+  ok(rp&&rp[1]==="artist_review_photo"&&rp[2]==="q1"&&rp[3]===true&&/^newjeans\/q1\.jpg$/.test(rp[4])&&rp[5]===true,"langsung disetujui sebagai foto profil (utama): newjeans/q1.jpg");
   ok(L.some(x=>x[0]==="copy"&&x[3]==="artist-photos"),"file disalin ke bucket publik");
-  ok((await pg.textContent("#arAddSt")).includes("1 foto sudah tayang di halaman NewJeans"),"pesan sukses jelas");
+  ok((await pg.textContent("#arAddSt")).includes("Foto profil NewJeans sudah tayang"),"pesan sukses jelas");
   ok(await pg.locator("#arAddPv li").count()===0,"pratinjau dibersihkan setelah sukses");
   // kegagalan persetujuan: foto tetap di antrean + pesan jelas
   await pg.evaluate(()=>{__failApprove=true;__log.length=0});

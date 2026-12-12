@@ -311,20 +311,19 @@
 <section id="v_artis" hidden>
   <div class="adm-hd"><div><h2>Artis</h2><p class="meta">Periksa edit teks, foto, dan laporan dari pengunjung artis.gowithdme.com. Setuju = langsung tayang dan tercatat di riwayat.</p></div><button class="btn ghost sm" id="arRefresh" type="button">Muat ulang</button></div>
   <div class="card" id="arDeaLink" hidden><h3>Fitur Dea untuk artis</h3><p class="meta">Draf profil, kelengkapan halaman, dan tayang otomatis kini ada di halaman DEA-AI.</p><button class="btn sm" data-v="ai" data-ai-tab="buat" type="button">Buka DEA-AI</button></div>
-  <div class="seg ar-tabs" id="arTabs"><button data-tab="tambah" type="button">+ Tambah foto</button><button class="on" data-tab="edit" type="button">Edit teks <small id="arNE">0</small></button><button data-tab="foto" type="button">Foto <small id="arNF">0</small></button><button data-tab="lap" type="button">Laporan <small id="arNL">0</small></button><button data-tab="riw" type="button">Riwayat</button></div>
+  <div class="seg ar-tabs" id="arTabs"><button data-tab="tambah" type="button">+ Foto profil</button><button class="on" data-tab="edit" type="button">Edit teks <small id="arNE">0</small></button><button data-tab="foto" type="button">Foto <small id="arNF">0</small></button><button data-tab="lap" type="button">Laporan <small id="arNL">0</small></button><button data-tab="riw" type="button">Riwayat</button></div>
   <p class="meta" id="arMsg" role="status"></p>
   <div id="artList"></div>
   <div class="card ar-add" id="arAdd" hidden>
-    <h3>Tambah foto artis</h3>
-    <p class="meta">Langsung tayang, tanpa antrean. Cukup 3 langkah: pilih artis, pilih foto dari galeri, ketuk Unggah. Foto besar dikecilkan otomatis.</p>
+    <h3>Foto profil artis</h3>
+    <p class="meta">Langsung tayang sebagai foto profil, tanpa antrean. Cukup 3 langkah: pilih artis, pilih foto dari galeri, ketuk Unggah. Foto besar dikecilkan otomatis.</p>
     <label class="f" id="arAddQL"><span>1. Cari artis</span><input id="arAddQ" type="search" maxlength="60" autocomplete="off" placeholder="ketik nama artis, mis. NewJeans"></label>
     <div id="arAddHasil" class="ar-hasil-box"></div>
     <p id="arAddCur" class="ar-cur" hidden></p>
-    <label class="f"><span>2. Pilih foto (maks. 5, JPG/PNG/WebP)</span><input id="arAddFile" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>
+    <label class="f"><span>2. Pilih foto profil (JPG/PNG/WebP)</span><input id="arAddFile" type="file" accept="image/jpeg,image/png,image/webp"></label>
     <ul id="arAddPv" class="ar-pv" aria-label="Pratinjau foto"></ul>
     <label class="f"><span>Sumber / kredit fotografer</span><input id="arAddSumber" type="text" maxlength="300" autocomplete="off" placeholder="mis. Instagram @namaartis, foto oleh Budi"></label>
     <label class="f"><span>Keterangan (opsional)</span><input id="arAddKet" type="text" maxlength="200" autocomplete="off"></label>
-    <label class="ar-cb"><input id="arAddMain" type="checkbox" disabled> Jadikan foto pertama sebagai foto utama</label>
     <label class="ar-cb"><input id="arAddMilik" type="checkbox"> Saya pemilik foto ini atau punya izin memakainya.</label>
     <button class="btn pri" id="arAddGo" type="button" disabled>Pilih artis dulu</button>
     <p class="meta" id="arAddSt" role="status" aria-live="polite"></p>

@@ -172,7 +172,7 @@
   /* ---- Tambah foto langsung (Pemilik): unggah -> antrean -> setujui, semuanya sekali ketuk ---- */
   if($("arAdd"))(function(){
   var T={artis:null,files:[],urls:[],cari:0,timer:0,sibuk:false};
-  var TIPE=["image/jpeg","image/png","image/webp"],MAKS=5,BATAS=5242880;
+  var TIPE=["image/jpeg","image/png","image/webp"],MAKS=1,BATAS=5242880;
   function tsay(t,bad){var e=$("arAddSt");e.textContent=t||"";e.style.color=bad?"var(--err)":""}
   function uuid(){return window.crypto&&crypto.randomUUID?crypto.randomUUID():"x"+Date.now().toString(36)+Math.random().toString(36).slice(2,10)}
   function extOf(t){return t==="image/png"?"png":t==="image/webp"?"webp":"jpg"}
@@ -195,8 +195,7 @@
       li.append(im,x);pv.append(li)});
     var n=T.files.length,b=$("arAddGo");
     b.disabled=T.sibuk||!n||!T.artis;
-    b.textContent=!T.artis?"Pilih artis dulu":!n?"Pilih foto dulu":T.sibuk?"Mengirim…":"Unggah "+n+" foto & tayangkan";
-    $("arAddMain").disabled=!n;
+    b.textContent=!T.artis?"Pilih artis dulu":!n?"Pilih foto dulu":T.sibuk?"Mengirim…":"Unggah & jadikan foto profil";
   }
   function pilihArtis(a){T.artis=a;$("arAddHasil").textContent="";$("arAddQ").value="";
     var c=$("arAddCur");c.hidden=!a;c.textContent="";
@@ -220,7 +219,8 @@
   $("arAddFile").addEventListener("change",function(){
     var pilih=[].slice.call(this.files||[]);this.value="";var msg=[];
     var ok=pilih.filter(function(f){if(TIPE.indexOf(f.type)<0){msg.push(f.name+": harus JPG, PNG, atau WebP.");return false}return true});
-    var sisa=MAKS-T.files.length;if(ok.length>sisa){msg.push("Maksimal "+MAKS+" foto sekali kirim.");ok=ok.slice(0,Math.max(0,sisa))}
+    if(ok.length>MAKS){msg.push("Foto profil hanya 1; dipakai foto pertama.");ok=ok.slice(0,MAKS)}
+    if(ok.length)T.files=[];
     tsay(msg.join(" "),!!msg.length);if(!ok.length)return;
     T.sibuk=true;gambarT();tsay((msg.join(" ")+" Menyiapkan foto…").trim());
     Promise.all(ok.map(kecilkan)).then(function(r){
@@ -234,7 +234,7 @@
     var sumber=$("arAddSumber").value.trim();
     if(!sumber)return tsay("Isi sumber atau kredit fotografer dulu.",true);
     if(!$("arAddMilik").checked)return tsay("Centang pernyataan hak foto dulu.",true);
-    var utama=$("arAddMain").checked,ket=$("arAddKet").value.trim().slice(0,200)||null,list=T.files.slice(),ok=0,gagal="";
+    var utama=true,ket=$("arAddKet").value.trim().slice(0,200)||null,list=T.files.slice(),ok=0,gagal="";
     T.sibuk=true;gambarT();
     (sb.auth.getSession()).then(function(r){var u=r.data&&r.data.session&&r.data.session.user;if(!u)throw new Error("Belum masuk. Muat ulang halaman lalu masuk lagi.");return u.id}).then(function(uid){
       return list.reduce(function(p,f,i){return p.then(function(){
@@ -251,8 +251,8 @@
       })},Promise.resolve());
     }).catch(function(e){gagal=why(e)}).then(function(){
       T.sibuk=false;gambarT();
-      tsay((ok?ok+" foto sudah tayang di halaman "+T.artis.nama_panggung+". ":"Belum ada foto yang tayang. ")+(gagal?"Berhenti: "+gagal:""),!!gagal);
-      if(!gagal){$("arAddMilik").checked=false;$("arAddKet").value="";$("arAddMain").checked=false}
+      tsay((ok?"Foto profil "+T.artis.nama_panggung+" sudah tayang. ":"Foto profil belum berubah. ")+(gagal?"Berhenti: "+gagal:""),!!gagal);
+      if(!gagal){$("arAddMilik").checked=false;$("arAddKet").value=""}
       return load(true).then(function(){});
     });
   }
