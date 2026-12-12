@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-12T07:40:26Z",
+  "judul": "Tambah foto artis langsung dari tab Artis"
+ },
+ {
   "tanggal": "2026-12-11T10:57:16Z",
   "judul": "Feat: hapus undangan gagal + cari akun otomatis"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-12-05T07:39:03Z",
   "judul": "Lisensi dan katalog template"
- },
- {
-  "tanggal": "2026-12-05T06:42:19Z",
-  "judul": "feat: tambah modul penjualan template di admin"
  }
 ]
