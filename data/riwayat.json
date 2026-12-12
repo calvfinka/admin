@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-12T07:46:53Z",
+  "judul": "Tambah foto artis langsung dari tab Artis"
+ },
+ {
   "tanggal": "2026-12-12T07:40:26Z",
   "judul": "Tambah foto artis langsung dari tab Artis"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-12-05T07:44:10Z",
   "judul": "Unggah sekaligus terbitkan"
- },
- {
-  "tanggal": "2026-12-05T07:39:03Z",
-  "judul": "Lisensi dan katalog template"
  }
 ]
