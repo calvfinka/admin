@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-13T02:44:47Z",
+  "judul": "Halaman utama DME Admin: pilih proyek; panel GoWithDME ke /gowithdme"
+ },
+ {
   "tanggal": "2026-12-13T02:38:25Z",
   "judul": "Pengalih proyek DME Admin dan halaman /proyek/"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-12-05T08:29:38Z",
   "judul": "Fitur 2: tab Transaksi di Penjualan Template"
- },
- {
-  "tanggal": "2026-12-05T08:11:56Z",
-  "judul": "Feat: kelola XML template (tahap 1)"
  }
 ]
