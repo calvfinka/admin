@@ -2,6 +2,7 @@
 window.IB_CONFIG = {
   SUPABASE_URL: "https://jhqkylnqvhrljpaknjcg.supabase.co",
   SUPABASE_ANON_KEY: "sb_publishable_WEpourxfk4IKga2XyxKucQ_hkmxuJnY",
+  TURNSTILE_SITE_KEY: "0x4AAAAAAGr_efdHY7SlRgHS",   // kunci SITUS Cloudflare Turnstile (publik). Dipakai form login panel admin. Kosong = tanpa widget.
   EVENTS_SOURCE: "live",
   DEFAULT_CITY: "Bandung",
   CONTACT_EMAIL: "halo@gowithdme.com",          // umum: bantuan, tentang, order promosi, syarat

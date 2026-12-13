@@ -6,12 +6,23 @@ var $=function(i){return document.getElementById(i)};
 function say(t,bad){var e=$("lgMsg");if(!e)return;e.textContent=t||"";e.style.color=bad?"var(--err)":""}
 function ready(){if(window.sb)return true;say("Koneksi ke server belum siap. Muat ulang halaman.",true);return false}
 var f=$("lgForm");if(!f)return;
+/* Cloudflare Turnstile: Supabase mewajibkan token CAPTCHA saat login. Tanpa widget ini login ditolak (captcha_failed). */
+var capKey=String((window.IB_CONFIG||{}).TURNSTILE_SITE_KEY||""),capTok=null,capId=null;
+function capReset(){capTok=null;try{if(capId!==null&&window.turnstile)window.turnstile.reset(capId)}catch(e){}}
+if(capKey){
+  var capBox=document.createElement("div");capBox.id="lgCap";capBox.style.cssText="margin:10px 0;min-height:65px";
+  var mm=$("lgMsg");if(mm&&mm.parentNode)mm.parentNode.insertBefore(capBox,mm);else f.appendChild(capBox);
+  var capRender=function(){try{capId=window.turnstile.render("#lgCap",{sitekey:capKey,theme:"auto",
+    callback:function(t){capTok=t},"expired-callback":function(){capTok=null},"error-callback":function(){capTok=null}})}catch(e){}};
+  if(window.turnstile)capRender();else{var cs=document.createElement("script");cs.src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";cs.async=true;cs.onload=capRender;document.head.appendChild(cs)}
+}
 f.addEventListener("submit",function(e){e.preventDefault();
   if(!ready())return;var em=$("lgEmail").value.trim(),pw=$("lgPass").value;
   if(!em||!pw)return say("Isi email dan kata sandi.",true);
+  if(capKey&&!capTok)return say("Selesaikan verifikasi keamanan dulu (kotak Cloudflare di atas tombol Masuk).",true);
   var go=$("lgGo"),t0=go.textContent;go.disabled=true;go.textContent="Memeriksa…";say("");
-  var back=function(){go.disabled=false;go.textContent=t0};
-  sb.auth.signInWithPassword({email:em,password:pw}).then(function(r){
+  var back=function(){go.disabled=false;go.textContent=t0;capReset()};
+  sb.auth.signInWithPassword({email:em,password:pw,options:capTok?{captchaToken:capTok}:undefined}).then(function(r){
     if(r.error){back();return say(loginErr(r.error),true)}
     /* Password benar. Cek dulu apakah akun ini butuh langkah kedua (passkey) sebelum panel dibuka. */
     go.textContent="Memeriksa keamanan…";
@@ -22,6 +33,7 @@ function loginErr(e){
   var c=String(e&&e.code||""),st=e&&e.status,m=String(e&&e.message||"").toLowerCase();
   if(c==="invalid_credentials"||/invalid login|invalid credentials/.test(m))return"Email atau kata sandi salah.";
   if(c==="email_not_confirmed"||/not confirmed/.test(m))return"Email belum dikonfirmasi. Cek kotak masuk.";
+  if(c==="captcha_failed"||/captcha/.test(m))return"Verifikasi keamanan gagal. Muat ulang kotak Cloudflare lalu coba lagi.";
   if(st===429||/rate limit|too many/.test(c+" "+m))return"Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.";
   if(c==="user_banned"||/banned/.test(m))return"Akun ini dinonaktifkan.";
   if(st===0||(e&&e.name==="AuthRetryableFetchError")||/fetch|network/.test(m))return"Tidak bisa terhubung ke server. Periksa internet lalu coba lagi.";
