@@ -1,8 +1,8 @@
-// Konfigurasi panel Smartphone Empire. Kunci publishable aman di frontend; hak admin dicek server (se.is_admin).
+// Konfigurasi panel Smartphone Empire. Kunci publishable aman di frontend; hak admin dicek server (public.is_admin).
 export const CFG = {
-  url: 'https://tpgxwybhhdnclsnkmjpx.supabase.co',
-  key: 'sb_publishable_yHY9Z4Et88Q1WGbajwzgqA_btum4hGt',
-  schema: 'se',
+  url: 'https://heewdzpvcrpbcczgzyhu.supabase.co',
+  key: 'sb_publishable_Kly8uLm5Gb_Vtvu4AkZLUw_--RuQAsk',
+  schema: 'public',
   site: 'https://smartphone-empire.my.id',
   turnstileKey: '0x4AAAAAAGr_efdHY7SlRgHS',
   adminCheckRpc: 'is_admin',
