@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-13T09:06:30Z",
+  "judul": "Perbaiki sesi admin"
+ },
+ {
   "tanggal": "2026-12-13T09:02:23Z",
   "judul": "Perbaiki tampilan panel Smartphone Empire"
  },
@@ -233,10 +237,6 @@
  },
  {
   "tanggal": "2026-12-05T18:21:35Z",
-  "judul": "perubahan UI tahap1"
- },
- {
-  "tanggal": "2026-12-05T18:09:36Z",
   "judul": "perubahan UI tahap1"
  }
 ]
