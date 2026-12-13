@@ -24,6 +24,10 @@ main{flex:1;width:100%;max-width:880px;margin:0 auto;padding:clamp(28px,8vh,72px
 a.kartu{display:flex;flex-direction:column;gap:14px;padding:22px;border:1px solid var(--garis);border-radius:18px;background:var(--kartu);color:inherit;text-decoration:none;min-height:150px;transition:border-color .15s,box-shadow .15s,transform .15s}
 a.kartu:hover,a.kartu:focus-visible{border-color:var(--hijau);box-shadow:0 6px 22px rgba(15,92,72,.14);transform:translateY(-1px);outline:none}
 @media (max-width:719px){a.kartu{flex-direction:row;align-items:center;min-height:0;padding:18px}}
+.gh{margin:26px 0 12px;font-size:12.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--redup)}
+.gh:first-child{margin-top:0}
+a.kartu.segera{opacity:.6;pointer-events:none;cursor:default}
+.lencana{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;background:var(--garis);color:var(--redup);font-size:11px;font-weight:600;vertical-align:middle}
 .ik{flex:none;width:52px;height:52px;border-radius:14px;display:grid;place-items:center;color:#fff;font-weight:700;font-size:22px}
 .ik svg{width:30px;height:30px}
 .ik img{display:block;width:100%;height:100%;border-radius:14px;object-fit:cover}
@@ -38,7 +42,7 @@ footer{padding:18px 20px calc(18px + env(safe-area-inset-bottom));text-align:cen
 <body>
 <main>
   <div class="kop"><h1>DME <b>Admin</b></h1><p>Pilih proyek yang mau dikelola. Tiap proyek punya login sendiri.</p></div>
-  <div class="grid" id="daftar"></div>
+  <div id="daftar"></div>
 </main>
 <footer>DME Studio</footer>
 <noscript><p style="padding:20px">Aktifkan JavaScript, atau buka langsung <a href="gowithdme">GoWithDME</a> atau <a href="jurnal-koneksi/">Jurnal Koneksi</a>.</p></noscript>
@@ -51,28 +55,37 @@ footer{padding:18px 20px calc(18px + env(safe-area-inset-bottom));text-align:cen
 })();
 var DAFTAR=[
   {id:"gowithdme",nama:"GoWithDME",ket:"Portal info konser, festival, dan naik gunung.",db:"infobarengan",url:"gowithdme",warna:"#0F5C48",ikon:"logo"},
-  {id:"jurnal-koneksi",nama:"Jurnal Koneksi",ket:"Catatan singkat, koneksi yang tenang.",db:"infoproject",url:"jurnal-koneksi/",warna:"#b3261e",ikon:"/jurnal-koneksi/assets/ikon.png"}
+  {id:"jurnal-koneksi",nama:"Jurnal Koneksi",ket:"Catatan singkat, koneksi yang tenang.",db:"infoproject",url:"jurnal-koneksi/",warna:"#b3261e",ikon:"/jurnal-koneksi/assets/ikon.png"},
+  {id:"smartphone-empire",nama:"Smartphone Empire",ket:"Game Smartphone Empire. Menunggu migrasi ke infoproject.",db:"infoproject",url:"smartphone-empire/",warna:"#2563eb",ikon:"S",segera:true}
 ];
 function bangun(d){
   var g=document.getElementById("daftar");g.textContent="";
-  d.forEach(function(x){
-    var a=document.createElement("a");a.className="kartu";a.href=x.url;
-    var i=document.createElement("span");i.className="ik";i.style.background=x.warna;
-    if(x.ikon==="logo"){i.innerHTML='<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M23.35 11.75A8.5 8.5 0 1 0 24.5 16" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M16.5 16H24.5" fill="none" stroke="#E4501A" stroke-width="4" stroke-linecap="round"/></svg>'}
-    else if(/\.(png|svg|jpe?g|webp)$/i.test(x.ikon)){i.style.background="transparent";var m=document.createElement("img");m.src=x.ikon;m.alt="";m.width=52;m.height=52;i.appendChild(m)}
-    else i.textContent=x.ikon;
-    var t=document.createElement("span");t.className="isi";
-    var b=document.createElement("b");b.textContent=x.nama;
-    var p=document.createElement("p");p.textContent=x.ket;
-    var c=document.createElement("span");c.className="chip";c.textContent=x.db;
-    t.appendChild(b);t.appendChild(p);t.appendChild(c);
-    var pn=document.createElement("span");pn.className="pan";pn.textContent="›";pn.setAttribute("aria-hidden","true");
-    a.appendChild(i);a.appendChild(t);a.appendChild(pn);g.appendChild(a);
+  var urut=[],peta={};
+  d.forEach(function(x){var k=x.db||"lainnya";if(!peta[k]){peta[k]=[];urut.push(k)}peta[k].push(x)});
+  urut.forEach(function(k){
+    var h=document.createElement("h2");h.className="gh";h.textContent=k;g.appendChild(h);
+    var gr=document.createElement("div");gr.className="grid";g.appendChild(gr);
+    peta[k].forEach(function(x){
+      var a=document.createElement("a");a.className="kartu";
+      if(x.segera){a.className+=" segera";a.setAttribute("aria-disabled","true");a.tabIndex=-1}else a.href=x.url;
+      var i=document.createElement("span");i.className="ik";i.style.background=x.warna;
+      if(x.ikon==="logo"){i.innerHTML='<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M23.35 11.75A8.5 8.5 0 1 0 24.5 16" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M16.5 16H24.5" fill="none" stroke="#E4501A" stroke-width="4" stroke-linecap="round"/></svg>'}
+      else if(/\.(png|svg|jpe?g|webp)$/i.test(x.ikon)){i.style.background="transparent";var m=document.createElement("img");m.src=x.ikon;m.alt="";m.width=52;m.height=52;i.appendChild(m)}
+      else i.textContent=x.ikon;
+      var t=document.createElement("span");t.className="isi";
+      var b=document.createElement("b");b.textContent=x.nama;
+      if(x.segera){var l=document.createElement("span");l.className="lencana";l.textContent="Segera";b.appendChild(l)}
+      var p=document.createElement("p");p.textContent=x.ket;
+      var c=document.createElement("span");c.className="chip";c.textContent=x.db;
+      t.appendChild(b);t.appendChild(p);t.appendChild(c);
+      var pn=document.createElement("span");pn.className="pan";pn.textContent="\u203a";pn.setAttribute("aria-hidden","true");
+      a.appendChild(i);a.appendChild(t);if(!x.segera)a.appendChild(pn);gr.appendChild(a);
+    });
   });
 }
 bangun(DAFTAR);
 fetch("proyek.json",{cache:"no-cache"}).then(function(r){return r.ok?r.json():null}).then(function(d){
-  if(Array.isArray(d)&&d.length)bangun(d.map(function(x){return{id:x.id,nama:x.nama,ket:x.desk||"",db:x.db||"",url:x.url,warna:x.warna||"#0F5C48",ikon:x.ikon||(x.nama||"?").charAt(0)}}));
+  if(Array.isArray(d)&&d.length)bangun(d.map(function(x){return{id:x.id,nama:x.nama,ket:x.desk||"",db:x.db||"",url:x.url,warna:x.warna||"#0F5C48",ikon:x.ikon||(x.nama||"?").charAt(0),segera:!!x.segera}}));
 }).catch(function(){});
 </script>
 </body></html>

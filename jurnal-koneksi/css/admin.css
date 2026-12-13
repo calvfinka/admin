@@ -285,7 +285,7 @@ a.stat:hover{border-color:var(--garis-2);box-shadow:var(--bayang-2);transform:tr
   .atas{padding:10px 20px}
   .isi{padding:22px 20px}
   .sisi .dme-proyek{margin:8px 0 4px;gap:6px;justify-items:center}
-  .sisi .dme-proyek .dp-l,.sisi .dme-proyek a.dp-all,.sisi .dme-proyek a small{display:none}
+  .sisi .dme-proyek .dp-l,.sisi .dme-proyek .dp-g,.sisi .dme-proyek a.dp-all,.sisi .dme-proyek a small{display:none}
   .sisi .dme-proyek a{display:block;width:44px;height:44px;padding:0;font-size:0;line-height:42px;text-align:center;border:1px solid var(--garis);border-radius:12px}
   .sisi .dme-proyek a::first-letter{font-size:16px;font-weight:700}
 }
