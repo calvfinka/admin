@@ -98,7 +98,7 @@
 
   // ================================================================ GERBANG AKSES
   const gerbangEl = el('gerbang'), gerbangIsi = el('gerbangIsi'), appEl = el('app');
-  const merekHtml = '<div class="merek"><span class="merek-logo" aria-hidden="true">J</span><span class="merek-teks"><b>Jurnal Koneksi</b><small>Pusat Kendali</small></span></div>';
+  const merekHtml = '<div class="merek"><span class="merek-logo" aria-hidden="true"><img src="/jurnal-koneksi/assets/ikon.png" alt="" width="38" height="38"></span><span class="merek-teks"><b>Jurnal Koneksi</b><small>Pusat Kendali</small></span></div>';
   function tampilGerbang(html) {
     appEl.hidden = true; gerbangEl.hidden = false;
     gerbangIsi.innerHTML = merekHtml + html;

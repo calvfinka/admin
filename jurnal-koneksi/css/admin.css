@@ -280,6 +280,33 @@ a.stat:hover{border-color:var(--garis-2);box-shadow:var(--bayang-2);transform:tr
   .gerbang-kartu{padding:26px 20px}
   .toast{bottom:calc(84px + env(safe-area-inset-bottom))}
 }
+/* ---------------------------------------------------------------- penyesuaian layar (HP / tablet / desktop / PC lebar) */
+@media (min-width:721px) and (max-width:1100px){
+  .atas{padding:10px 20px}
+  .isi{padding:22px 20px}
+  .sisi .dme-proyek{margin:8px 0 4px;gap:6px;justify-items:center}
+  .sisi .dme-proyek .dp-l,.sisi .dme-proyek a.dp-all,.sisi .dme-proyek a small{display:none}
+  .sisi .dme-proyek a{display:block;width:44px;height:44px;padding:0;font-size:0;line-height:42px;text-align:center;border:1px solid var(--garis);border-radius:12px}
+  .sisi .dme-proyek a::first-letter{font-size:16px;font-weight:700}
+}
+@media (max-width:720px){
+  .sisi .dme-proyek{display:none}
+  .ikon{min-width:40px;height:40px}
+  .atas-aksi{gap:2px}
+}
+@media (max-width:360px){
+  .grid-stat{grid-template-columns:1fr}
+}
+@media (min-width:1440px){
+  :root{--sisi:272px}
+  .atas{padding:10px 36px}
+  .isi{max-width:1320px;padding:32px 36px}
+  .grid-stat{gap:18px}
+}
+@media (min-width:1800px){
+  .isi{max-width:1560px}
+  .grid-stat{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media print{.sisi,.atas{display:none}}
 
@@ -292,3 +319,6 @@ svg .sp{fill:currentColor;stroke:none}
 svg .dl{fill:var(--dl,none);fill-opacity:.16}
 .menu a.aktif svg{--dl:currentColor}
 .menu a:hover svg{--dl:currentColor}
+
+.merek-logo{background:none;box-shadow:0 1px 3px rgba(16,24,40,.25);overflow:hidden}
+.merek-logo img{display:block;width:100%;height:100%;object-fit:cover}

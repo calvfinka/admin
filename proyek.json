@@ -1,4 +1,4 @@
 [
   { "id": "gowithdme",      "nama": "GoWithDME",      "ket": "Supabase infobarengan", "db": "infobarengan", "desk": "Portal info konser, festival, dan naik gunung.", "path": "/gowithdme",       "url": "gowithdme",        "warna": "#0F5C48", "ikon": "logo" },
-  { "id": "jurnal-koneksi", "nama": "Jurnal Koneksi", "ket": "Supabase infoproject",  "db": "infoproject",  "desk": "Catatan singkat, koneksi yang tenang.",          "path": "/jurnal-koneksi/", "url": "jurnal-koneksi/", "warna": "#b3261e", "ikon": "J" }
+  { "id": "jurnal-koneksi", "nama": "Jurnal Koneksi", "ket": "Supabase infoproject",  "db": "infoproject",  "desk": "Catatan singkat, koneksi yang tenang.",          "path": "/jurnal-koneksi/", "url": "jurnal-koneksi/", "warna": "#b3261e", "ikon": "/jurnal-koneksi/assets/ikon.png" }
 ]
