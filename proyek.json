@@ -1,0 +1,4 @@
+[
+  { "id": "gowithdme",      "nama": "GoWithDME",      "ket": "Supabase infobarengan", "path": "/",                  "url": "/" },
+  { "id": "jurnal-koneksi", "nama": "Jurnal Koneksi", "ket": "Supabase infoproject",  "path": "/jurnal-koneksi/",   "url": "/jurnal-koneksi/" }
+]

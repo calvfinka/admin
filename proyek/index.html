@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0F5C48">
+<title>DME Admin · Pilih proyek</title>
+<link rel="icon" href="/assets/favicon.svg">
+<style>
+:root{--hijau:#0F5C48;--oren:#E4501A;--bg:#f4f5f3;--kartu:#fff;--teks:#1b1f1d;--redup:#5d6661;--garis:#dfe3e0}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1311;--kartu:#161d1a;--teks:#e8ece9;--redup:#9aa6a0;--garis:#27312d}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--teks);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:720px;margin:0 auto;padding:40px 20px 64px}
+h1{font-size:26px;margin:0 0 4px}h1 b{color:var(--oren);font-weight:inherit}
+p.sub{margin:0 0 28px;color:var(--redup)}
+.grid{display:grid;gap:14px}
+a.kartu{display:flex;align-items:center;gap:16px;padding:18px;border:1px solid var(--garis);border-radius:14px;background:var(--kartu);color:inherit;text-decoration:none}
+a.kartu:hover{border-color:var(--hijau);box-shadow:0 2px 12px rgba(15,92,72,.12)}
+.ik{flex:none;width:48px;height:48px;border-radius:12px;background:var(--hijau);color:#fff;display:grid;place-items:center;font-weight:700;font-size:20px}
+.kartu b{display:block;font-size:17px}.kartu small{color:var(--redup)}
+.kartu .p{margin-left:auto;color:var(--redup);font-size:20px}
+.cat{margin-top:22px;color:var(--redup);font-size:13px}
+</style></head><body><main>
+<h1>DME <b>Admin</b></h1>
+<p class="sub">Pilih proyek yang mau dikelola. Tiap proyek punya login sendiri.</p>
+<div class="grid" id="daftar"><p class="sub">Memuat…</p></div>
+<p class="cat">Halaman ini tidak memuat data apa pun, hanya tautan ke panel masing-masing.</p>
+</main>
+<script>
+fetch("/proyek.json",{cache:"no-cache"}).then(function(r){return r.json()}).then(function(d){
+  var g=document.getElementById("daftar");g.textContent="";
+  d.forEach(function(x){
+    var a=document.createElement("a");a.className="kartu";a.href=x.url;
+    var i=document.createElement("span");i.className="ik";i.textContent=(x.nama||"?").charAt(0);
+    var t=document.createElement("span");var b=document.createElement("b");b.textContent=x.nama;
+    var s=document.createElement("small");s.textContent=x.ket||"";t.appendChild(b);t.appendChild(s);
+    var p=document.createElement("span");p.className="p";p.textContent="›";
+    a.appendChild(i);a.appendChild(t);a.appendChild(p);g.appendChild(a);
+  });
+}).catch(function(){document.getElementById("daftar").textContent="Gagal memuat daftar proyek."});
+</script></body></html>
