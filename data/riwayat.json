@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-13T09:11:53Z",
+  "judul": "Menu proyek khusus Pemilik"
+ },
+ {
   "tanggal": "2026-12-13T09:06:30Z",
   "judul": "Perbaiki sesi admin"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-12-05T18:23:36Z",
   "judul": "Revert \"perubahan UI tahap1\""
- },
- {
-  "tanggal": "2026-12-05T18:21:35Z",
-  "judul": "perubahan UI tahap1"
  }
 ]
