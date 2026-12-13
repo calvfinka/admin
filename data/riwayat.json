@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-13T02:38:25Z",
+  "judul": "Pengalih proyek DME Admin dan halaman /proyek/"
+ },
+ {
   "tanggal": "2026-12-13T02:27:42Z",
   "judul": "Panel Jurnal Koneksi: Turnstile site key baru"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-12-05T08:11:56Z",
   "judul": "Feat: kelola XML template (tahap 1)"
- },
- {
-  "tanggal": "2026-12-05T08:04:09Z",
-  "judul": "Fix: logika owner, tombol debug, set_owner.sql"
  }
 ]
