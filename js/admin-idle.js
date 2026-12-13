@@ -4,7 +4,13 @@
   "use strict";
   var MENIT = 7;                 // batas tidak aktif sebelum keluar otomatis
   var PERINGATAN_DETIK = 30;     // peringatan muncul sekian detik sebelum keluar
-  var terakhir = Date.now(), keluarJalan = false, bar = null;
+  var keluarJalan = false, bar = null, sid = "", tulis = 0;
+  var BATAS = MENIT * 60000;
+  // Waktu aktivitas terakhir disimpan, supaya batas tetap berlaku walau halaman/PWA ditutup lalu dibuka lagi.
+  var KUNCI = "dme_idle:" + location.pathname.replace(/(\.html|\/)$/, "");
+  function baca() { try { return JSON.parse(localStorage.getItem(KUNCI)) || {}; } catch (e) { return {}; } }
+  function simpan() { tulis = Date.now(); try { localStorage.setItem(KUNCI, JSON.stringify({ sid: sid, t: tulis })); } catch (e) {} }
+  function idSesi(t) { try { return JSON.parse(atob(t.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).session_id || ""; } catch (e) { return ""; } }
 
   function klien() {
     try { if (window.sb && window.sb.auth) return window.sb; } catch (e) {}
@@ -12,7 +18,12 @@
     return null;
   }
   function tutupBar() { if (bar) { bar.remove(); bar = null; } }
-  function tanda() { terakhir = Date.now(); tutupBar(); }
+  function tanda() {
+    if (!sid) return;                                            // sesi belum diperiksa: jangan menimpa catatan lama
+    var v = baca(), n = Date.now();
+    if (v.sid === sid && n - v.t >= BATAS) { periksa(); return; } // sudah lewat batas: sentuhan tidak menghidupkan lagi
+    tutupBar(); if (n - tulis > 5000) simpan();
+  }
   ["pointerdown", "keydown", "scroll", "touchstart", "mousemove"].forEach(function (ev) {
     window.addEventListener(ev, tanda, { passive: true, capture: true });
   });
@@ -39,16 +50,20 @@
 
   function periksa() {
     if (keluarJalan) return;
-    var diam = Date.now() - terakhir, batas = MENIT * 60000;
     var c = klien(); if (!c) return;
-    if (diam < batas - PERINGATAN_DETIK * 1000) { tutupBar(); return; }
     c.auth.getSession().then(function (r) {
-      var masuk = !!(r && r.data && r.data.session);
-      if (!masuk) { tutupBar(); terakhir = Date.now(); return; }     // belum login: tidak ada yang perlu ditutup
-      if (diam >= batas) { keluarJalan = true; tutupBar(); keluar(c); }
-      else tampilBar(Math.max(1, Math.ceil((batas - diam) / 1000)));
+      var ses = r && r.data && r.data.session;
+      if (!ses) { sid = ""; tutupBar(); return; }                 // belum login: tidak ada yang perlu ditutup
+      sid = idSesi(ses.access_token) || ses.user.id;
+      var v = baca();
+      if (v.sid !== sid) { simpan(); return; }                    // login baru: mulai menghitung
+      var diam = Date.now() - v.t;
+      if (diam >= BATAS) { if (keluarJalan) return; keluarJalan = true; tutupBar(); keluar(c); }
+      else if (diam >= BATAS - PERINGATAN_DETIK * 1000) tampilBar(Math.max(1, Math.ceil((BATAS - diam) / 1000)));
+      else tutupBar();
     }, function () {});
   }
+  periksa();
   setInterval(periksa, 5000);
   document.addEventListener("visibilitychange", function () { if (!document.hidden) periksa(); });
 })();
