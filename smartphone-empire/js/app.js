@@ -1,5 +1,5 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm';
-import { CFG } from './config.js';
+import { CFG } from './config.js?v=2';
 const $ = (s, r) => (r || document).querySelector(s);
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const S = { sb: null, players: [], pays: [], sel: null, filter: '', tab: 'ov', logs: [] };
