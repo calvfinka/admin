@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-13T03:24:06Z",
+  "judul": "Kelompokkan proyek per database"
+ },
+ {
   "tanggal": "2026-12-13T03:19:59Z",
   "judul": "Update dari logo-jurnal-koneksi.zip"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-12-05T17:56:56Z",
   "judul": "Tambah tab Statistik Toola"
- },
- {
-  "tanggal": "2026-12-05T12:27:18Z",
-  "judul": "Email tanda terima otomatis"
  }
 ]
