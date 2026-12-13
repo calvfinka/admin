@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-13T10:24:44Z",
+  "judul": "Tambah Turnstile di login admin"
+ },
+ {
   "tanggal": "2026-12-13T09:11:53Z",
   "judul": "Menu proyek khusus Pemilik"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-12-06T01:55:14Z",
   "judul": "Event dari Poster: kolom caption, simpan otomatis sebagai draft"
- },
- {
-  "tanggal": "2026-12-05T18:23:36Z",
-  "judul": "Revert \"perubahan UI tahap1\""
  }
 ]
