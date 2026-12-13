@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-13T09:02:23Z",
+  "judul": "Perbaiki tampilan panel Smartphone Empire"
+ },
+ {
   "tanggal": "2026-12-13T03:24:06Z",
   "judul": "Kelompokkan proyek per database"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-12-05T18:09:36Z",
   "judul": "perubahan UI tahap1"
- },
- {
-  "tanggal": "2026-12-05T17:56:56Z",
-  "judul": "Tambah tab Statistik Toola"
  }
 ]
