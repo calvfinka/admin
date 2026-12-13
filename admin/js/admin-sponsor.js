@@ -7,6 +7,8 @@
   var STATUS={new:"Baru",contacted:"Sudah dihubungi",won:"Berhasil",lost:"Batal"};
   var PKG={free:"Listing Komunitas",city_spotlight:"City Spotlight",national_portal:"Banner Nasional"};
   var BOOST={free:0,city_spotlight:50,national_portal:100};
+  var PAYSTAT={pending:"Menunggu pembayaran",failed:"Pembayaran gagal / kedaluwarsa"};
+  var PTYPE={credit_card:"Kartu",qris:"QRIS",gopay:"GoPay",shopeepay:"ShopeePay",bank_transfer:"Transfer bank",echannel:"Mandiri Bill",cstore:"Minimarket",akulaku:"Akulaku",kredivo:"Kredivo"};
   var MON=["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
   var rows=[],events=null,eventsLoading=false,filter="",q="",loaded=false,loading=false,failed="";
 
@@ -46,6 +48,9 @@
     var mail=r.contact_email?'<a href="mailto:'+esc(r.contact_email)+'">'+esc(r.contact_email)+'</a>':"";
     var chips=[PKG[r.package]||r.package,r.city,r.weeks?r.weeks+" minggu":""].filter(Boolean).map(function(c){return'<span class="sp-chip">'+esc(c)+'</span>'}).join("")+
       (r.est_total_idr!=null?'<span class="sp-chip money">Estimasi '+esc(rp(r.est_total_idr))+'</span>':"");
+    var auto=r.pay_status==="paid";
+    if(auto)chips+='<span class="sp-chip money">Lunas · Midtrans'+(r.payment_type?" · "+esc(PTYPE[r.payment_type]||r.payment_type):"")+'</span>';
+    else if(PAYSTAT[r.pay_status])chips+='<span class="sp-chip">'+esc(PAYSTAT[r.pay_status])+'</span>';
     var opts=Object.keys(STATUS).map(function(k){return'<option value="'+k+'"'+(k===r.status?" selected":"")+'>'+STATUS[k]+'</option>'}).join("");
     var amt=r.paid_idr!=null?r.paid_idr:(r.est_total_idr!=null?r.est_total_idr:"");
     var until=addDays(today(),(r.weeks||1)*7);
@@ -66,11 +71,12 @@
         '<div class="sp-box"><h4>Tindak lanjut</h4>'+
           '<label class="f">Status<select data-f="status">'+opts+'</select></label>'+
           '<label class="f">Catatan internal<textarea data-f="notes" rows="2" maxlength="1000" placeholder="mis. sudah telepon, minta invoice">'+esc(r.notes||"")+'</textarea></label></div>'+
-        '<div class="sp-box"><h4>Pembayaran (manual)</h4>'+
-          '<label class="sp-pay"><input data-f="paid" type="checkbox"'+(r.paid_at?" checked":"")+'> Sudah dibayar</label>'+
+        '<div class="sp-box"><h4>Pembayaran ('+(auto?"otomatis · Midtrans":"manual")+')</h4>'+
+          '<label class="sp-pay"><input data-f="paid" type="checkbox"'+(auto?" checked disabled":(r.paid_at?" checked":""))+'> Sudah dibayar</label>'+
+          (auto&&r.midtrans_order_id?'<p class="sp-paid-at">Order Midtrans: '+esc(r.midtrans_order_id)+'</p>':"")+
           (r.paid_at?'<p class="sp-paid-at">Dibayar '+esc(when(r.paid_at))+'</p>':"")+
           '<label class="f">Nomor invoice<input data-f="invoice" type="text" maxlength="60" value="'+esc(r.invoice_no||"")+'" placeholder="INV-2026-001"></label>'+
-          '<label class="f">Nominal diterima (Rp)<input data-f="amount" type="number" min="0" step="1000" inputmode="numeric" value="'+esc(amt)+'"></label></div>'+
+          '<label class="f">Nominal diterima (Rp)<input data-f="amount" type="number" min="0" step="1000" inputmode="numeric" value="'+esc(amt)+'"'+(auto?" readonly":"")+'></label></div>'+
       '</div>'+
       live+
       '<div class="sp-ft"><small>'+(r.updated_at?"Diubah "+esc(when(r.updated_at)):"Belum pernah diubah")+'</small><button class="btn pri sm" type="button" data-save="'+esc(r.id)+'">Simpan perubahan</button></div>'+
@@ -87,7 +93,7 @@
     var ql=q.toLowerCase();
     var l=rows.filter(function(r){
       if(filter&&r.status!==filter)return false;
-      return!ql||[r.organizer_name,r.event_title,r.order_code,r.contact_wa,r.contact_email,r.city,r.invoice_no].join(" ").toLowerCase().indexOf(ql)>-1;
+      return!ql||[r.organizer_name,r.event_title,r.order_code,r.contact_wa,r.contact_email,r.city,r.invoice_no,r.midtrans_order_id].join(" ").toLowerCase().indexOf(ql)>-1;
     });
     list.innerHTML=l.length?l.map(card).join(""):'<div class="empty">'+(rows.length?"Tidak ada lead yang cocok dengan filter.":"Belum ada permintaan sponsor. Permintaan dari halaman Promote akan muncul di sini.")+'</div>';
   }
