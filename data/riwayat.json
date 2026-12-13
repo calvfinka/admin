@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-13T02:09:57Z",
+  "judul": "Tambah panel Jurnal Koneksi"
+ },
+ {
   "tanggal": "2026-12-12T07:46:53Z",
   "judul": "Tambah foto artis langsung dari tab Artis"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-12-05T07:50:27Z",
   "judul": "Deploy ulang panel admin"
- },
- {
-  "tanggal": "2026-12-05T07:44:10Z",
-  "judul": "Unggah sekaligus terbitkan"
  }
 ]
