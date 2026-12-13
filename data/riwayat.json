@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-13T03:19:59Z",
+  "judul": "Update dari logo-jurnal-koneksi.zip"
+ },
+ {
   "tanggal": "2026-12-13T10:07:31+07:00",
   "judul": "Update Supabase config with new credentials"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-12-05T12:27:18Z",
   "judul": "Email tanda terima otomatis"
- },
- {
-  "tanggal": "2026-12-05T10:54:44Z",
-  "judul": "Pratinjau produk dari panel admin"
  }
 ]
