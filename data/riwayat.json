@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-13T11:31:38Z",
+  "judul": "admin SE pindah ke supabase smartphone-empire"
+ },
+ {
   "tanggal": "2026-12-13T10:24:44Z",
   "judul": "Tambah Turnstile di login admin"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-12-06T03:50:53Z",
   "judul": "Revert \"perubahan UI tahap1\""
- },
- {
-  "tanggal": "2026-12-06T01:55:14Z",
-  "judul": "Event dari Poster: kolom caption, simpan otomatis sebagai draft"
  }
 ]
