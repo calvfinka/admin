@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://tpgxwybhhdnclsnkmjpx.supabase.co; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="theme-color" content="#0F5C48">
+<title>Admin · Smartphone Empire</title>
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
+<link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+
+<div id="login" class="hide">
+  <form class="card" id="f">
+    <img class="logo" src="assets/logo.svg" alt="" width="64" height="64"><h1>Smartphone Empire</h1>
+    <p>Akses terbatas. Login dengan akun admin.</p>
+    <label for="em">Email</label>
+    <input id="em" type="email" autocomplete="username" required>
+    <label for="pw">Password</label>
+    <input id="pw" type="password" autocomplete="current-password" required>
+    <div id="cap"></div><div style="margin-top:14px"><button class="btn pri" id="go" style="width:100%">Masuk</button></div>
+    <div class="msg" id="lm"></div>
+  </form>
+</div>
+
+<div id="app" class="hide">
+  <aside class="sisi">
+    <div class="merek"><img src="assets/logo.svg" alt="" width="38" height="38"><div><b>Smartphone Empire</b><small>Pusat Kendali</small></div></div>
+    <nav id="nav"><button data-tab="ov" class="on"><i>▦</i>Ringkasan</button><button data-tab="blog"><i>✎</i>Blog</button><button data-tab="pl"><i>☺</i>Pemain</button><button data-tab="pay"><i>$</i>Bayar<em id="pb" class="hide"></em></button><button data-a="menu"><i>⋯</i>Menu</button></nav>
+    <div class="sisi-bawah"></div>
+  </aside>
+  <div class="utama">
+    <header>
+      <img class="logo-hp" src="assets/logo.svg" alt="" width="30" height="30">
+      <div class="judul"><b>Smartphone Empire</b><span id="who"></span></div>
+      <div class="atas-aksi"><button class="ikon" data-a="reload" title="Muat ulang" aria-label="Muat ulang">⟳</button></div>
+    </header>
+    <main><section id="t-ov"></section><section id="t-blog" class="hide"></section><section id="t-pl" class="hide"></section><section id="t-pay" class="hide"></section><section id="t-led" class="hide"></section><section id="t-con" class="hide"></section><section id="t-tb" class="hide"></section><section id="t-rpc" class="hide"></section><section id="t-inf" class="hide"></section><section id="t-msg" class="hide"></section></main>
+  </div>
+</div>
+
+<div id="sheet" class="hide"><div class="in" id="sin"></div></div>
+
+<script type="module" src="js/app.js"></script>
+<script src="/js/admin-proyek.js" defer></script>
+<script src="/js/admin-idle.js" defer></script>
+</body>
+</html>

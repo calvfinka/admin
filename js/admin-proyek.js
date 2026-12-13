@@ -6,6 +6,14 @@
   var foot = document.getElementById("admSFoot") || document.querySelector(".sisi-bawah");
   if (!foot || !foot.parentNode || document.getElementById("dmeProyek")) return;
   var gelap = !!(foot.closest && foot.closest(".adm-side"));   // menu GoWithDME berlatar hijau tua
+  // Panel GoWithDME: pengalih proyek hanya untuk Pemilik. window.IB_ADMIN diisi admin-access.js setelah login.
+  if (!gelap) { pasang(); return; }
+  var tunggu = setInterval(function () {
+    if (!window.IB_ADMIN) return;
+    clearInterval(tunggu);
+    if (window.IB_ADMIN.owner) pasang();
+  }, 500);
+  function pasang() {
   fetch("/proyek.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : []; }).then(function (daftar) {
     if (!Array.isArray(daftar) || daftar.length < 2) return;
     var p = location.pathname, cur = null;
@@ -83,4 +91,5 @@
       document.body.appendChild(pop);
     }
   }).catch(function () {});
+  }
 })();
