@@ -3,6 +3,8 @@
 Panel admin terpisah untuk gowithdme.com. Situs statis (tanpa build) yang berbicara langsung ke Supabase.
 Alamat: https://admin.gowithdme.com
 
+> Repo ini sekarang memuat beberapa panel (DME Admin). Untuk pemilih proyek, Jurnal Koneksi, Smartphone Empire, login CAPTCHA, dan cara deploy, lihat bagian **"DME Admin: banyak proyek"** di paling bawah.
+
 ## Pasang
 
 1. Buat repo GitHub baru (mis. `gowithdme-admin`), unggah seluruh isi folder ini ke root.
@@ -197,3 +199,50 @@ Menu **Generator Sosmed** di sidebar (atau buka `/sosmed.html`) membuat gambar s
 - **Caption per platform**: Instagram (maks. 5 tagar), TikTok (singkat), Facebook (naratif + tautan tiket). Disalin dengan satu tombol.
 - **Supabase**: memakai sesi login panel yang sama dan hanya membaca tabel `events` (+ `cities`). Belum masuk atau Supabase mati: pakai **Mulai manual**. Poster dari Storage harus mengizinkan CORS agar bisa diunduh; bila tidak, unggah file posternya.
 - Uji: `node tests/sosmed-core.test.js` (logika) dan `python3 tests/sosmed-render.py --help` (render PNG untuk dilihat mata). Serah-terima dan rencana lanjutan: `HANDOFF-SOSMED.md`.
+
+## DME Admin: banyak proyek
+
+Satu situs admin untuk beberapa proyek. Tiap proyek punya login dan database Supabase sendiri.
+
+### Struktur
+- `index.html` : halaman pemilih proyek. Kartu dikelompokkan per database (`db`), lalu urut sesuai `proyek.json`.
+- `proyek.json` : daftar proyek. Satu-satunya tempat yang diubah untuk menambah proyek.
+- `gowithdme.html` + `js/` : panel GoWithDME (database `infobarengan`).
+- `jurnal-koneksi/` : panel Jurnal Koneksi (database `infoproject`): `index.html`, `css/admin.css`, `js/admin.js`, `js/supabase.js`, `assets/`.
+- `js/admin-proyek.js` dan `jurnal-koneksi/js/admin-proyek.js` : pengalih proyek di menu samping. **Dua salinan ini harus selalu sama.** Kalau satu diubah, salin ke satunya.
+
+### Menambah atau mengaktifkan proyek (`proyek.json`)
+Kolom: `id`, `nama`, `ket` (teks kecil di menu), `db` (nama grup/database), `desk` (teks kartu), `path` (awalan alamat, contoh `/jurnal-koneksi/`), `url` (tautan kartu), `warna`, `ikon`, dan opsional `segera`.
+- `ikon` bisa satu huruf, `"logo"`, atau alamat gambar (`.png/.svg/.jpg/.webp`).
+- `"segera": true` : kartu dan menu tampil pudar dengan lencana "Segera", belum bisa dibuka.
+- Entri dengan `db` yang sama otomatis masuk satu grup.
+
+### Smartphone Empire (status: belum dimigrasi)
+Sudah ada di `proyek.json` sebagai `segera` di grup `infoproject`. Setelah dimigrasi ke Supabase `infoproject` dan panelnya jadi:
+1. Buat foldernya (contoh `smartphone-empire/`) dan sesuaikan `path` serta `url` di `proyek.json`.
+2. Hapus `"segera": true`.
+3. Pastikan login adminnya memakai tabel `admins` yang sama di `infoproject`.
+
+### Jurnal Koneksi: login dan CAPTCHA
+- Supabase: project `infoproject` (ref `tpgxwybhhdnclsnkmjpx`). Admin dicek lewat tabel `public.admins` (kolom `user_id`).
+- CAPTCHA memakai Cloudflare Turnstile.
+  - **Site Key** (publik) ada di `jurnal-koneksi/js/supabase.js`, konstanta `TURNSTILE_SITE_KEY`.
+  - **Secret Key** (rahasia) hanya disimpan di Supabase: Authentication > Attack Protection > Captcha. Jangan ditaruh di repo.
+  - Hostname widget di Cloudflare harus memuat `jurkon.my.id`, `www.jurkon.my.id`, dan `admin.gowithdme.com`.
+- Gejala "Verifikasi CAPTCHA belum selesai" padahal kotak sudah muncul biasanya berarti Secret di Supabase tidak cocok dengan widget. Buktinya di Supabase > Logs > Auth: error `captcha protection: request disallowed (invalid-input-secret)`. Perbaikan: tempel ulang Secret dari widget yang sama (Rotate bila perlu), simpan, muat ulang.
+- Kalau widget tidak muncul sama sekali (kotak abu-abu bergambar file rusak), periksa daftar hostname widget dan `Content-Security-Policy` di `jurnal-koneksi/index.html` (harus mengizinkan `challenges.cloudflare.com` untuk script dan frame).
+
+### Tampilan responsif (`jurnal-koneksi/css/admin.css`)
+- `<=720px` (HP): menu jadi bar bawah, pengalih proyek pindah ke tombol huruf di bar atas.
+- `721-1100px` (tablet / mode desktop di HP): menu samping ringkas (ikon saja), proyek tampil sebagai kotak huruf.
+- `>=1440px` dan `>=1800px` (PC lebar): menu samping dan area isi melebar.
+Aturannya ada di blok "penyesuaian layar" di akhir berkas.
+
+### Logo Jurnal Koneksi
+Ikon "Let's Connect" (tanpa tulisan): `jurnal-koneksi/assets/ikon.png` (dipakai di kartu, menu samping, layar login/kunci) dan `jurnal-koneksi/assets/favicon-32.png`.
+
+### Deploy dari HP (Codespace)
+1. Unggah zip hasil kerja dan `deploy.sh` ke folder repo di Codespace.
+2. Jalankan: `bash deploy.sh nama.zip "pesan commit"` (tanpa argumen = memakai zip terbaru).
+3. Skrip melakukan: unzip menimpa file, `git add -A` (zip ikut), commit, `git pull --rebase`, `git push`.
+Kalau push ditolak (`rejected`): `git pull --rebase && git push`.
