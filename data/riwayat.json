@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-13T11:38:51Z",
+  "judul": "admin SE: pindah supabase + cache-bust"
+ },
+ {
   "tanggal": "2026-12-13T11:31:38Z",
   "judul": "admin SE pindah ke supabase smartphone-empire"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-12-06T03:57:31Z",
   "judul": "Gabung menu template jadi satu"
- },
- {
-  "tanggal": "2026-12-06T03:50:53Z",
-  "judul": "Revert \"perubahan UI tahap1\""
  }
 ]
