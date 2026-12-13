@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-13T02:27:42Z",
+  "judul": "Panel Jurnal Koneksi: Turnstile site key baru"
+ },
+ {
   "tanggal": "2026-12-13T02:09:57Z",
   "judul": "Tambah panel Jurnal Koneksi"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-12-05T08:04:09Z",
   "judul": "Fix: logika owner, tombol debug, set_owner.sql"
- },
- {
-  "tanggal": "2026-12-05T07:50:27Z",
-  "judul": "Deploy ulang panel admin"
  }
 ]
