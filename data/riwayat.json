@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-14T12:20:05Z",
+  "judul": "Samakan artis-edit.js dengan form Lengkapi profil"
+ },
+ {
   "tanggal": "2026-12-13T15:46:39Z",
   "judul": "Add admin sponsor midtrans"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-12-06T05:54:17Z",
   "judul": "Rapikan panel template jadi kartu lipat"
- },
- {
-  "tanggal": "2026-12-06T04:15:19Z",
-  "judul": "Gabung menu template dan rapikan tampilan HP"
  }
 ]
