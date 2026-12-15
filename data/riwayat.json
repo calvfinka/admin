@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-15T09:57:05Z",
+  "judul": "Batas sesi admin 10 menit"
+ },
+ {
   "tanggal": "2026-12-15T09:54:17Z",
   "judul": "Tambah halaman Panduan dan PIN masuk otomatis"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-12-06T06:16:51Z",
   "judul": "pasang admin panel rapi"
- },
- {
-  "tanggal": "2026-12-06T06:08:04Z",
-  "judul": "Rapikan Artikel Blog + traffic pengunjung"
  }
 ]
