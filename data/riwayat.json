@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-15T10:25:45Z",
+  "judul": "Push admin: pendaftar, login, artis, chat + tampilan notifikasi baru"
+ },
+ {
   "tanggal": "2026-12-15T10:11:14Z",
   "judul": "Push notif untuk kejadian panel"
  },
@@ -233,10 +237,6 @@
  },
  {
   "tanggal": "2026-12-06T06:36:14Z",
-  "judul": "pasang admin rapi ke utama"
- },
- {
-  "tanggal": "2026-12-06T06:33:53Z",
   "judul": "pasang admin rapi ke utama"
  }
 ]
