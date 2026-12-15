@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-15T23:50:00Z",
+  "judul": "Menu Pengguna, Log lengkap, Pesan Resmi, Temp Mail, Panduan"
+ },
+ {
   "tanggal": "2026-12-15T23:30:20Z",
   "judul": "Perluas akses admin: pengguna lengkap, log, chat GoWithDME"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-12-06T06:45:51Z",
   "judul": "icon PWA background gelap biar keliatan"
- },
- {
-  "tanggal": "2026-12-06T06:42:30Z",
-  "judul": "tambah file icon PWA"
  }
 ]
