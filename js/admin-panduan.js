@@ -21,3 +21,24 @@
     var g=document.getElementById("gd_"+a.dataset.gd);
     if(g){g.scrollIntoView({behavior:"smooth",block:"start"});var d=g.querySelector("details");if(d)d.open=true}});
 })();
+
+/* v2: buka/tutup semua + tautan "buka menu" di dalam panduan */
+(function(){
+  "use strict";
+  var all=document.getElementById("gdAll"),body=document.getElementById("gdBody");
+  if(all&&body)all.addEventListener("click",function(){
+    var open=all.dataset.open!=="1";
+    [].forEach.call(body.querySelectorAll("details"),function(d){d.open=open});
+    all.dataset.open=open?"1":"";all.textContent=open?"Tutup semua":"Buka semua"});
+  var sec=document.getElementById("v_panduan");
+  if(!sec)return;
+  sec.addEventListener("click",function(e){
+    var g=e.target.closest("a[data-goto]");
+    if(g){e.preventDefault();
+      var b=document.querySelector('#admSide button[data-v="'+g.dataset.goto+'"]');
+      if(b&&!b.hidden)b.click();return}
+    var t=e.target.closest("a[data-gd]");
+    if(t&&!t.closest("#gdToc")){e.preventDefault();
+      var el=document.getElementById("gd_"+t.dataset.gd);
+      if(el){el.scrollIntoView({behavior:"smooth",block:"start"});var d=el.querySelector("details");if(d)d.open=true}}});
+})();
