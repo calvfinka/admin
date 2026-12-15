@@ -191,7 +191,7 @@
     }
     var r = await call("verify-login", { response: assertion });
     var s = await session();
-    if (s) remember(s.sid, r.expires_in || 43200);
+    if (s) { remember(s.sid, r.expires_in || 43200); if (window.AdminSesi) window.AdminSesi.start(s.sid); }
     setMethod("passkey");
     return r;
   }
@@ -200,7 +200,7 @@
   async function verifyPin(pin) {
     var r = await call("pin-verify", { pin: String(pin || "") });
     var s = await session();
-    if (s) remember(s.sid, r.expires_in || 43200);
+    if (s) { remember(s.sid, r.expires_in || 43200); if (window.AdminSesi) window.AdminSesi.start(s.sid); }
     setMethod("pin");
     return r;
   }
