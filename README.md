@@ -172,3 +172,14 @@ SQL: `supabase/admin_perluas.sql` (sudah dijalankan di proyek infobarengan; aman
 - Berkas: `js/admin-logs.js` (menu Log), `js/admin-official.js` (chat resmi), katalog di `js/rbac-core.js`.
 - Menu Log dan Pesan Resmi terpasang di `gowithdme.html`; `index.html` memuat menu Log saja (belum memuat `admin-official.js`).
 - Uji: `node tests/rbac.test.js`.
+
+### Pembaruan 16 Des 2026: menu Pengguna, Log lengkap, panel yang tadinya tersembunyi
+
+SQL tambahan: `supabase/admin_pengguna.sql` (sudah dijalankan di proyek infobarengan; aman diulang; jalankan setelah `admin_perluas.sql`).
+
+- **Menu Pengguna** (`js/admin-pengguna.js`, izin `users.view`): tab **Aktivitas** (angka online/aktif/pendaftar + arus kegiatan semua pengguna, bisa disaring per jenis) dan tab **Daftar pengguna** dengan tombol **Detail** (profil, riwayat masuk, aktivitas satu orang, tombol *Chat sebagai GoWithDME*). Email, telepon, IP lengkap = `users.full`. Membuka detail/aktivitas satu orang tercatat di audit (`user.view`, `user.activity`). Isi chat pribadi tidak ditampilkan.
+- **Log** (`js/admin-logs.js`): tab baru **Semua**, **Kata terlarang**, **Push**, **Laporan chat** (lewat `admin_logs`), selain Audit, Login, Email, Dea.
+- **Chat sebagai akun GoWithDME terverifikasi**: `js/admin-official.js` kini dimuat di `index.html` juga; tab *Pesan baru* menandai akun terverifikasi; `window.ADM_OFFICIAL.open(id, nama)` dipakai menu Pengguna.
+- **Panel yang tadinya tersembunyi**: *Temp Mail* tidak punya aturan izin dan tidak ada di pengalih tampilan, jadi tersembunyi untuk semua orang termasuk Pemilik (diperbaiki di `rbac-core.js`, `admin.js`, `admin-access.js`). `index.html` sekarang memuat Pesan Resmi dan Temp Mail; `gowithdme.html` memuat Panduan. Tes `tests/rbac.test.js` kini memastikan setiap menu terlihat oleh Pemilik.
+- **Panduan**: bagian baru *Pengguna, Aktivitas & Chat Resmi*, *Log Aktivitas*, dan catatan izin baru + peran Admin Operasional.
+- Catatan: `index.html` dan `gowithdme.html` sudah menyimpang satu sama lain (mis. DEA-AI hub, undangan admin, dan Email v4 hanya ada di `gowithdme.html`). Pilih salah satu sebagai halaman utama.

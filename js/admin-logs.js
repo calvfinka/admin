@@ -5,7 +5,7 @@
 (function () {
   var view = document.getElementById("v_logs"), body = document.getElementById("logsBody");
   if (!view || !body || !window.sb) return;
-  var tab = "audit", st = { q: "", flag: false, busy: false };
+  var tab = "all", st = { q: "", flag: false, busy: false };
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function when(s) { try { return new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }).format(new Date(s)).replace(/\./g, ":"); } catch (e) { return ""; } }
@@ -19,13 +19,13 @@
   function td(x) { return '<td style="padding:6px 8px;vertical-align:top;border-top:1px solid var(--line,#eee)">' + x + "</td>"; }
 
   function shell() {
-    var tabs = [["audit", "Audit admin"], ["email", "Email"], ["dea", "Dea"], ["login", "Login"]];
+    var tabs = [["all", "Semua"], ["audit", "Audit admin"], ["login", "Login"], ["words", "Kata terlarang"], ["email", "Email"], ["dea", "Dea"], ["push", "Push"], ["chat_reports", "Laporan chat"]];
     body.innerHTML = '<div class="seg" style="margin-bottom:10px">' + tabs.map(function (t) { return '<button type="button" data-t="' + t[0] + '"' + (t[0] === tab ? ' class="on"' : "") + ">" + t[1] + "</button>"; }).join("") + "</div>" +
       '<div data-bar style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"></div><div data-out><p class="meta">Memuat…</p></div>';
   }
   function bar() {
     var b = body.querySelector("[data-bar]");
-    if (tab === "email") b.innerHTML = '<input type="search" data-q placeholder="Cari penerima atau subjek" value="' + esc(st.q) + '" style="flex:1;min-width:160px"><button class="btn sm" type="button" data-go>Cari</button>';
+    if (tab === "email" || tab === "all" || tab === "words" || tab === "chat_reports") b.innerHTML = '<input type="search" data-q placeholder="Cari nama, aksi, atau kata kunci" value="' + esc(st.q) + '" style="flex:1;min-width:160px"><button class="btn sm" type="button" data-go>Cari</button>';
     else if (tab === "login") b.innerHTML = '<label><input type="checkbox" data-flag' + (st.flag ? " checked" : "") + '> Hanya yang ditandai mencurigakan</label>';
     else b.innerHTML = '<button class="btn ghost sm" type="button" data-go>Muat ulang</button>';
   }
@@ -59,10 +59,19 @@
       }));
     });
   }
+  var SRC_NAME = { all: "Semua", login: "Login", words: "Kata terlarang", push: "Push", chat_reports: "Laporan chat" };
+  function loadUnified() {
+    return rpc("admin_logs", { p_source: tab, p_q: st.q || null, p_limit: 150 }).then(function (a) {
+      body.querySelector("[data-out]").innerHTML = '<p class="meta">' + (tab === "all" ? "Gabungan semua log, terbaru di atas. " : "") + "Isi chat pribadi antar pengguna tidak ditampilkan.</p>" +
+        table(["Waktu", "Jenis", "Pengguna", "Judul", "Rincian"], (a || []).map(function (x) {
+          return "<tr>" + td(esc(when(x.at))) + td("<code>" + esc(x.source) + "</code>") + td(esc(x.who || "-")) + td(esc(x.title || "")) + td("<small>" + esc(det(x.detail)) + "</small>") + "</tr>";
+        }));
+    });
+  }
   function load() {
     if (st.busy) return; st.busy = true;
     body.querySelector("[data-out]").innerHTML = '<p class="meta">Memuat…</p>';
-    ({ audit: loadAudit, email: loadEmail, dea: loadDea, login: loadLogin })[tab]().catch(fail).then(function () { st.busy = false; });
+    ({ audit: loadAudit, email: loadEmail, dea: loadDea, login: loadLogin, all: loadUnified, words: loadUnified, push: loadUnified, chat_reports: loadUnified })[tab]().catch(fail).then(function () { st.busy = false; });
   }
 
   body.addEventListener("click", function (e) {

@@ -76,7 +76,7 @@
     dash:null,panduan:null,stats:["stats.view"],review:["events.review"],
     forum:["forum.moderate","forum.ban","forum.config"],words:["words.view","words.manage"],
     sponsor:["sponsor.view","sponsor.manage"],iklan:["sponsor.view","sponsor.manage"],list:["events.view"],form:["events.create","events.edit"],
-    blog:["blog.manage"],arsip:["arsip.manage"],admins:"owner",ai:"owner",push:["push.view"],logs:["logs.view"],email:"owner",template:"owner",tpljual:"owner",artis:"owner"
+    blog:["blog.manage"],arsip:["arsip.manage"],admins:"owner",ai:"owner",push:["push.view"],logs:["logs.view"],users:["users.view"],tempmail:"owner",email:"owner",template:"owner",tpljual:"owner",artis:"owner"
   };
   var ACTION_PERMS={ /* tombol aksi di daftar event: data-a -> izin */
     edit:"events.edit",ok:"events.review",no:"events.review",tog:"events.publish",dup:"events.create",del:"events.delete"

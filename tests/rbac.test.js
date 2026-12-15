@@ -28,7 +28,7 @@ t("Editor: boleh terbit, tidak boleh hapus, moderasi, data pengguna",()=>{const 
 t("Moderator: moderasi ya, buat/ubah event tidak",()=>{const a=mk("moderator");
   assert(R.canView(a,"review")&&R.canView(a,"forum")&&R.canView(a,"words"));assert(!R.can(a,"events.edit")&&!R.can(a,"events.create")&&!R.canView(a,"form")&&!R.canView(a,"blog")&&!R.can(a,"words.manage"))});
 t("Analis: hanya statistik, tak ada aksi tulis",()=>{const a=mk("analis");
-  assert.deepStrictEqual(R.allowedViews(a).sort(),["dash","panduan","stats"]);assert(!R.ALL.filter(p=>!["stats.view","users.view"].includes(p)).some(p=>R.can(a,p)))});
+  assert.deepStrictEqual(R.allowedViews(a).sort(),["dash","panduan","stats","users"]);assert(!R.ALL.filter(p=>!["stats.view","users.view"].includes(p)).some(p=>R.can(a,p)))});
 t("Manajer Sponsor",()=>{const a=mk("sponsor");assert(R.canView(a,"sponsor")&&R.can(a,"events.feature")&&!R.can(a,"events.edit")&&!R.canView(a,"forum"))});
 t("detectPreset: cocok persis -> preset, diubah -> custom",()=>{
   assert.strictEqual(R.detectPreset(R.presetPerms("editor")),"editor");
@@ -116,3 +116,21 @@ t("Admin Operasional: log, pengguna lengkap, chat resmi; tanpa ubah event/blog",
   assert(!R.can(a,"events.edit")&&!R.can(a,"blog.manage")&&!R.canView(a,"admins"))});
 t("izin baru tidak bocor ke preset lain",()=>R.PRESETS.filter(p=>p.key!=="operasional").forEach(p=>
   ["users.full","logs.view","official.chat"].forEach(x=>assert(!R.presetPerms(p.key).includes(x),p.key+" "+x))));
+
+/* Menu yang pernah tak terlihat oleh siapa pun: setiap tombol menu di halaman masuk harus punya aturan izin,
+   dan Pemilik harus melihat semuanya (Temp Mail, Pengguna, Log). */
+(function(){
+  const fs=require("fs"),path=require("path"),R=require("../js/rbac-core.js");
+  const owner={active:true,owner:true,perms:R.ALL};
+  let bad=0;
+  ["index.html","gowithdme.html"].forEach(f=>{
+    const h=fs.readFileSync(path.join(__dirname,"..",f),"utf8");
+    const views=[...new Set([...h.matchAll(/<button data-v="([a-z]+)"/g)].map(m=>m[1]))];
+    const hid=views.filter(v=>!R.canView(owner,v));
+    const nosec=views.filter(v=>v!=="template"&&!new RegExp('<section id="v_'+v+'"').test(h));
+    if(hid.length||nosec.length){bad++;console.log("GAGAL menu tersembunyi untuk Pemilik di "+f+":",hid,"tanpa section:",nosec)}
+    else console.log("ok  "+f+": semua "+views.length+" menu terlihat oleh Pemilik");
+  });
+  ["users","logs","tempmail"].forEach(v=>{if(!R.canView(owner,v)){bad++;console.log("GAGAL Pemilik tak bisa melihat "+v)}});
+  if(bad)process.exitCode=1;
+})();

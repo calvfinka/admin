@@ -25,7 +25,7 @@ document.head.appendChild(st)}
 var POLL=25000,tab="open",cur=null,open=false,meId=null,timer=0,busy=false,pendT=0;
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function hm(s){try{return new Intl.DateTimeFormat("id-ID",{timeZone:"Asia/Jakarta",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(s)).replace(".",":")}catch(e){return""}}
-function err(e){var m=(e&&e.message)||"Gagal.";if(/official_|does not exist|schema cache/i.test(m))m="Pesan Resmi belum aktif: jalankan supabase/official_account.sql lalu supabase/admin_perluas.sql di Supabase.";if(window.msg)msg(m,"err")}
+function err(e){var m=(e&&e.message)||"Gagal.";if(/official_|does not exist|schema cache/i.test(m))m="Pesan Resmi belum aktif: jalankan supabase/official_account.sql, supabase/admin_perluas.sql, lalu supabase/admin_pengguna.sql di Supabase.";if(window.msg)msg(m,"err")}
 function av(u){var n=(u.nickname||"?").trim().charAt(0).toUpperCase();return'<span class="adm-off-av">'+(u.avatar_url?'<img src="'+esc(u.avatar_url)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':esc(n))+'</span>'}
 
 var box=document.createElement("section");box.className="adm-off";box.id="admOff";box.setAttribute("role","dialog");box.setAttribute("aria-label","Pesan Resmi GoWithDME");box.hidden=true;
@@ -58,7 +58,7 @@ function renderNew(){
     if(v.length<2){res.innerHTML='<p class="adm-off-em">Ketik minimal 2 huruf.</p>';return}
     findT=setTimeout(function(){sb.rpc("admin_official_find",{p_q:v}).then(function(r){
       if(r.error)return err(r.error);var a=r.data||[];
-      res.innerHTML=a.length?a.map(function(x){return'<button type="button" class="adm-off-row" data-u="'+esc(x.id)+'" data-n="'+esc(x.nickname||"Pengguna")+'">'+av(x)+'<span class="adm-off-rb"><b>'+esc(x.nickname||"Pengguna")+'</b><small>Mulai / lanjutkan chat</small></span></button>'}).join(""):'<p class="adm-off-em">Tidak ada pengguna yang cocok.</p>'})},250)});
+      res.innerHTML=a.length?a.map(function(x){return'<button type="button" class="adm-off-row" data-u="'+esc(x.id)+'" data-n="'+esc(x.nickname||"Pengguna")+'">'+av(x)+'<span class="adm-off-rb"><b>'+esc(x.nickname||"Pengguna")+'</b><small>'+(x.verified?'✓ Terverifikasi · ':'')+'Mulai / lanjutkan chat</small></span></button>'}).join(""):'<p class="adm-off-em">Tidak ada pengguna yang cocok.</p>'})},250)});
   try{q.focus({preventScroll:true})}catch(e){}
 }
 function loadThread(keep){
@@ -81,6 +81,7 @@ tx.addEventListener("keydown",function(e){if(e.key==="Enter"&&!e.shiftKey&&!e.is
 function setOpen(v){open=v;box.hidden=!v;launch.setAttribute("aria-expanded",v);launch.classList.toggle("on",v);
   if(v){var sc=document.getElementById("admScrim");if(document.body.classList.contains("nav-open")&&sc)sc.click();cur?loadThread(true):loadList()}}
 launch.addEventListener("click",function(){setOpen(!open)});
+window.ADM_OFFICIAL={open:function(id,name){openThread(id,name);setOpen(true)}};
 box.querySelector("#aoClose").addEventListener("click",function(){setOpen(false);try{launch.focus({preventScroll:true})}catch(e){}});
 document.addEventListener("keydown",function(e){if(e.key==="Escape"&&open)setOpen(false)});
 function tick(){if(document.hidden)return;if(open){cur?loadThread(true):loadList()}else unread()}
