@@ -39,6 +39,7 @@ Semua aman dijalankan ulang. Sebelum SQL-nya dijalankan, menu terkait menampilka
 | Statistik > Moderasi | `schema_moderasi.sql` (setelah `schema_browser.sql`) | browser |
 | Iklan & Lencana | `schema_iklan.sql` | situs utama |
 | Statistik > Toola | `schema_toola.sql` | boombastis (toola) |
+| Statistik > Situs Lain (docs, search, artis, template, dea-statis, jurnal-koneksi, smartphone-empire) | `supabase/schema_situs.sql` | repo ini |
 | AI (Dea) > Ringkasan, Tinjau jawaban, Pelatihan | `admin_ai.sql` (setelah `schema.sql` dan `learning.sql`) | Dea |
 | Penjualan Template (pesanan, produk, kupon, rekening) | `supabase/schema_sales.sql` (setelah `supabase/schema_template.sql`) | repo ini |
 | AI (Dea) > Percakapan | `supabase/admin_ai_chat.sql` (setelah `schema_rbac.sql` dan `admin_ai.sql`) | repo ini |
@@ -72,6 +73,24 @@ Halaman **Admin & Akses** (khusus Pemilik) menambah admin baru dengan peran/izin
 Tab **Browser** di Statistik menampilkan kunjungan, situs yang dibuka, mode proxy/langsung, situs bermasalah, kinerja proxy, dan aliran peristiwa langsung (menyegar tiap 15 detik). Izin: `stats.view` (tidak ada izin baru). Hapus data lama: khusus Pemilik.
 
 - Berkas: `js/admin-stats.js` (fungsi `browserView`, `loadBrowser`), tombol tab di `index.html`.
+
+## Statistik > Situs Lain (tayangan, pengunjung, dan klik semua situs selain situs utama)
+
+Tab **Situs Lain** di Statistik menyatukan angka Browser, Toola, Blog, dan situs-situs lain dalam satu layar: kartu total (tayangan, klik, pengunjung, situs aktif), daftar perbandingan per situs (ketuk untuk rincian: grafik harian, halaman terpopuler, klik terbanyak, perangkat), kartu **Klik iklan & lencana**, dan penjelasan cara membaca angka. Periode mengikuti pilihan 7/30/90 hari. Izin: `stats.view`.
+
+| Situs | Sumber | Klik dihitung dari |
+|---|---|---|
+| Browser | `admin_browser_stats` (sudah ada) | situs dibuka + pencarian |
+| Toola | `bb_analytics_summary` (sudah ada) | belum dicatat (tampil -) |
+| Blog | `blog_traffic_admin` (sudah ada) | belum dicatat; hanya 7 hari |
+| docs, search, artis, template, dea-statis, jurnal-koneksi, smartphone-empire | `admin_site_stats` (`schema_situs.sql`) | tombol `data-track` + tautan keluar |
+
+Angka yang tidak dicatat sebuah situs tampil **-**, bukan 0. Situs yang belum memasang pelacak tampil "Belum ada data" beserta petunjuk pemasangannya di tab itu sendiri.
+
+Pasang pelacak di situs lain: jalankan `supabase/schema_situs.sql` sekali, salin `js/track-situs.js` ke repo situsnya, lalu tambahkan `<script src="js/track-situs.js" data-site="docs" defer></script>` (`data-site` = salah satu nama di fungsi `site_track()`; nama baru ditambah di array fungsi itu). Beri `data-track="nama-tombol"` pada tombol yang ingin dihitung kliknya. Pelacak menghormati Do Not Track dan penanda `gwm_notrack`, tanpa cookie dan tanpa IP.
+
+- Berkas: `js/situs-core.js` (hitung, murni), `js/admin-situs.js` (tampilan), `css/admin-situs.css`, `js/track-situs.js` (untuk situs lain), cabang `tab==="situs"` di `js/admin-stats.js`, tombol tab di `index.html`.
+- Uji: `node tests/situs.test.js`.
 
 ## Statistik > Moderasi (kelola daftar blokir browser)
 

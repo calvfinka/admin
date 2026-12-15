@@ -1,0 +1,24 @@
+/* Statistik > Situs Lain (js/admin-situs.js). Memakai variabel tema panel; kelas kartu/batang (.card .kps .hb .ch) sudah ada di css lain. */
+.si-list{display:grid;gap:8px;margin-top:10px}
+.si-row{display:grid;gap:8px;width:100%;text-align:left;padding:12px 14px;border:1.5px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);font:inherit;cursor:pointer;transition:border-color .15s,background .15s}
+.si-row:hover{background:var(--hover)}
+.si-row.on{border-color:var(--brand);background:color-mix(in srgb,var(--brand) 6%,var(--bg))}
+.si-top{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.si-top b{font-size:15px}
+.si-top small{color:var(--mute);font-size:12.5px;margin-right:auto;overflow-wrap:anywhere}
+.si-nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.si-nums>span{display:flex;flex-direction:column;gap:1px;min-width:0}
+.si-nums small{font-size:11.5px;color:var(--mute);font-weight:600}
+.si-nums b{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.si-nums .tr{font-size:11px;font-style:normal}
+.si-bar{display:block;height:5px;border-radius:99px;background:var(--line);overflow:hidden}
+.si-bar i{display:block;height:100%;background:var(--brand);border-radius:99px}
+.si-off{font-size:13px;color:var(--mute)}
+.si-dh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.si-dh h3{margin:0}
+.si-h4{margin:14px 0 6px;font-size:13px;color:var(--mute);font-weight:650}
+.si-steps{margin:8px 0;padding-left:20px;display:grid;gap:6px;font-size:14px}
+.si-code{display:grid;gap:6px;margin:8px 0}
+.si-code code{display:block;padding:8px 10px;border-radius:10px;background:var(--side);border:1px solid var(--line);font-size:12.5px;overflow-x:auto;white-space:nowrap}
+.si-ul{margin:8px 0 12px;padding-left:18px;display:grid;gap:7px;font-size:14px;line-height:1.5}
+@media (max-width:560px){.si-nums b{font-size:17px}.si-row{padding:11px 12px}}
