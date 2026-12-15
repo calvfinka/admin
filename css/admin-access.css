@@ -19,29 +19,3 @@ body.rb-no-forum-moderate #fCta{display:none!important}
 .st-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
 .st-tags span{font-size:11px;font-family:'JetBrains Mono',monospace;background:var(--s1);border:1px solid var(--line);border-radius:99px;padding:2px 8px}
 #stBox{display:grid;gap:10px;margin-top:12px}
-
-/* Undangan admin: sembunyikan kartu masuk saat undangan ditemukan / sedang diperiksa */
-body.inv-land #lock,body.inv-check #lock,body.has-invite #lock{display:none!important}
-#invCard{display:grid;gap:10px}
-.inv-it{border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:8px}
-.inv-it p{margin:0}
-.inv-act{gap:8px;flex-wrap:wrap}
-
-/* Banner undangan di kartu masuk */
-.lg-inv{margin:0 0 12px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--s1);font-size:13px;line-height:1.5}
-.lg-inv.bad{border-color:var(--err);color:var(--err)}
-#invLand{display:grid;gap:10px}
-#invLand p{margin:0}
-.inv-over{position:fixed;inset:0;z-index:9999;background:var(--bg,var(--s1,#fff));display:grid;place-items:center;padding:16px;overflow:auto}
-
-/* Saran akun saat mengetik email */
-.st-sug{display:grid;gap:2px;margin-top:6px;border:1px solid var(--line);border-radius:12px;padding:4px;background:var(--s1);max-height:280px;overflow:auto}
-.st-sug[hidden]{display:none}
-.sug-it{display:flex;gap:10px;align-items:center;text-align:left;background:none;border:0;border-radius:8px;padding:8px;cursor:pointer;color:inherit;font:inherit;width:100%}
-.sug-it:hover,.sug-it:focus-visible{background:var(--line)}
-.sug-av{width:34px;height:34px;border-radius:50%;background:var(--line);display:grid;place-items:center;overflow:hidden;flex:none;font-weight:700}
-.sug-av img{width:100%;height:100%;object-fit:cover}
-.sug-tx{display:grid;min-width:0}
-.sug-tx b,.sug-tx small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sug-tx small{opacity:.7;font-size:12px}
-.inv-clear{margin-bottom:8px}

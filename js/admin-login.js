@@ -6,23 +6,12 @@ var $=function(i){return document.getElementById(i)};
 function say(t,bad){var e=$("lgMsg");if(!e)return;e.textContent=t||"";e.style.color=bad?"var(--err)":""}
 function ready(){if(window.sb)return true;say("Koneksi ke server belum siap. Muat ulang halaman.",true);return false}
 var f=$("lgForm");if(!f)return;
-/* Cloudflare Turnstile: Supabase mewajibkan token CAPTCHA saat login. Tanpa widget ini login ditolak (captcha_failed). */
-var capKey=String((window.IB_CONFIG||{}).TURNSTILE_SITE_KEY||""),capTok=null,capId=null;
-function capReset(){capTok=null;try{if(capId!==null&&window.turnstile)window.turnstile.reset(capId)}catch(e){}}
-if(capKey){
-  var capBox=document.createElement("div");capBox.id="lgCap";capBox.style.cssText="margin:10px 0;min-height:65px";
-  var mm=$("lgMsg");if(mm&&mm.parentNode)mm.parentNode.insertBefore(capBox,mm);else f.appendChild(capBox);
-  var capRender=function(){try{capId=window.turnstile.render("#lgCap",{sitekey:capKey,theme:"auto",
-    callback:function(t){capTok=t},"expired-callback":function(){capTok=null},"error-callback":function(){capTok=null}})}catch(e){}};
-  if(window.turnstile)capRender();else{var cs=document.createElement("script");cs.src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";cs.async=true;cs.onload=capRender;document.head.appendChild(cs)}
-}
 f.addEventListener("submit",function(e){e.preventDefault();
   if(!ready())return;var em=$("lgEmail").value.trim(),pw=$("lgPass").value;
   if(!em||!pw)return say("Isi email dan kata sandi.",true);
-  if(capKey&&!capTok)return say("Selesaikan verifikasi keamanan dulu (kotak Cloudflare di atas tombol Masuk).",true);
   var go=$("lgGo"),t0=go.textContent;go.disabled=true;go.textContent="Memeriksa…";say("");
-  var back=function(){go.disabled=false;go.textContent=t0;capReset()};
-  sb.auth.signInWithPassword({email:em,password:pw,options:capTok?{captchaToken:capTok}:undefined}).then(function(r){
+  var back=function(){go.disabled=false;go.textContent=t0};
+  sb.auth.signInWithPassword({email:em,password:pw}).then(function(r){
     if(r.error){back();return say(loginErr(r.error),true)}
     /* Password benar. Cek dulu apakah akun ini butuh langkah kedua (passkey) sebelum panel dibuka. */
     go.textContent="Memeriksa keamanan…";
@@ -33,7 +22,6 @@ function loginErr(e){
   var c=String(e&&e.code||""),st=e&&e.status,m=String(e&&e.message||"").toLowerCase();
   if(c==="invalid_credentials"||/invalid login|invalid credentials/.test(m))return"Email atau kata sandi salah.";
   if(c==="email_not_confirmed"||/not confirmed/.test(m))return"Email belum dikonfirmasi. Cek kotak masuk.";
-  if(c==="captcha_failed"||/captcha/.test(m))return"Verifikasi keamanan gagal. Muat ulang kotak Cloudflare lalu coba lagi.";
   if(st===429||/rate limit|too many/.test(c+" "+m))return"Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.";
   if(c==="user_banned"||/banned/.test(m))return"Akun ini dinonaktifkan.";
   if(st===0||(e&&e.name==="AuthRetryableFetchError")||/fetch|network/.test(m))return"Tidak bisa terhubung ke server. Periksa internet lalu coba lagi.";
@@ -48,18 +36,6 @@ $("lgEye").addEventListener("click",function(){
   function foc(){if(!l.hidden&&!$("lgEmail").value)try{$("lgEmail").focus({preventScroll:true})}catch(e){}}
   try{new MutationObserver(foc).observe(l,{attributes:true,attributeFilter:["hidden"]})}catch(e){}
   setTimeout(foc,400)})();
-/* Tautan undangan admin (?undangan=<id>&email=<email>): isi email penerima + jelaskan kenapa diminta masuk. */
-(function(){
-  var A=window.IB_ARRIVAL||{},q=String(A.search||"");
-  if(!/[?&]undangan=[0-9a-f-]{36}/i.test(q))return;
-  var em="";try{var m=/[?&]email=([^&]+)/.exec(q);em=m?decodeURIComponent(m[1]).trim():""}catch(x){}
-  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)||em.length>254)em="";
-  var l=$("lock");if(!l)return;
-  var b=document.createElement("p");b.className="lg-inv";b.setAttribute("role","status");
-  b.textContent=em?"Kamu diundang menjadi admin GoWithDME. Masuk dengan "+em+", lalu klik \"Terima undangan\".":"Kamu diundang menjadi admin GoWithDME. Masuk dengan email yang diundang, lalu klik \"Terima undangan\".";
-  l.insertBefore(b,$("lgForm"));
-  if(em){$("lgEmail").value=em;setTimeout(function(){if(!l.hidden)try{$("lgPass").focus({preventScroll:true})}catch(x){}},450)}
-})();
 /* Tautan reset terbuka: tampilkan form kata sandi baru (panel disembunyikan sampai selesai). */
 (function(){
   var A=window.IB_ARRIVAL||{},h=String(A.hash||"")+"&"+String(A.search||"").replace(/^\?/,"");
@@ -193,10 +169,20 @@ if(P&&$("pkCard")){
   $("pkPinEye").addEventListener("click",function(){
     var p=$("pkPin"),show=p.type==="password";p.type=show?"text":"password";
     this.setAttribute("aria-pressed",show?"true":"false");this.setAttribute("aria-label",show?"Sembunyikan PIN":"Tampilkan PIN");p.focus()});
+  /* Masuk otomatis: setelah jumlah angka sama dengan panjang PIN yang diingat perangkat ini (atau 8 angka), PIN langsung diperiksa.
+     Panjang PIN hanya disimpan di perangkat setelah berhasil masuk. Sebelum itu, PIN 6-7 angka dikirim dengan tombol Verifikasi
+     (agar tidak menghitung salah ketik sebagai percobaan gagal; 5 kali salah = terkunci 15 menit). */
+  function pkLen(){try{var n=parseInt(localStorage.getItem("dme_pin_len"),10);return n>=6&&n<=8?n:8}catch(e){return 8}}
+  function pkAuto(){
+    var i=$("pkPin"),b=$("pkPinGo");
+    if(!i||b.disabled||!/^\d{6,8}$/.test(i.value)||i.value.length!==pkLen())return;
+    if(typeof $("pkPanePin").requestSubmit==="function")$("pkPanePin").requestSubmit();
+    else $("pkPanePin").dispatchEvent(new Event("submit",{cancelable:true,bubbles:true}))}
+  $("pkPin").addEventListener("input",pkAuto);
   $("pkPanePin").addEventListener("submit",function(e){e.preventDefault();
     var v=$("pkPin").value;
     if(!pkPinOk(v))return pkSay("PIN terdiri dari 6 sampai 8 angka.","bad");
-    pkAct($("pkPinGo"),"Memeriksa…",function(){return P.verifyPin(v)},function(_,b){b.disabled=true;pkSay("Berhasil. Membuka panel…","ok");location.reload()},
+    pkAct($("pkPinGo"),"Memeriksa…",function(){return P.verifyPin(v)},function(_,b){b.disabled=true;try{localStorage.setItem("dme_pin_len",String(v.length))}catch(x){}pkSay("Berhasil. Membuka panel…","ok");location.reload()},
       function(){$("pkPin").value="";try{$("pkPin").focus()}catch(x){}})});
   $("pkRegToggle").addEventListener("click",function(){
     var h=pkHas(pkS.st);pkS.setupOpen=!pkS.setupOpen;pkSay("");

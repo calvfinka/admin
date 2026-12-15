@@ -1,0 +1,22 @@
+/* Halaman Panduan */
+#v_panduan .gd-search{display:grid;gap:12px}
+#v_panduan #gdQ{width:100%;min-height:46px;padding:10px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--side);color:var(--ink);font:500 15px var(--f)}
+#v_panduan #gdQ:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 4px color-mix(in srgb,var(--brand) 18%,transparent)}
+.gd-toc{display:flex;flex-wrap:wrap;gap:8px}
+.gd-toc a{padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:13px;font-weight:600;text-decoration:none}
+.gd-toc a:hover{border-color:var(--brand);color:var(--brand)}
+.gd-grp{margin-top:18px;scroll-margin-top:72px}
+.gd-grp>h3{margin:0 0 8px;font:700 18px/1.2 "Bricolage Grotesque","Plus Jakarta Sans",system-ui,sans-serif;letter-spacing:-.01em}
+.gd-grp details{border:1px solid var(--line);border-radius:14px;background:var(--bg);margin-bottom:8px;overflow:hidden}
+.gd-grp summary{cursor:pointer;list-style:none;padding:14px 16px;font-weight:700;font-size:14.5px;display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:48px}
+.gd-grp summary::-webkit-details-marker{display:none}
+.gd-grp summary::after{content:"+";font-size:20px;line-height:1;color:var(--brand);flex:none}
+.gd-grp details[open] summary::after{content:"–"}
+.gd-grp details[open] summary{border-bottom:1px solid var(--line)}
+.gd-b{padding:12px 16px 14px;font-size:14px;line-height:1.6}
+.gd-b p{margin:0 0 8px}.gd-b ol,.gd-b ul{margin:0 0 8px;padding-left:20px}.gd-b li{margin-bottom:6px}
+.gd-b code{font:600 12.5px "JetBrains Mono",monospace;background:var(--side);padding:1px 6px;border-radius:6px}
+.gd-note{padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--accent) 12%,transparent);border-left:3px solid var(--accent)}
+.gd-tag{display:inline-block;padding:1px 8px;border-radius:999px;background:var(--brand);color:#fff;font-size:11px;font-weight:700;letter-spacing:.02em}
+.gd-foot{margin-top:18px;text-align:center}
+.gd-grp[hidden],.gd-grp details[hidden]{display:none}

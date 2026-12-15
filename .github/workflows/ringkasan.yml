@@ -1,14 +1,10 @@
 # Ringkasan pembaruan seluruh repo ekosistem -> notifikasi push ke HP Pemilik. Satu tempat (repo ini), bukan 8 workflow.
-#  - Harian 20.00 WIB (13:00 UTC): jumlah perubahan per repo + pesan terbaru (24 jam terakhir). Tanpa perubahan = tidak ada kiriman.
-#  - Tiap 15 menit: cek alur kerja yang GAGAL di cabang utama (3 jam terakhir); server mencegah kabar ganda per run.
-#  - Manual: Actions > "Ringkasan pembaruan" > Run workflow (pilih jenis; dry_run = hanya hitung, tidak mengirim).
+#  - TIDAK lagi terjadwal. Kabar seketika dikirim workflow notif-push.yml di tiap repo (tiap push ke main dan tiap alur kerja gagal).
+#  - Workflow ini tinggal untuk pemeriksaan MANUAL: Actions > "Ringkasan pembaruan" > Run workflow (pilih jenis; dry_run = hanya hitung, tidak mengirim).
 # Secret repo (Settings > Secrets and variables > Actions): GH_PANTAU_TOKEN (token baca fine-grained), RINGKASAN_SECRET (sama dengan secret Edge Function).
-# Tanpa RINGKASAN_SECRET langkah dilewati tanpa galat. GitHub dapat menunda cron beberapa menit; jam kirim "sekitar" 20.00.
+# Tanpa RINGKASAN_SECRET langkah dilewati tanpa galat.
 name: Ringkasan pembaruan
 on:
-  schedule:
-    - cron: "0 13 * * *"      # 20.00 WIB, ringkasan harian
-    - cron: "*/15 * * * *"    # cek kegagalan deploy
   workflow_dispatch:
     inputs:
       jenis:
@@ -45,7 +41,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GH_PANTAU_TOKEN || github.token }}
           RINGKASAN_SECRET: ${{ secrets.RINGKASAN_SECRET }}
           FUNCTION_URL: https://jhqkylnqvhrljpaknjcg.supabase.co/functions/v1/push-ringkasan
-          JENIS: ${{ github.event_name == 'workflow_dispatch' && inputs.jenis || (github.event.schedule == '0 13 * * *' && 'harian' || 'gagal') }}
-          DRY: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && '1' || '0' }}
-          ULANG: ${{ github.event_name == 'workflow_dispatch' && inputs.ulang && '1' || '0' }}
+          JENIS: ${{ inputs.jenis }}
+          DRY: ${{ inputs.dry_run && '1' || '0' }}
+          ULANG: ${{ inputs.ulang && '1' || '0' }}
         run: node tools/ringkasan.mjs "$JENIS"

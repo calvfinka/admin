@@ -2,7 +2,6 @@
 window.IB_CONFIG = {
   SUPABASE_URL: "https://jhqkylnqvhrljpaknjcg.supabase.co",
   SUPABASE_ANON_KEY: "sb_publishable_WEpourxfk4IKga2XyxKucQ_hkmxuJnY",
-  TURNSTILE_SITE_KEY: "0x4AAAAAAGr_efdHY7SlRgHS",   // kunci SITUS Cloudflare Turnstile (publik). Dipakai form login panel admin. Kosong = tanpa widget.
   EVENTS_SOURCE: "live",
   DEFAULT_CITY: "Bandung",
   CONTACT_EMAIL: "halo@gowithdme.com",          // umum: bantuan, tentang, order promosi, syarat
@@ -22,6 +21,6 @@ window.IB_CONFIG = {
   AFFILIATE_TICKET_BASE: "",
   AD_SLOT_HOME: "",
   AD_SLOT_SIDE: "",
-  TEMPMAIL_API: "https://tempmail-inbox1.calvfinka.workers.dev/admin",  // khusus admin: menu Temp Mail (Worker tempmail-inbox1)
+  VAPID_PUBLIC_KEY: "",                         // kunci PUBLIK VAPID (sama dengan situs utama; bukan rahasia). Dipakai tombol "Aktifkan notifikasi di aplikasi ini" di panel Notifikasi.
   AI_WORKER_URL: "https://dme-ai.calvfinka.workers.dev"  // khusus admin: Worker Dea untuk tab AI > Status model (GET /health, terbuka untuk semua origin)
 };

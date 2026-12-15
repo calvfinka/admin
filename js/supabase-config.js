@@ -3,8 +3,8 @@
    - Diisi             : nilai di sini menggantikan js/config.js, hanya untuk panel admin ini.
    Cukup ganti dua baris di bawah; tidak ada kode lain yang perlu disentuh. Dimuat sebelum js/supa.js. */
 window.DME_SUPABASE = {
-  URL: "https://jhqkylnqvhrljpaknjcg.supabase.co",       // contoh: "https://xxxx.supabase.co"
-  ANON_KEY: "sb_publishable_WEpourxfk4IKga2XyxKucQ_hkmxuJnY"   // contoh: "sb_publishable_..." atau anon key (JWT)
+  URL: "",       // contoh: "https://xxxx.supabase.co"
+  ANON_KEY: ""   // contoh: "sb_publishable_..." atau anon key (JWT)
 };
 (function () {
   var s = window.DME_SUPABASE || {}, c = (window.IB_CONFIG = window.IB_CONFIG || {});

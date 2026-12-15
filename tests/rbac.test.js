@@ -28,7 +28,7 @@ t("Editor: boleh terbit, tidak boleh hapus, moderasi, data pengguna",()=>{const 
 t("Moderator: moderasi ya, buat/ubah event tidak",()=>{const a=mk("moderator");
   assert(R.canView(a,"review")&&R.canView(a,"forum")&&R.canView(a,"words"));assert(!R.can(a,"events.edit")&&!R.can(a,"events.create")&&!R.canView(a,"form")&&!R.canView(a,"blog")&&!R.can(a,"words.manage"))});
 t("Analis: hanya statistik, tak ada aksi tulis",()=>{const a=mk("analis");
-  assert.deepStrictEqual(R.allowedViews(a).sort(),["dash","stats"]);assert(!R.ALL.filter(p=>!["stats.view","users.view"].includes(p)).some(p=>R.can(a,p)))});
+  assert.deepStrictEqual(R.allowedViews(a).sort(),["dash","panduan","stats"]);assert(!R.ALL.filter(p=>!["stats.view","users.view"].includes(p)).some(p=>R.can(a,p)))});
 t("Manajer Sponsor",()=>{const a=mk("sponsor");assert(R.canView(a,"sponsor")&&R.can(a,"events.feature")&&!R.can(a,"events.edit")&&!R.canView(a,"forum"))});
 t("detectPreset: cocok persis -> preset, diubah -> custom",()=>{
   assert.strictEqual(R.detectPreset(R.presetPerms("editor")),"editor");
