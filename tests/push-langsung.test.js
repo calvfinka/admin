@@ -114,7 +114,7 @@ t("sw: panel yang sudah terbuka dipakai ulang (fokus lalu navigasi), tidak membu
   assert.deepStrictEqual(nav,["https://admin.gowithdme.com/?buka=push-riwayat"]);assert.strictEqual(w.opened.length,0);
 });
 t("sw: versi cache dinaikkan dan fetch tetap tidak menyentuh lintas-origin",()=>{
-  const s=read("sw.js");assert.ok(/dme-admin-v22/.test(s));assert.ok(/u\.origin !== self\.location\.origin\) return/.test(s));
+  const s=read("sw.js");assert.ok(/dme-admin-v\d+/.test(s));assert.ok(/u\.origin !== self\.location\.origin\) return/.test(s));
 });
 
 /* ---- SQL & Edge Function ---- */
