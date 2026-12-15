@@ -155,3 +155,10 @@ body:has(#v_tpljual:not([hidden])) #fab{display:none}
 .adm-hd>.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 @media (max-width:480px){.adm-hd>.row{width:100%}.adm-hd>.row>.btn{flex:1 1 130px;text-align:center;justify-content:center}}
 @media (max-width:399px){.adm-top .logo span:first-of-type{display:none}}
+
+/* Tautan menu ke halaman terpisah (Generator Sosmed): tampil sama seperti tombol sidebar */
+.adm-side a.adm-lnk{display:flex;align-items:center;gap:14px;width:100%;box-sizing:border-box;min-height:44px;padding:9px 12px;border-radius:10px;color:rgba(255,255,255,.86);font-weight:550;text-decoration:none;position:relative;-webkit-tap-highlight-color:transparent}
+.adm-side a.adm-lnk .i{width:20px;height:20px;flex:none;color:rgba(255,255,255,.55)}
+.adm-side a.adm-lnk:hover{background:rgba(255,255,255,.08);color:#fff}
+.adm-side a.adm-lnk:focus-visible{outline:2px solid var(--sun);outline-offset:1px}
+@media (max-width:900px){.adm-side a.adm-lnk{min-height:48px;padding:12px 14px;border-radius:12px;font-size:15px;gap:14px}}
