@@ -32,6 +32,11 @@
     return loadImg(url, true).then(function (im) { return { im: im, aman: true }; }, function () {
       return fetch(url, { mode: "cors" }).then(function (r) { if (!r.ok) throw new Error("http"); return r.blob(); })
         .then(function (b) { return loadImg(URL.createObjectURL(b), false); }).then(function (im) { return { im: im, aman: true }; })
+        /* Cadangan: lewat proxy gambar publik yang mengirim header CORS, sehingga poster dari situs lain tetap bisa diunduh. */
+        .catch(function () {
+          var px = "https://wsrv.nl/?url=" + encodeURIComponent(url.replace(/^https?:\/\//, "")) + "&output=jpg&q=92";
+          return loadImg(px, true).then(function (im) { return { im: im, aman: true }; });
+        })
         .catch(function () { return loadImg(url, false).then(function (im) { return { im: im, aman: false }; }); });
     });
   }
