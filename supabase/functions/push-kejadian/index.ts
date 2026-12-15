@@ -43,7 +43,7 @@ Deno.serve(async (req) => {
   if (!subs.length) return json({ sent: 0, skip: "Pemilik belum mengaktifkan notifikasi di aplikasi admin" });
 
   webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC, VAPID_PRIVATE);
-  const payload = { title: p.title, body: p.body, tag: p.tag, url: `${ADMIN_SITE}/?buka=${p.buka}` };
+  const payload = { title: p.title, body: p.body, tag: p.tag, kind: p.kind, urgent: p.urgent === true, ts: Date.now(), url: `${ADMIN_SITE}/?buka=${p.buka}` };
   const dead: number[] = [], failed: number[] = [];
   let sent = 0;
   await Promise.all(subs.map(async (s) => {
