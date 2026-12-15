@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-15T10:11:14Z",
+  "judul": "Push notif untuk kejadian panel"
+ },
+ {
   "tanggal": "2026-12-15T10:01:52Z",
   "judul": "Naikkan versi skrip agar menu Panduan tampil"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-12-06T06:33:53Z",
   "judul": "pasang admin rapi ke utama"
- },
- {
-  "tanggal": "2026-12-06T06:27:11Z",
-  "judul": "pasang admin panel rapi"
  }
 ]
