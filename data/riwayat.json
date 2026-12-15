@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-15T23:30:20Z",
+  "judul": "Perluas akses admin: pengguna lengkap, log, chat GoWithDME"
+ },
+ {
   "tanggal": "2026-12-15T11:47:32Z",
   "judul": "Perbaiki menu Generator Sosmed dan perbarui Panduan"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-12-06T06:42:30Z",
   "judul": "tambah file icon PWA"
- },
- {
-  "tanggal": "2026-12-06T06:40:07Z",
-  "judul": "ganti icon PWA jadi logo GoWithDME"
  }
 ]
