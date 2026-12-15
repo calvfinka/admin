@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-15T10:01:52Z",
+  "judul": "Naikkan versi skrip agar menu Panduan tampil"
+ },
+ {
   "tanggal": "2026-12-15T09:57:05Z",
   "judul": "Batas sesi admin 10 menit"
  },
@@ -233,10 +237,6 @@
  },
  {
   "tanggal": "2026-12-06T06:27:11Z",
-  "judul": "pasang admin panel rapi"
- },
- {
-  "tanggal": "2026-12-06T06:16:51Z",
   "judul": "pasang admin panel rapi"
  }
 ]
