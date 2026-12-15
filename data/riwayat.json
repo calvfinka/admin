@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-15T11:43:37Z",
+  "judul": "Pasang menu Generator Sosmed di sidebar"
+ },
+ {
   "tanggal": "2026-12-15T10:25:45Z",
   "judul": "Push admin: pendaftar, login, artis, chat + tampilan notifikasi baru"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-12-06T06:38:48Z",
   "judul": "hapus folder admin-main duplikat"
- },
- {
-  "tanggal": "2026-12-06T06:36:14Z",
-  "judul": "pasang admin rapi ke utama"
  }
 ]
