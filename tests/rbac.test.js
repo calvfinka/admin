@@ -58,8 +58,8 @@ if(!sqlPath){console.log("(SQL tidak ditemukan; pemeriksaan silang dilewati)")}e
       assert.deepStrictEqual(R.expand(arr(r[4]||"")),R.expand(p.perms),p.key)})});
   const used=new Set([...sql.matchAll(/has_perm\('([a-z_.]+)'\)/g)].map(m=>m[1]));
   /* RPC push (repo admin) juga ikut dihitung sebagai penegakan izin */
-  ["admin_push.sql","admin_push_stats.sql"].forEach(f=>{const fp=path.join(__dirname,"..","supabase",f);
-    if(fs.existsSync(fp))fs.readFileSync(fp,"utf8").split("\n").filter(l=>!/^\s*--/.test(l)).join("\n").replace(/has_perm\('([a-z_.]+)'\)/g,(_,p)=>{used.add(p);return _})});
+  ["admin_push.sql","admin_push_stats.sql","admin_perluas.sql"].forEach(f=>{const fp=path.join(__dirname,"..","supabase",f);
+    if(fs.existsSync(fp))fs.readFileSync(fp,"utf8").split("\n").filter(l=>!/^\s*--/.test(l)).join("\n").replace(/(?:has_perm|_can)\(\'\'?([a-z_.]+)\'\'?\)/g,(_,p)=>{used.add(p);return _})});
   [...sql.matchAll(/\('(?:public|storage)','[a-z_]+','(?:SELECT|INSERT|UPDATE|DELETE|ALL)','([a-z_.]+)'\)/g)].forEach(m=>used.add(m[1]));
   [...sql.matchAll(/\('(?:admin|arsip)_[a-z_]+','([a-z_.]+)'\)/g)].forEach(m=>used.add(m[1]));
   t("semua izin yang dipakai di SQL ada di katalog",()=>{used.forEach(p=>assert(R.ALL.includes(p),"tidak ada di katalog: "+p))});
@@ -106,3 +106,13 @@ t("push.test ditegakkan di Edge Function (admin_push_can) bila berkasnya tersedi
   const ts=fs.readFileSync(fp,"utf8");assert(/rpc\("admin_push_can",\s*\{[^}]*p_perm:\s*"push\.test"/.test(ts));assert(!/admin_push_is_owner/.test(ts.replace(/^\s*\/\/.*$/gm,"")))});
 t("menu AI khusus pemilik (tidak bocor ke peran mana pun)",()=>{assert(R.canView(owner,"ai"));R.PRESETS.forEach(p=>assert(!R.canView(mk(p.key),"ai"),"ai bocor ke "+p.key))});
 console.log("\n"+n+" uji lulus"+(process.exitCode?" (ADA YANG GAGAL)":""));
+
+/* ---- perluasan: users.full, logs.view, official.chat ---- */
+t("izin baru ada di katalog dan users.full otomatis menyertakan users.view",()=>{
+  ["users.full","logs.view","official.chat"].forEach(p=>assert(R.ALL.includes(p),p));
+  assert.deepStrictEqual(R.expand(["users.full"]),["users.view","users.full"])});
+t("Admin Operasional: log, pengguna lengkap, chat resmi; tanpa ubah event/blog",()=>{const a=mk("operasional");
+  assert(R.can(a,"logs.view")&&R.can(a,"users.full")&&R.can(a,"official.chat")&&R.canView(a,"logs"));
+  assert(!R.can(a,"events.edit")&&!R.can(a,"blog.manage")&&!R.canView(a,"admins"))});
+t("izin baru tidak bocor ke preset lain",()=>R.PRESETS.filter(p=>p.key!=="operasional").forEach(p=>
+  ["users.full","logs.view","official.chat"].forEach(x=>assert(!R.presetPerms(p.key).includes(x),p.key+" "+x))));

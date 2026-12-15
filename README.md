@@ -158,3 +158,17 @@ Tiap ada push ke cabang `main` di salah satu dari 8 repo (calvfinka: admin, gowi
 - Anti-ganda di server (`push_ringkasan_seen`): satu kabar per repo+commit, satu kabar per kegagalan (repo + nomor run).
 - Pasang: `supabase/admin_push_langsung.sql` (setelah `admin_push_ringkasan.sql`), deploy `push-ringkasan`, isi `VAPID_PUBLIC_KEY` di `js/config.js`, secret `RINGKASAN_SECRET` di tiap repo, lalu di aplikasi admin: Notifikasi > Riwayat > Aktifkan notifikasi di aplikasi ini.
 - Uji: `node tests/push-langsung.test.js`, `node tests/ringkasan.test.js`, `node tests/push-panel.test.js`. Manual: tombol "Kirim contoh ringkasan ke HP saya" di panel, atau Actions > "Ringkasan pembaruan" > Run workflow (dry_run).
+
+## Akses admin diperluas: pengguna lengkap, semua log, chat sebagai GoWithDME
+
+SQL: `supabase/admin_perluas.sql` (sudah dijalankan di proyek infobarengan; aman diulang). Tiga izin baru di **Admin & Akses**, Pemilik otomatis punya semuanya, staff hanya bila diberi (preset baru **Admin Operasional**):
+
+| Izin | Isi |
+|---|---|
+| `users.full` | email, telepon, IP login lengkap, dan detail pengguna (ikut membawa `users.view`) |
+| `logs.view` | menu **Log**: Audit admin, Email (isi surel yang dibuka tercatat), Dea, Login. Tidak termasuk isi chat antar pengguna dan isi chat Dea. Koordinat GPS login dibulatkan ke tingkat kota |
+| `official.chat` | **Pesan Resmi**: membaca, membalas, dan memulai chat (tab **Pesan baru**) sebagai akun GoWithDME verified. Tiap balasan tercatat di audit (`official.reply`) |
+
+- Berkas: `js/admin-logs.js` (menu Log), `js/admin-official.js` (chat resmi), katalog di `js/rbac-core.js`.
+- Menu Log dan Pesan Resmi terpasang di `gowithdme.html`; `index.html` memuat menu Log saja (belum memuat `admin-official.js`).
+- Uji: `node tests/rbac.test.js`.

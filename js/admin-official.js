@@ -25,12 +25,12 @@ document.head.appendChild(st)}
 var POLL=25000,tab="open",cur=null,open=false,meId=null,timer=0,busy=false,pendT=0;
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function hm(s){try{return new Intl.DateTimeFormat("id-ID",{timeZone:"Asia/Jakarta",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(s)).replace(".",":")}catch(e){return""}}
-function err(e){var m=(e&&e.message)||"Gagal.";if(/official_|does not exist|schema cache/i.test(m))m="Pesan Resmi belum aktif: jalankan supabase/official_account.sql di Supabase.";if(window.msg)msg(m,"err")}
+function err(e){var m=(e&&e.message)||"Gagal.";if(/official_|does not exist|schema cache/i.test(m))m="Pesan Resmi belum aktif: jalankan supabase/official_account.sql lalu supabase/admin_perluas.sql di Supabase.";if(window.msg)msg(m,"err")}
 function av(u){var n=(u.nickname||"?").trim().charAt(0).toUpperCase();return'<span class="adm-off-av">'+(u.avatar_url?'<img src="'+esc(u.avatar_url)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':esc(n))+'</span>'}
 
 var box=document.createElement("section");box.className="adm-off";box.id="admOff";box.setAttribute("role","dialog");box.setAttribute("aria-label","Pesan Resmi GoWithDME");box.hidden=true;
 box.innerHTML='<div class="adm-off-hd"><button type="button" id="aoBack" hidden aria-label="Kembali">←</button><span class="adm-off-ti"><b id="aoTi">Pesan Resmi</b><span id="aoSub">Balasan untuk pengguna dari akun GoWithDME</span></span><button type="button" id="aoDone" hidden>Selesai</button><button type="button" id="aoClose" aria-label="Tutup">✕</button></div>'+
- '<div class="adm-off-tabs" id="aoTabs"><button type="button" data-t="open" aria-pressed="true">Belum dibalas</button><button type="button" data-t="all" aria-pressed="false">Semua</button></div>'+
+ '<div class="adm-off-tabs" id="aoTabs"><button type="button" data-t="open" aria-pressed="true">Belum dibalas</button><button type="button" data-t="all" aria-pressed="false">Semua</button><button type="button" data-t="new" aria-pressed="false">Pesan baru</button></div>'+
  '<div class="adm-off-bd" id="aoBd" role="log" aria-live="polite"><p class="adm-off-em">Memuat…</p></div>'+
  '<form class="adm-off-fm" id="aoFm" hidden autocomplete="off"><label for="aoTx" style="position:absolute;left:-9999px">Tulis balasan</label><textarea id="aoTx" rows="1" maxlength="1000" placeholder="Balas sebagai GoWithDME…"></textarea><button class="btn pri sm" type="submit" id="aoSend">Kirim</button></form>';
 document.body.appendChild(box);
@@ -43,12 +43,24 @@ function setBadge(n){pendT=n||0;badge.textContent=pendT>99?"99+":pendT;badge.hid
 function unread(){sb.rpc("admin_official_unread").then(function(r){if(!r.error)setBadge(r.data)})}
 function loadList(){
   tabs.hidden=false;fm.hidden=true;back.hidden=true;done.hidden=true;ti.textContent="Pesan Resmi";sub.textContent="Balasan untuk pengguna dari akun GoWithDME";
+  if(tab==="new"){if(!bd.querySelector("#aoQ"))renderNew();return}
   sb.rpc("admin_official_threads",{p_status:tab,p_limit:100}).then(function(r){
     if(r.error){bd.innerHTML='<p class="adm-off-em">'+esc(r.error.message)+'</p>';return err(r.error)}
     var a=r.data||[];
     if(tab==="open")setBadge(a.reduce(function(s,x){return s+(x.pending||0)},0));
     if(cur)return;
     bd.innerHTML=a.length?a.map(function(x){return'<button type="button" class="adm-off-row" data-u="'+esc(x.user_id)+'" data-n="'+esc(x.nickname||"Pengguna")+'">'+av(x)+'<span class="adm-off-rb"><b>'+esc(x.nickname||"Pengguna")+'</b><small>'+(x.last_from_official?"Anda: ":"")+esc((x.last_body||"").slice(0,80))+' · '+esc(hm(x.last_at))+'</small></span>'+(x.pending?'<span class="adm-off-n">'+x.pending+'</span>':"")+'</button>'}).join(""):'<p class="adm-off-em">'+(tab==="open"?"Tidak ada pesan yang menunggu balasan.":"Belum ada percakapan.")+'</p>'})}
+var findT=0;
+function renderNew(){
+  bd.innerHTML='<input type="search" id="aoQ" autocomplete="off" maxlength="60" placeholder="Cari nama panggilan pengguna…" style="width:100%;padding:9px 11px;border:1px solid var(--line,#d1d1d6);border-radius:12px;background:var(--bg,#fff);color:inherit;font:inherit;margin:4px 0 8px"><div id="aoRes"><p class="adm-off-em">Ketik minimal 2 huruf. Pesan dikirim sebagai GoWithDME (✓ resmi) dan tercatat di audit.</p></div>';
+  var q=bd.querySelector("#aoQ");
+  q.addEventListener("input",function(){clearTimeout(findT);var v=q.value.trim(),res=bd.querySelector("#aoRes");
+    if(v.length<2){res.innerHTML='<p class="adm-off-em">Ketik minimal 2 huruf.</p>';return}
+    findT=setTimeout(function(){sb.rpc("admin_official_find",{p_q:v}).then(function(r){
+      if(r.error)return err(r.error);var a=r.data||[];
+      res.innerHTML=a.length?a.map(function(x){return'<button type="button" class="adm-off-row" data-u="'+esc(x.id)+'" data-n="'+esc(x.nickname||"Pengguna")+'">'+av(x)+'<span class="adm-off-rb"><b>'+esc(x.nickname||"Pengguna")+'</b><small>Mulai / lanjutkan chat</small></span></button>'}).join(""):'<p class="adm-off-em">Tidak ada pengguna yang cocok.</p>'})},250)});
+  try{q.focus({preventScroll:true})}catch(e){}
+}
 function loadThread(keep){
   if(!cur)return;
   sb.rpc("admin_official_thread",{p_user:cur.id,p_limit:200}).then(function(r){
@@ -73,7 +85,9 @@ box.querySelector("#aoClose").addEventListener("click",function(){setOpen(false)
 document.addEventListener("keydown",function(e){if(e.key==="Escape"&&open)setOpen(false)});
 function tick(){if(document.hidden)return;if(open){cur?loadThread(true):loadList()}else unread()}
 document.addEventListener("visibilitychange",function(){if(!document.hidden)tick()});
-function start(){sb.auth.getSession().then(function(r){meId=r.data&&r.data.session&&r.data.session.user.id;if(!meId)return;grp.hidden=false;unread();timer=setInterval(tick,POLL)})}
+function allowed(){var R=window.RBAC;return Promise.resolve(window.IB_ADMIN_P).then(function(x){var a=x&&x.a;return!R||!a||R.can(a,"official.chat")},function(){return true})}
+function start(){sb.auth.getSession().then(function(r){meId=r.data&&r.data.session&&r.data.session.user.id;if(!meId)return;
+  allowed().then(function(ok){if(!ok)return;grp.hidden=false;unread();timer=setInterval(tick,POLL)})})}
 var panel=document.getElementById("panel");
 if(!panel||!panel.hidden)start();
 else if(window.MutationObserver){var mo=new MutationObserver(function(){if(!panel.hidden){mo.disconnect();start()}});mo.observe(panel,{attributes:true,attributeFilter:["hidden"]})}

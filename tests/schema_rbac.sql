@@ -19,8 +19,9 @@ create or replace function rbac_all_perms() returns text[] language sql immutabl
     'forum.moderate','forum.ban','forum.config','invitations.moderate','chat.moderate',
     'words.view','words.manage',
     'sponsor.view','sponsor.manage',
-    'stats.view','users.view',
-    'push.view','push.test','push.manage'
+    'stats.view','users.view','users.full','logs.view',
+    'push.view','push.test','push.manage',
+    'official.chat'
   ]::text[] $$;
 
 -- Izin yang otomatis ikut (butuh baca data). Hasil urut sesuai katalog.
@@ -31,7 +32,8 @@ create or replace function rbac_expand(p text[]) returns text[] language sql imm
     ('events.review','events.view'),('events.feature','events.view'),
     ('forum.ban','forum.moderate'),('forum.config','forum.moderate'),
     ('words.manage','words.view'),('sponsor.manage','sponsor.view'),
-    ('push.test','push.view'),('push.manage','push.view')),
+    ('push.test','push.view'),('push.manage','push.view'),
+    ('users.full','users.view')),
   allp as (select x from base union select b from imp join base on base.x=imp.a)
   select coalesce(array(select k from unnest(rbac_all_perms()) with ordinality t(k,o) where k in (select x from allp) order by o),'{}'::text[]) $$;
 
@@ -53,7 +55,9 @@ insert into admin_roles(key,label,descr,perms,sort) values
    rbac_expand(array['stats.view','users.view']),5),
  ('notifikasi','Pengelola Notifikasi','Melihat statistik push, mengirim tes ke perangkat sendiri, dan membersihkan langganan mati.',
    rbac_expand(array['push.view','push.test','push.manage']),6),
- ('custom','Kustom','Pilih sendiri izin satu per satu.','{}',7)
+ ('operasional','Admin Operasional','Melihat semua log, data pengguna lengkap, dan membalas pengguna sebagai akun resmi GoWithDME. Tanpa ubah event/blog.',
+   rbac_expand(array['events.view','events.review','forum.moderate','forum.ban','invitations.moderate','chat.moderate','words.view','stats.view','users.view','users.full','logs.view','official.chat']),7),
+ ('custom','Kustom','Pilih sendiri izin satu per satu.','{}',8)
 on conflict (key) do update set label=excluded.label, descr=excluded.descr, perms=excluded.perms, sort=excluded.sort;
 
 create table if not exists admin_staff(

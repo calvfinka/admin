@@ -48,6 +48,7 @@ IB_ADMIN_P.then(function(x){
   var na=document.getElementById("admNavAi");if(na)na.hidden=!R.canView(ADMIN,"ai");
   ["flDea","arDeaLink"].forEach(function(id){var x=document.getElementById(id);if(x)x.hidden=!R.canView(ADMIN,"ai")});
   var np=document.getElementById("admNavPush");if(np)np.hidden=!R.canView(ADMIN,"push");
+  var nl=document.getElementById("admNavLogs");if(nl)nl.hidden=!R.canView(ADMIN,"logs");
   var ne=document.getElementById("admNavEmail");if(ne)ne.hidden=!R.canView(ADMIN,"email");
   var chip=document.getElementById("rbRole");if(chip){chip.textContent=ADMIN.label||"Admin";chip.hidden=false;chip.title=ADMIN.owner?"Akses penuh":(ADMIN.perms||[]).length+" izin"+(ADMIN.expires_at?" · berlaku sampai "+new Date(ADMIN.expires_at).toLocaleDateString("id-ID"):"")}
   /* Sembunyikan grup sidebar yang kosong */

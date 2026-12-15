@@ -34,11 +34,15 @@
       ["sponsor.manage","Ubah lead & aktifkan sponsor"]]},
     {key:"data",label:"Data & Pengguna",perms:[
       ["stats.view","Melihat statistik situs"],
-      ["users.view","Melihat daftar pengguna (email disamarkan)"]]},
+      ["users.view","Melihat daftar pengguna (email disamarkan)"],
+      ["users.full","Melihat email, telepon, dan detail lengkap pengguna"],
+      ["logs.view","Melihat semua log: audit, email, Dea, dan login"]]},
     {key:"push",label:"Notifikasi Push",perms:[
       ["push.view","Melihat langganan, statistik kirim dan ketuk (email disamarkan)"],
       ["push.test","Mengirim notifikasi tes ke perangkat akun sendiri"],
-      ["push.manage","Menghapus langganan mati, data uji, dan mengunci kiriman ulang"]]}
+      ["push.manage","Menghapus langganan mati, data uji, dan mengunci kiriman ulang"]]},
+    {key:"official",label:"Akun Resmi GoWithDME",perms:[
+      ["official.chat","Membaca dan membalas / memulai chat sebagai akun GoWithDME (verified)"]]}
   ];
   var ALL=[];GROUPS.forEach(function(g){g.perms.forEach(function(p){ALL.push(p[0])})});
   /* Izin yang otomatis ikut (karena butuh baca data). Sama dengan rbac_expand() di SQL. */
@@ -47,7 +51,7 @@
     "events.review":["events.view"],"events.feature":["events.view"],
     "forum.ban":["forum.moderate"],"forum.config":["forum.moderate"],
     "words.manage":["words.view"],"sponsor.manage":["sponsor.view"],
-    "push.test":["push.view"],"push.manage":["push.view"]
+    "push.test":["push.view"],"push.manage":["push.view"],"users.full":["users.view"]
   };
   /* Preset peran. "owner" = semua izin + kelola admin; "custom" = daftar izin dipilih sendiri. */
   var PRESETS=[
@@ -63,6 +67,8 @@
      perms:["stats.view","users.view"]},
     {key:"notifikasi",label:"Pengelola Notifikasi",desc:"Melihat statistik push, mengirim tes ke perangkat sendiri, dan membersihkan langganan mati.",
      perms:["push.view","push.test","push.manage"]},
+    {key:"operasional",label:"Admin Operasional",desc:"Melihat semua log, data pengguna lengkap, dan membalas pengguna sebagai akun resmi GoWithDME. Tanpa ubah event/blog.",
+     perms:["events.view","events.review","forum.moderate","forum.ban","invitations.moderate","chat.moderate","words.view","stats.view","users.view","users.full","logs.view","official.chat"]},
     {key:"custom",label:"Kustom",desc:"Pilih sendiri izin satu per satu.",perms:[]}
   ];
   /* Tampilan panel -> izin yang membukanya (salah satu cukup). null = selalu boleh, "owner" = hanya pemilik. */
@@ -70,7 +76,7 @@
     dash:null,panduan:null,stats:["stats.view"],review:["events.review"],
     forum:["forum.moderate","forum.ban","forum.config"],words:["words.view","words.manage"],
     sponsor:["sponsor.view","sponsor.manage"],iklan:["sponsor.view","sponsor.manage"],list:["events.view"],form:["events.create","events.edit"],
-    blog:["blog.manage"],arsip:["arsip.manage"],admins:"owner",ai:"owner",push:["push.view"],email:"owner",template:"owner",tpljual:"owner",artis:"owner"
+    blog:["blog.manage"],arsip:["arsip.manage"],admins:"owner",ai:"owner",push:["push.view"],logs:["logs.view"],email:"owner",template:"owner",tpljual:"owner",artis:"owner"
   };
   var ACTION_PERMS={ /* tombol aksi di daftar event: data-a -> izin */
     edit:"events.edit",ok:"events.review",no:"events.review",tog:"events.publish",dup:"events.create",del:"events.delete"
