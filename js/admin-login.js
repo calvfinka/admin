@@ -117,7 +117,7 @@ function pkSet(mode,err,st){
   pkS.mode=mode;pkS.err=err||null;pkS.st=st||pkS.st;pkS.setupOpen=false;
   var h=pkHas(pkS.st),last=P.lastMethod();
   if(mode==="verify")pkS.tab=(last==="pin"&&h.pin)||(!h.passkey&&h.pin)?"pin":"passkey";
-  else if(mode==="register")pkS.tab="passkey";
+  else if(mode==="register")pkS.tab=pkS.st&&pkS.st.staff&&h.pinOk?"pin":"passkey";
   pkRender();
   var lk=pkS.st&&pkS.st.pin&&pkS.st.pin.locked_until;
   if(mode==="verify"&&pkS.tab==="pin"&&lk){var s=Math.ceil((new Date(lk)-Date.now())/1000);if(s>0)pkSay("PIN terkunci sementara. Coba lagi "+Math.ceil(s/60)+" menit lagi, atau pakai passkey.","bad")}
@@ -145,7 +145,7 @@ function pkRender(){
     v.textContent="Gunakan Passkey Perangkat";
   }else if(m==="register"){
     $("pkTitle").textContent="Langkah Kedua: Amankan Akun";
-    $("pkText").textContent="Akun Pemilik ini belum punya passkey atau PIN. Pilih salah satu untuk didaftarkan (perlu izin sekali pakai dari database).";
+    $("pkText").textContent=pkS.st&&pkS.st.staff?"Sekali saja: buat PIN 6 angka (atau daftarkan passkey). Setelah itu cukup masukkan PIN saat masuk.":"Akun Pemilik ini belum punya passkey atau PIN. Pilih salah satu untuk didaftarkan (perlu izin sekali pakai dari database).";
   }else{
     $("pkTitle").textContent="Verifikasi belum bisa dilakukan";$("pkText").textContent="";
     $("pkPaneKey").hidden=false;$("pkRegBox").hidden=true;tg.hidden=true;

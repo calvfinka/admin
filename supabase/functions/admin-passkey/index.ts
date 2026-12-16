@@ -144,10 +144,20 @@ async function authenticate(req: Request): Promise<Ctx> {
   };
 }
 
-async function requireOwner(ctx: Ctx) {
-  const { data, error } = await ctx.userClient.rpc("is_owner");
-  if (error) throw new HttpError(500, "Gagal memeriksa peran owner.");
-  if (data !== true) throw new HttpError(403, "Hanya Pemilik (owner).");
+// Anggota panel = Pemilik, atau staf yang aktif dan belum kedaluwarsa.
+async function memberKind(ctx: Ctx): Promise<"owner" | "staff" | null> {
+  const { data: own, error } = await ctx.userClient.rpc("is_owner");
+  if (error) throw new HttpError(500, "Gagal memeriksa peran.");
+  if (own === true) return "owner";
+  const { data, error: sErr } = await admin.from("admin_staff")
+    .select("active, expires_at").eq("user_id", ctx.userId).maybeSingle();
+  if (sErr) throw new HttpError(500, "Gagal memeriksa peran staf.");
+  const live = data?.active && (!data.expires_at || new Date(data.expires_at).getTime() > Date.now());
+  return live ? "staff" : null;
+}
+
+async function requireMember(ctx: Ctx) {
+  if (!(await memberKind(ctx))) throw new HttpError(403, "Hanya untuk admin panel.");
 }
 
 // Cek (tanpa menghabiskan) bahwa grant masih ada dan belum kedaluwarsa.
@@ -199,7 +209,7 @@ async function consumeChallenge(ctx: Ctx, type: string): Promise<string> {
 
 // ---------- /options-register ----------
 async function optionsRegister(ctx: Ctx) {
-  await requireOwner(ctx);
+  await requireMember(ctx);
   await requireGrant(ctx);
 
   // Passkey yang sudah ada dimasukkan ke excludeCredentials agar perangkat
@@ -229,7 +239,7 @@ async function optionsRegister(ctx: Ctx) {
 
 // ---------- /verify-register ----------
 async function verifyRegister(ctx: Ctx, body: any) {
-  await requireOwner(ctx);
+  await requireMember(ctx);
   await requireGrant(ctx); // pemeriksaan awal; penghangusan atomik ada di bawah
   if (!body?.response) throw new HttpError(400, "Field 'response' wajib.");
 
@@ -298,7 +308,7 @@ async function verifyRegister(ctx: Ctx, body: any) {
 
 // ---------- /options-login ----------
 async function optionsLogin(ctx: Ctx, body: any = {}) {
-  await requireOwner(ctx);
+  await requireMember(ctx);
 
   const { data: keys, error } = await admin.from(T.passkeys)
     .select("credential_id, transports").eq("user_id", ctx.userId);
@@ -323,7 +333,7 @@ async function optionsLogin(ctx: Ctx, body: any = {}) {
 
 // ---------- /verify-login ----------
 async function verifyLogin(ctx: Ctx, body: any) {
-  await requireOwner(ctx);
+  await requireMember(ctx);
   const resp = body?.response;
   if (!resp?.id) throw new HttpError(400, "Field 'response' wajib.");
 
@@ -389,7 +399,7 @@ async function verifyLogin(ctx: Ctx, body: any) {
 
 // ---------- /delete-passkey ----------
 async function deletePasskey(ctx: Ctx, body: any) {
-  await requireOwner(ctx);
+  await requireMember(ctx);
   const id = String(body?.id ?? "");
   if (!id) throw new HttpError(400, "Field 'id' (id baris passkey) wajib.");
 
@@ -472,9 +482,8 @@ async function spendGrant(ctx: Ctx): Promise<{ expires_at: string } | null> {
 
 // ---------- /status ----------
 async function status(ctx: Ctx) {
-  const { data: own, error: oErr } = await ctx.userClient.rpc("is_owner");
-  if (oErr) throw new HttpError(500, "Gagal memeriksa peran owner.");
-  if (own !== true) return { owner: false, passkeys: [], pin: { available: true, set: false }, verified: false, can_enroll: false };
+  const kind = await memberKind(ctx);
+  if (!kind) return { owner: false, passkeys: [], pin: { available: true, set: false }, verified: false, can_enroll: false };
 
   const { data: keys, error } = await admin.from(T.passkeys)
     .select("id, name, created_at, last_used_at, backed_up").eq("user_id", ctx.userId)
@@ -495,12 +504,13 @@ async function status(ctx: Ctx) {
   const { data: g } = await admin.from(T.grants).select("expires_at")
     .eq("user_id", ctx.userId).gt("expires_at", new Date().toISOString()).maybeSingle();
 
-  return { owner: true, passkeys: keys ?? [], pin, verified: await sessionVerified(ctx), can_enroll: !!g };
+  // "owner: true" dibaca klien sebagai "wajib langkah kedua"; "staff" menandai staf.
+  return { owner: true, staff: kind === "staff", passkeys: keys ?? [], pin, verified: await sessionVerified(ctx), can_enroll: !!g };
 }
 
 // ---------- /pin-verify ----------
 async function pinVerify(ctx: Ctx, body: any) {
-  await requireOwner(ctx);
+  await requireMember(ctx);
   const pin = cleanPin(body?.pin);
 
   // admin_pin_begin mengunci baris, menambah hitungan salah SEBELUM PIN diperiksa, lalu
@@ -535,7 +545,7 @@ async function pinVerify(ctx: Ctx, body: any) {
 
 // ---------- /pin-set ----------
 async function pinSet(ctx: Ctx, body: any) {
-  await requireOwner(ctx);
+  await requireMember(ctx);
   const pin = cleanPin(body?.pin);
   if (weakPin(pin)) throw new HttpError(400, "PIN terlalu mudah ditebak (angka sama atau berurutan).");
 
@@ -566,7 +576,7 @@ async function pinSet(ctx: Ctx, body: any) {
 
 // ---------- /pin-remove ----------
 async function pinRemove(ctx: Ctx) {
-  await requireOwner(ctx);
+  await requireMember(ctx);
   if (!(await sessionVerified(ctx))) throw new HttpError(403, "Verifikasi dulu sebelum menghapus PIN.");
 
   const { data: sec } = await admin.from(T.security).select("require_owner_passkey").maybeSingle();
