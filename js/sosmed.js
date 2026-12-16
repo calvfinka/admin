@@ -180,6 +180,25 @@
       catch (e) { say("Gambar tidak bisa diekspor karena poster dari sumber lain (CORS). Unggah file posternya sendiri.", true); }
     }); });
   }
+  /* Satu gambar per platform (ukuran sama bila ada), dibagikan sekaligus atau diunduh berurutan. */
+  function semua() {
+    var jpg = $("ext").value === "jpg", tipe = jpg ? "image/jpeg" : "image/png", dasar = nama().replace(/\.(png|jpg)$/, "");
+    var tugas = PF.daftar().map(function (id) {
+      return new Promise(function (ok, gagal) {
+        var u = PF.ukuran(id, st.ukuran), c = document.createElement("canvas"); c.width = u.w; c.height = u.h;
+        TPL.render(st.desain, c.getContext("2d"), { w: u.w, h: u.h }, model(), $("zona").checked ? u.zona : PF.ZONA_KOSONG);
+        c.toBlob(function (b) { if (b) ok(new File([b], dasar + "-untuk-" + id + (jpg ? ".jpg" : ".png"), { type: tipe })); else gagal(new Error("kosong")); }, tipe, 0.93);
+      });
+    });
+    Promise.all(tugas).then(function (files) {
+      function simpan() {
+        files.forEach(function (f, i) { setTimeout(function () { var a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); }, i * 600); });
+        say(files.length + " gambar diunduh.");
+      }
+      if (navigator.canShare && navigator.canShare({ files: files })) navigator.share({ files: files }).catch(function (e) { if (e.name !== "AbortError") simpan(); });
+      else simpan();
+    }).catch(function () { say("Gagal membuat gambar. Coba poster lain atau unduh satu per satu.", true); });
+  }
   function unduh() { blob(function (b) { var a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = nama(); document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000); say("Gambar diunduh: " + a.download); }); }
   function bagikan() {
     blob(function (b) {
@@ -209,7 +228,7 @@
     $("luAuto").addEventListener("click", function () { isiLineup(st.ev); render(); });
     $("swap").addEventListener("click", function () { var a = $("fl").value; $("fl").value = $("fr").value; $("fr").value = a; savePref(); render(); });
     $("copyCap").addEventListener("click", function () { var t = $("cap").value; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { say("Caption disalin."); }, function () { $("cap").select(); say("Salin manual: teks sudah terpilih."); }); });
-    $("dl").addEventListener("click", unduh); $("share").addEventListener("click", bagikan);
+    $("dl").addEventListener("click", unduh); $("share").addEventListener("click", bagikan); $("all").addEventListener("click", semua);
     $("cv").addEventListener("click", function () { $("pv").classList.toggle("big"); });
     loadImg("assets/icon-192.png", false).then(function (im) { st.logo = im; render(); }, function () {});
     buildGaleri(); pilihDesain(st.desain); drawPlatform(); drawTagChips(-1); drawList(); render(); muat();

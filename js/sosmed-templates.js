@@ -39,7 +39,7 @@
     return { J: J, I: I, pad: pad, gap: gap, total: pad + J.h + gap + I.h + 12 * s,
       draw: function (x, y) { J.draw(x, y + pad); I.draw(x, y + pad + J.h + gap); } };
   }
-  function sisi(f, z) { var ML = Math.max(60, z.kiri), MR = Math.max(60, z.kanan); return { ML: ML, MR: MR, cw: f.w - ML - MR }; }
+  function sisi(f, z) { var ML = Math.max(60, z.kiri, z.kanan), MR = ML; return { ML: ML, MR: MR, cw: f.w - ML - MR }; }
   function bg(g, f, th) { g.fillStyle = th.bg; g.fillRect(0, 0, f.w, f.h); }
 
   /* ---- 1) BERITA: poster di atas, berita di bawah ---- */

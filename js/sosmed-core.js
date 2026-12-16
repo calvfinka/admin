@@ -320,6 +320,21 @@
     if (h.jenis === "tiket") return "Tiket tersedia secara " + B("online") + ".";
     return "Harga tiket: " + B(h.teks.replace(/\.$/, "")) + ".";
   }
+  /* Penampil bertanda "(DJ set)" di line-up, deskripsi, atau rundown tidak ditulis "akan tampil". */
+  function namaDJ(e) {
+    var teks = [e.lineup, e.description, e.rundown].join("\n"), re = /([^,;:•·|\n]+?)\s*\(\s*dj\s*set\s*\)/gi, m, o = {};
+    while ((m = re.exec(teks))) o[m[1].trim().toLowerCase()] = true;
+    return o;
+  }
+  function polos(n) { return n.replace(/\s*\(\s*dj\s*set\s*\)/i, "").trim(); }
+  function kalimatSiapa(utama, kat) {
+    var dj = namaDJ(E), band = [], set = [];
+    utama.forEach(function (n) { (dj[polos(n).toLowerCase()] ? set : band).push(polos(n)); });
+    if (!set.length) return B(sebut(band)) + " " + (KERJA[kat] || "akan hadir");
+    if (!band.length) return "DJ set dari " + B(sebut(set)) + " akan hadir";
+    return B(sebut(band)) + " " + (KERJA[kat] || "akan hadir") + ", ditemani DJ set dari " + B(sebut(set)) + ",";
+  }
+  var E = {};
   /* gaya: "lengkap" (semua kalimat) atau "ringkas" (siapa, kapan, di mana, tiket). */
   function beritaTeks(e, ctx, gaya) {
     ctx = ctx || {}; var kat = KAT[e.category] ? e.category : "lainnya", jam = waktu(e.description), K = [], t = kalimatTiket(e);
@@ -338,7 +353,7 @@
     var kel = e.lineup ? kelompokLineup(e) : { tingkat: [] }, hr = rundownHari(e.rundown).filter(function (d) { return d.acts.length; });
     var utama = kel.tingkat.length ? kel.tingkat[0].nama.slice(0, 3) : [], sisa = [];
     kel.tingkat.forEach(function (tt, i) { if (i > 0 || tt.nama.length > 3) sisa = sisa.concat(i === 0 ? tt.nama.slice(3) : tt.nama); });
-    var lead = (utama.length ? B(sebut(utama.length > 2 ? utama.slice(0, 2).concat(utama.slice(2)) : utama)) + " " + (KERJA[kat] || "akan hadir") : ACARA[kat] + " akan digelar") + waktuTempat(e, ctx, jam) + ".";
+    E = e; var lead = (utama.length ? kalimatSiapa(utama, kat) : ACARA[kat] + " akan digelar") + waktuTempat(e, ctx, jam) + ".";
     K.push(lead);
     if (gaya !== "ringkas") {
       if (hr.length >= 2) K.push("Penampil " + hr.slice(0, 3).map(function (d) { return B(d.hari) + ": " + d.acts.slice(0, 3).join(", ") + (d.acts.length > 3 ? " dan lainnya" : ""); }).join("; ") + ".");
