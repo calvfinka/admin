@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-16T04:53:22Z",
+  "judul": "Pemandu v2: pencarian pintar, semua menu, bantuan per halaman"
+ },
+ {
   "tanggal": "2026-12-16T04:38:57Z",
   "judul": "Admin pemandu + push otomatis terdaftar bila izin sudah aktif"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-12-06T12:07:17Z",
   "judul": "Ringkasan pembaruan repo sebagai notifikasi push ke HP Pemilik"
- },
- {
-  "tanggal": "2026-12-06T10:41:25Z",
-  "judul": "Panel Notifikasi: tab perangkat, template teks, pengumuman, riwayat"
  }
 ]
