@@ -74,6 +74,20 @@ Tab **Browser** di Statistik menampilkan kunjungan, situs yang dibuka, mode prox
 
 - Berkas: `js/admin-stats.js` (fungsi `browserView`, `loadBrowser`), tombol tab di `index.html`.
 
+## WiFi Gratis (free.gowithdme.com): pantau, tindakan, iklan
+
+Menu **WiFi Gratis** (khusus pemilik) memantau hotspot "GoWithDME Free", mengambil tindakan, dan mengelola iklan portal. Butuh `supabase/wifi_admin.sql` dari repo free-gowithdme dan agen gateway v2 (lihat `UPDATE-V2.txt` di repo itu).
+
+| Tab | Isi |
+|---|---|
+| Langsung | Status gateway, perangkat tersambung (akun, nama HP, MAC, IP, sinyal, unduh/unggah, sisa sesi, situs yang dibuka), tombol Putuskan / +30 / +60 menit / Blokir perangkat / Blokir akun, grafik 14 hari. Diperbarui tiap 10 detik. |
+| Riwayat | Sesi per akun/perangkat (cari dan filter 7/30/90 hari), rincian situs yang dibuka, dan kejadian (masuk, putus, idle, ditolak, tindakan admin). |
+| Aturan | Durasi sesi, batas diam, lama simpan riwayat, sakelar pencatatan domain, blokir/gratiskan domain, daftar yang diblokir. |
+| Iklan | Tambah/ubah/jadwalkan/nonaktifkan iklan portal (atas halaman, bawah form login) dengan pratinjau, jumlah tayang, klik, dan rasio klik. |
+
+- Berkas: `js/wifi-core.js` (hitung/validasi, diuji `node tests/wifi.test.js`), `js/admin-wifi.js`, `css/admin-wifi.css`; `wifi` terdaftar di `js/admin.js` dan `VIEW_PERMS` (`owner`) di `js/rbac-core.js`.
+- Semua tindakan tercatat di `admin_audit` (`wifi.*`) dan di tabel kejadian WiFi.
+
 ## Statistik > Situs Lain (tayangan, pengunjung, dan klik semua situs selain situs utama)
 
 Tab **Situs Lain** di Statistik menyatukan angka Browser, Toola, Blog, dan situs-situs lain dalam satu layar: kartu total (tayangan, klik, pengunjung, situs aktif), daftar perbandingan per situs (ketuk untuk rincian: grafik harian, halaman terpopuler, klik terbanyak, perangkat), kartu **Klik iklan & lencana**, dan penjelasan cara membaca angka. Periode mengikuti pilihan 7/30/90 hari. Izin: `stats.view`.
