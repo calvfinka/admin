@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-16T04:22:43Z",
+  "judul": "Email: pilihan template + pasang modul yang terlepas"
+ },
+ {
   "tanggal": "2026-12-16T03:47:23Z",
   "judul": "Admin: usulan diskografi, diff per item, peringatan data berubah"
  },
@@ -233,10 +237,6 @@
  },
  {
   "tanggal": "2026-12-06T07:43:58Z",
-  "judul": "PWA: ikon lebih besar, notifikasi pesanan, config Supabase terpisah"
- },
- {
-  "tanggal": "2026-12-06T07:23:04Z",
   "judul": "PWA: ikon lebih besar, notifikasi pesanan, config Supabase terpisah"
  }
 ]
