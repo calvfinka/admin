@@ -8,12 +8,14 @@
   var SITE="https://artis.gowithdme.com/id/",QB="artist-photos-queue",PB="artist-photos";
   var S={tab:"edit",busy:false,plan:null,edits:[],photos:[],reps:[],hist:[],names:{},urls:{}};
   var FIELD={nama_panggung:"Nama panggung",nama_asli:"Nama asli",genre:"Genre",kota_asal:"Kota asal",tahun_aktif_mulai:"Tahun aktif (mulai)",
-    tahun_aktif_selesai:"Tahun aktif (selesai)",bio_singkat:"Bio singkat",label:"Label",links:"Link resmi",members:"Anggota",alias:"Nama lain",songs:"Lagu terpopuler"};
-  var LISTS=["links","members","alias","songs"];
+    tahun_aktif_selesai:"Tahun aktif (selesai)",bio_singkat:"Bio singkat",label:"Label",links:"Link resmi",members:"Anggota",alias:"Nama lain",songs:"Lagu terpopuler",discography:"Diskografi"};
+  var LISTS=["links","members","alias","songs","discography"];
+  var DJ={single:"Single",ep:"EP",album:"Album",kolaborasi:"Kolaborasi",lainnya:"Lainnya"};
+  function dk(x){x=x||{};return(x.judul||"?")+" · "+(DJ[x.jenis||"single"]||x.jenis)+(x.tahun?" · "+x.tahun:"")+(x.catatan?" · "+x.catatan:"")}
   var JENIS={data_salah:"Data salah",foto_salah:"Foto salah",spam:"Spam"};
   var ERR={sudah_berubah:"Bagian ini sudah diubah lagi setelahnya.",tidak_bisa_dikembalikan:"Perubahan ini tidak bisa dikembalikan.",riwayat_tidak_ditemukan:"Riwayat tidak ditemukan.",sudah_diproses:"Sudah diproses. Muat ulang daftar.",edit_not_found:"Pengajuan tidak ditemukan.",foto_tidak_ditemukan:"Foto tidak ditemukan.",
     laporan_tidak_ditemukan:"Laporan tidak ditemukan.",artist_not_found:"Artis tidak ditemukan.",file_not_found:"File foto tidak ditemukan di penyimpanan.",
-    path_sudah_dipakai:"Nama file tujuan sudah dipakai.",path_tidak_valid:"Nama file tujuan tidak valid.","Hanya admin.":"Ditolak. Hanya Pemilik yang boleh memproses antrean."};
+    path_sudah_dipakai:"Nama file tujuan sudah dipakai.",path_tidak_valid:"Nama file tujuan tidak valid.",item_tidak_valid:"Isi usulan tidak valid (jenis atau tahun salah).",json_invalid:"Isi usulan rusak (bukan daftar).","Hanya admin.":"Ditolak. Hanya Pemilik yang boleh memproses antrean."};
   function say(t,bad){var e=$("arMsg");e.textContent=t||"";e.style.color=bad?"var(--err)":"";if(t&&e.scrollIntoView&&e.getBoundingClientRect().top<0)e.scrollIntoView({block:"nearest"})}
   function need(r){if(r.error)throw r.error;return r.data}
   function why(e){var m=e&&e.message||String(e);
@@ -32,6 +34,7 @@
       if(f==="links")s=(x.platform||"?")+": "+(x.url||"")+(x.is_primary?" (utama)":"");
       else if(f==="members")s=(x.nama||"?")+(x.peran?" — "+x.peran:"")+" ("+(x.tahun_masuk||"?")+"–"+(x.tahun_keluar||"kini")+", "+(x.status||"aktif")+")";
       else if(f==="alias")s=(x.nama_lain||"?")+(x.keterangan?" ("+x.keterangan+")":"");
+      else if(f==="discography")s=(i+1)+". "+dk(x);
       else s=(i+1)+". "+(x.judul||"?");
       return esc(s)}).join("\n");
   }
@@ -51,6 +54,43 @@
     if(!paths.length)return Promise.resolve();
     return sb.storage.from(QB).createSignedUrls(paths,900).then(function(r){(r.data||[]).forEach(function(x){if(x&&x.signedUrl)S.urls[x.path]=x.signedUrl})},function(){});
   }
+  /* Data artis SAAT INI untuk tiap usulan (r.lama_kini) dan apakah beda dari yang tersimpan saat diajukan (r.stale).
+     Dibaca langsung dari tabel karena RPC hanya melaporkan stale SESUDAH disetujui. Gagal baca = tanpa penanda, tampilan tetap jalan. */
+  var KINI={links:["artist_links","platform,url,is_primary"],members:["artist_members","nama,peran,tahun_masuk,tahun_keluar,status"],alias:["artist_alias","nama_lain,keterangan"],songs:["artist_songs","urutan,judul"],discography:["artist_discography","judul,jenis,tahun,catatan"]};
+  var TEKS=["nama_panggung","nama_asli","genre","kota_asal","tahun_aktif_mulai","tahun_aktif_selesai","bio_singkat","label"];
+  function chunks(a,n){var o=[];for(var i=0;i<a.length;i+=n)o.push(a.slice(i,i+n));return o}
+  function uniq(a){var m={};return a.filter(function(x){return x&&!m[x]&&(m[x]=1)})}
+  function kini(list){
+    var D=window.GWM_ArtisDiff;list=list||S.edits;
+    if(!D||!list.length)return Promise.resolve();
+    list.forEach(function(r){delete r.lama_kini;delete r.stale});
+    var got={},jobs=[];
+    Object.keys(KINI).forEach(function(f){
+      var ids=uniq(list.filter(function(r){return r.field===f}).map(function(r){return r.artist_id}));
+      chunks(ids,f==="discography"?25:50).forEach(function(c){
+        jobs.push(Promise.resolve().then(function(){return sb.from(KINI[f][0]).select("artist_id,"+KINI[f][1]).in("artist_id",c)}).then(function(r){
+          if(!r||r.error||!Array.isArray(r.data))return;
+          var by={};c.forEach(function(id){by[id]=[]});
+          r.data.forEach(function(x){if(by[x.artist_id])by[x.artist_id].push(x)});
+          c.forEach(function(id){var rows=by[id];
+            if(f==="songs")rows=rows.slice().sort(function(a,b){return(a.urutan||0)-(b.urutan||0)}).map(function(x){return{judul:x.judul}});
+            else rows=rows.map(function(x){var o={};Object.keys(x).forEach(function(k){if(k!=="artist_id")o[k]=x[k]});return o});
+            got[f+"|"+id]=JSON.stringify(rows)});
+        })["catch"](function(){}));
+      });
+    });
+    var tid=uniq(list.filter(function(r){return TEKS.indexOf(r.field)>=0}).map(function(r){return r.artist_id}));
+    chunks(tid,100).forEach(function(c){
+      jobs.push(Promise.resolve().then(function(){return sb.from("artists").select("id,"+TEKS.join(",")).in("id",c)}).then(function(r){
+        if(!r||r.error||!Array.isArray(r.data))return;
+        r.data.forEach(function(a){TEKS.forEach(function(k){got[k+"|"+a.id]=a[k]==null?"":String(a[k])})});
+      })["catch"](function(){}));
+    });
+    return Promise.all(jobs).then(function(){
+      list.forEach(function(r){var k=r.field+"|"+r.artist_id;if(!(k in got))return;
+        r.lama_kini=got[k];r.stale=!D.same(r.field,r.nilai_lama,got[k])});
+    });
+  }
   function load(keep){
     if(!$("artList").children.length)$("artList").innerHTML='<p class="meta">Memuat…</p>';if(!keep)say("");
     var sel="*,artists(slug,nama_panggung)";
@@ -59,7 +99,7 @@
       sb.from("artist_photo_queue").select(sel).eq("status","pending").order("created_at",{ascending:true}).limit(50),
       sb.from("artist_reports").select(sel).eq("status","open").order("created_at",{ascending:true}).limit(100),
       sb.from("artist_history").select(sel).order("created_at",{ascending:false}).limit(50)
-    ]).then(function(r){S.edits=need(r[0]);S.photos=need(r[1]);S.reps=need(r[2]);S.hist=need(r[3]);return names()}).then(sign).then(draw)
+    ]).then(function(r){S.edits=need(r[0]);S.photos=need(r[1]);S.reps=need(r[2]);S.hist=need(r[3]);return names()}).then(function(){return kini()}).then(sign).then(draw)
       .catch(function(e){$("artList").innerHTML='<p class="meta">'+esc(why(e))+"</p>"});
   }
   function counts(){
@@ -94,7 +134,8 @@
   }
   function meta(parts){return'<div class="meta">'+parts.filter(Boolean).map(esc).join(" · ")+"</div>"}
   function bukti(u){return u&&/^https?:\/\//i.test(u)?'<p class="meta">Bukti: <a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer nofollow">'+esc(u)+"</a></p>":""}
-  function goneOf(r){var D=window.GWM_ArtisDiff;return D?D.gone(r.field,r.nilai_lama,r.nilai_baru):[]}
+  function eff(r){return r.lama_kini!=null?r.lama_kini:r.nilai_lama}
+  function goneOf(r){var D=window.GWM_ArtisDiff;return D?D.gone(r.field,eff(r),r.nilai_baru):[]}
   var B=window.GWM_ArtisBatch;
   function planNow(){S.plan=B?B.plan(S.edits,goneOf2):null;return S.plan}
   function goneOf2(f,o,n){var D=window.GWM_ArtisDiff;return D?D.gone(f,o,n):[]}
@@ -110,13 +151,19 @@
       return g.items.length>1?'<section class="ar-grp">'+head+g.items.map(function(r){return editCard(r,true)}).join("")+"</section>":editCard(g.items[0]);
     }).join("");
   }
-  function delta(r){
-    var d=B&&LISTS.indexOf(r.field)>=0?B.delta(r.field,r.nilai_lama,r.nilai_baru):null;if(!d)return null;
-    var h=d.add.map(function(x){return'<p class="ar-add">+ '+esc(x)+"</p>"}).concat(d.del.map(function(x){return'<p class="ar-del">− '+esc(x)+"</p>"})).join("")||'<p class="meta">Isi sama, hanya urutan yang berubah.</p>';
-    return'<div class="ar-delta">'+h+'<details><summary>Lihat daftar lengkap</summary>'+boxes(r)+"</details></div>"}
-  function boxes(r){return'<div class="ar-diff"><div class="ar-box"><small>Sekarang (saat diajukan)</small>'+fmt(r.field,r.nilai_lama)+'</div><div class="ar-box ar-new"><small>Usulan</small>'+fmt(r.field,r.nilai_baru)+"</div></div>"}
+  function deltaHtml(field,lama,baru,det){
+    var d=B&&LISTS.indexOf(field)>=0?B.delta(field,lama,baru):null;if(!d)return null;
+    var chg=d.chg||[];
+    var h=d.add.map(function(x){return'<p class="ar-add">+ '+esc(x)+"</p>"}).concat(
+      chg.map(function(c){return'<p class="ar-chg">~ <b>'+esc(c.judul||"")+"</b> "+esc(c.rinci&&c.rinci.length?c.rinci.join("; "):c.from+" → "+c.to)+"</p>"}),
+      d.del.map(function(x){return'<p class="ar-del">− '+esc(x)+"</p>"})).join("")||'<p class="meta">Isi sama, hanya urutan yang berubah.</p>';
+    var sum=d.chg?'<p class="meta">'+d.add.length+" ditambah · "+chg.length+" diubah · "+d.del.length+" dihapus</p>":"";
+    return'<div class="ar-delta">'+sum+h+'<details><summary>Lihat daftar lengkap</summary>'+det+"</details></div>"}
+  function delta(r){return deltaHtml(r.field,eff(r),r.nilai_baru,boxes(r))}
+  function boxes(r){return'<div class="ar-diff"><div class="ar-box"><small>'+(r.stale?"Saat diajukan":"Sekarang (saat diajukan)")+"</small>"+fmt(r.field,r.nilai_lama)+"</div>"+(r.stale?'<div class="ar-box ar-now"><small>Sekarang (data live)</small>'+fmt(r.field,r.lama_kini)+"</div>":"")+'<div class="ar-box ar-new"><small>Usulan</small>'+fmt(r.field,r.nilai_baru)+"</div></div>"}
   function editCard(r,inGrp){var a=art(r),g=goneOf(r),w=S.plan&&S.plan.hold[r.id];
-    return'<div class="ar-item"><h3>'+(inGrp?"":link(a.slug,a.nama)+" ")+'<span class="badge">'+esc(FIELD[r.field]||r.field)+"</span>"+(w&&inGrp?' <span class="badge warn">cek manual: '+esc(w)+"</span>":"")+"</h3>"+meta(["oleh "+who(r.dibuat_oleh),dt(r.created_at)])+
+    return'<div class="ar-item"><h3>'+(inGrp?"":link(a.slug,a.nama)+" ")+'<span class="badge">'+esc(FIELD[r.field]||r.field)+"</span>"+(r.stale?' <span class="badge warn">data berubah</span>':"")+(w&&inGrp?' <span class="badge warn">cek manual: '+esc(w)+"</span>":"")+"</h3>"+meta(["oleh "+who(r.dibuat_oleh),dt(r.created_at)])+
+      (r.stale?'<p class="ar-stale"><b>Data artis sudah berubah sejak usulan dibuat.</b> Perbandingan di bawah memakai data SAAT INI. Menyetujui menimpa versi sekarang dengan usulan ini.</p>':"")+
       (delta(r)||boxes(r))+
       (g.length?'<p class="meta" style="color:var(--err)"><b>Awas, usulan ini MENGHAPUS:</b> '+g.map(esc).join("; ")+". Persetujuan menggantikan seluruh daftar; pengaju mungkin hanya ingin menambah.</p>":"")+
       (r.alasan?'<p class="meta"'+(/^\[Otomatis\]/.test(r.alasan)?' style="color:var(--err)"':"")+'>Alasan: '+esc(r.alasan)+"</p>":"")+bukti(r.bukti_link)+
@@ -133,7 +180,8 @@
 
   function canRestore(r){return r.field==="foto"?!!r.nilai_baru:!!FIELD[r.field]}
   function histCard(r){var a=art(r),foto=r.field==="foto";
-    var body=foto?'<p class="meta">'+(r.nilai_baru?"Foto ditambahkan":"Foto dicabut")+"</p>":'<div class="ar-diff"><div class="ar-box"><small>Sebelum</small>'+fmt(r.field,r.nilai_lama)+'</div><div class="ar-box ar-new"><small>Sesudah</small>'+fmt(r.field,r.nilai_baru)+"</div></div>";
+    var hb='<div class="ar-diff"><div class="ar-box"><small>Sebelum</small>'+fmt(r.field,r.nilai_lama)+'</div><div class="ar-box ar-new"><small>Sesudah</small>'+fmt(r.field,r.nilai_baru)+"</div></div>";
+    var body=foto?'<p class="meta">'+(r.nilai_baru?"Foto ditambahkan":"Foto dicabut")+"</p>":(deltaHtml(r.field,r.nilai_lama,r.nilai_baru,hb)||hb);
     return'<div class="ar-item"><h3>'+link(a.slug,a.nama)+' <span class="badge">'+esc(foto?"Foto":FIELD[r.field]||r.field)+"</span></h3>"+meta([r.edited_by_nama?"oleh "+r.edited_by_nama:"",dt(r.created_at),r.alasan])+body+
       (canRestore(r)?'<div class="row"><button class="btn ghost sm" data-a="undo" data-id="'+esc(r.id)+'" type="button">'+(foto?"Cabut foto ini":"Kembalikan")+"</button></div>":"")+"</div>"}
   function restore(h,force){
@@ -178,13 +226,22 @@
     if(a==="eall"||a==="egrp"){var P=S.plan;if(!P)return;
       var gs=a==="eall"?P.groups:[P.groups[+b.dataset.g]],list=[].concat.apply([],gs.filter(Boolean).map(function(g){return g.safe}));if(list.length<1)return;
       var held=gs.reduce(function(n,g){return n+(g?g.held.length:0)},0),nm=gs.length===1?gs[0].nama:gs.filter(function(g){return g.safe.length}).length+" artis";
+      var ids=list.map(function(r){return r.id});
+      S.busy=true;say("Memeriksa data artis terbaru…");
+      return kini(list).then(function(){S.busy=false;say("");
+        var P2=planNow(),now=P2.safe.filter(function(r){return ids.indexOf(r.id)>=0});
+        if(now.length!==ids.length){draw();say("Data artis berubah sejak daftar dimuat. "+(ids.length-now.length)+" perubahan sekarang perlu dicek satu per satu; tidak ada yang disetujui.",true);return null}
+        list=now;return 1}).then(function(go){if(!go)return;
       return ask({title:"Setujui "+list.length+" perubahan?",text:nm+": "+list.map(function(r){return(gs.length>1?art(r).nama+" · ":"")+(FIELD[r.field]||r.field)}).join("; ")+". Langsung tayang dan tercatat di riwayat."+(held?" "+held+" edit lain tidak ikut (menghapus item, ganda, atau otomatis); periksa satu per satu.":""),ok:"Setujui semua"}).then(function(ok){
-        if(ok===null)return;run(approveMany(list))});
+        if(ok===null)return;run(approveMany(list))})},function(){S.busy=false});
     }
     if(a==="eok"||a==="eno"){var r=find(S.edits,id);if(!r)return;
-      if(a==="eok")return ask({title:"Setujui perubahan?",text:art(r).nama+" · "+(FIELD[r.field]||r.field)+". Langsung tayang dan tercatat di riwayat."+(goneOf(r).length?" PERHATIAN: ini menghapus "+goneOf(r).join("; ")+".":""),ok:"Setujui"}).then(function(ok){
-        if(ok===null)return;run(rpc("artist_review_edit",{p_id:id,p_approve:true,p_catatan:null}).then(function(d){
-          return done(d&&d.stale?"Disetujui. Catatan: data artis sudah berubah sejak diajukan; riwayat mencatat nilai sebenarnya.":"Disetujui.")}))});
+      if(a==="eok"){S.busy=true;say("Memeriksa data artis terbaru…");
+        return kini([r]).then(function(){S.busy=false;say("");var was=!!b.closest(".ar-item").querySelector(".ar-stale");if(!!r.stale!==was)draw();
+          var gn=goneOf(r);
+          return ask({title:r.stale?"Data sudah berubah. Tetap setujui?":"Setujui perubahan?",text:art(r).nama+" · "+(FIELD[r.field]||r.field)+". Langsung tayang dan tercatat di riwayat."+(r.stale?" PERHATIAN: data artis sudah berubah sejak usulan dibuat; menyetujui menimpa versi sekarang.":"")+(gn.length?" PERHATIAN: ini menghapus "+gn.join("; ")+".":""),ok:r.stale?"Setujui, timpa":"Setujui"}).then(function(ok){
+            if(ok===null)return;run(rpc("artist_review_edit",{p_id:id,p_approve:true,p_catatan:null}).then(function(d){
+              return done(d&&d.stale?"Disetujui. Catatan: data artis sudah berubah sejak diajukan; riwayat mencatat nilai sebenarnya.":"Disetujui.")}))})},function(){S.busy=false})}
       return ask({title:"Tolak pengajuan?",text:art(r).nama+" · "+(FIELD[r.field]||r.field),input:true,inputLabel:"Alasan (opsional, terlihat oleh pengaju)",presets:PRESET,ok:"Tolak"}).then(function(n){
         if(n===null)return;run(rpc("artist_review_edit",{p_id:id,p_approve:false,p_catatan:n||null}).then(function(){return done("Ditolak.")}))});
     }

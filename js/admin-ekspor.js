@@ -12,7 +12,7 @@
     blog: [T("Artikel blog", "blog_posts"), T("Pemeriksaan blog", "blog_checks")],
     arsip: [T("Arsip blog", "arsip_blog"), T("Impor arsip", "arsip_impor")],
     template: [T("Template", "templates"), T("Versi template", "tpl_versions")],
-    artis: [T("Artis", "artists"), T("Tautan artis", "artist_links"), T("Anggota", "artist_members"), T("Lagu", "artist_songs"), T("Usulan edit", "artist_edits"), T("Riwayat", "artist_history"), T("Laporan", "artist_reports")],
+    artis: [T("Artis", "artists"), T("Tautan artis", "artist_links"), T("Anggota", "artist_members"), T("Lagu", "artist_songs"), T("Diskografi", "artist_discography"), T("Usulan edit", "artist_edits"), T("Riwayat", "artist_history"), T("Laporan", "artist_reports")],
     stats: [R("Statistik 30 hari", "admin_stats", { p_days: 30 }), R("Pengguna", "admin_users", { p_q: null }, 30)],
     email: [R("Pengaturan email", "email_notif_get")],
     push: [R("Ringkasan notifikasi", "admin_push_overview"), R("Statistik 14 hari", "admin_push_stats", { p_days: 14 })],

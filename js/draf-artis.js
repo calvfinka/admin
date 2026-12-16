@@ -1,7 +1,7 @@
 /* Minta draf profil ke Dea (Worker), tinjau, lalu kirim ke antrean artist_edits. Tidak pernah mengubah profil langsung. */
 (function (root) {
   var WORKER = "https://dme-ai.calvfinka.workers.dev/artis-draft";
-  var LABEL = { bio_singkat: "Biografi singkat", genre: "Genre", kota_asal: "Kota asal", label: "Label", nama_asli: "Nama asli", nama_panggung: "Nama panggung", tahun_aktif_mulai: "Aktif sejak", tahun_aktif_selesai: "Aktif sampai", links: "Tautan", members: "Anggota", alias: "Nama lain", songs: "Lagu" };
+  var LABEL = { bio_singkat: "Biografi singkat", genre: "Genre", kota_asal: "Kota asal", label: "Label", nama_asli: "Nama asli", nama_panggung: "Nama panggung", tahun_aktif_mulai: "Aktif sejak", tahun_aktif_selesai: "Aktif sampai", links: "Tautan", members: "Anggota", alias: "Nama lain", songs: "Lagu", discography: "Diskografi" };
   var URUTAN = Object.keys(LABEL); /* sama dengan urutan pilihan di formulir artis */
   var PLAT = { instagram: "Instagram", spotify: "Spotify", youtube: "YouTube", tiktok: "TikTok", x: "X", applemusic: "Apple Music", linktree: "Linktree" };
 
@@ -151,7 +151,7 @@
     return out.concat(t(true, "Terbukti di database: " + n("approved") + " tayang, " + n("pending") + " menunggu persetujuan" + (n("rejected") ? ", " + n("rejected") + " ditolak" : "")));
   }
   /* Rincian satu proses (kolom rincian dari Worker): baris teks siap tampil, tiap baris { kelas, teks }. */
-  var FIELD = { label: "Label", genre: "Genre", kota_asal: "Kota asal", bio_singkat: "Bio", members: "Anggota", songs: "Lagu", alias: "Nama lain", links: "Tautan", nama_asli: "Nama asli", tahun_aktif_mulai: "Tahun aktif", tahun_aktif_selesai: "Tahun bubar" };
+  var FIELD = { label: "Label", genre: "Genre", kota_asal: "Kota asal", bio_singkat: "Bio", members: "Anggota", songs: "Lagu", discography: "Diskografi", alias: "Nama lain", links: "Tautan", nama_asli: "Nama asli", tahun_aktif_mulai: "Tahun aktif", tahun_aktif_selesai: "Tahun bubar" };
   var HASIL = { tayang: ["ok", "✓ Tayang"], menunggu: ["belum", "○ Menunggu persetujuan"], dibuang: ["belum", "– Tidak dikirim"], dilewati: ["belum", "– Dilewati"], gagal: ["gagal", "✕ Gagal"] };
   var KODE_JEDA = { kuota: 1, kunci: 1, tanpa_kunci: 1 };
   function alasanCari(g) {

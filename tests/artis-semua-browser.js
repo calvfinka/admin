@@ -18,7 +18,10 @@ const DATA=[E(1,"feast","Feast","bio_singkat","",".Feast band"),E(2,"feast","Fea
     window.esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
     window.admAsk=o=>{__asks.push(o);return Promise.resolve(o.input?"":true)};
     window.IB_ADMIN={owner:true};window.IB_ADMIN_P=Promise.resolve({a:{owner:true}});
-    const q=(t)=>{const c={};const r={select(){return r},eq(k,v){c.eq=v;return r},order(){return r},limit(){return r},in(){return Promise.resolve({data:[]})},then(f,g){
+    const q=(t)=>{const c={};const r={select(){return r},eq(k,v){c.eq=v;return r},order(){return r},limit(){return r},in(col,ids){const TB={artist_links:"links",artist_members:"members",artist_alias:"alias",artist_songs:"songs",artist_discography:"discography"};let d=[];
+        if(TB[t]){__data.filter(x=>x.field===TB[t]&&ids.includes(x.artist_id)).forEach(x=>{try{JSON.parse(x.nilai_lama||"[]").forEach((i,n)=>d.push(Object.assign({artist_id:x.artist_id,urutan:n+1},i)))}catch(e){}})}
+        else if(t==="artists"){__data.filter(x=>x.status==="pending"&&ids.includes(x.artist_id)&&!/^(links|members|alias|songs|discography)$/.test(x.field)).forEach(x=>{let o=d.find(y=>y.id===x.artist_id);if(!o){o={id:x.artist_id};d.push(o)}o[x.field]=x.nilai_lama})}
+        return Promise.resolve({data:d,error:null})},then(f,g){
       const d=t==="artist_edits"?__data.filter(x=>x.status==="pending"):[];return Promise.resolve({data:d,error:null}).then(f,g)}};return r};
     window.sb={from:q,storage:{from:()=>({createSignedUrls:()=>Promise.resolve({data:[]})})},rpc:(n,a)=>{__rpc.push([n,a.p_id,a.p_approve]);
       if(__fail&&a.p_id===__fail)return Promise.resolve({data:null,error:{message:"sudah_diproses"}});

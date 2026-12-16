@@ -3,7 +3,7 @@
 (function () {
   var view = document.getElementById("v_artis");
   if (!view || !window.sb || !window.LinkCek) return;
-  var LABEL = { nama_panggung: "Nama panggung", nama_asli: "Nama asli", genre: "Genre", kota_asal: "Kota asal", tahun_aktif_mulai: "Aktif sejak", tahun_aktif_selesai: "Aktif sampai", bio_singkat: "Bio singkat", label: "Label", links: "Tautan", members: "Anggota", alias: "Nama lain", songs: "Lagu" };
+  var LABEL = { nama_panggung: "Nama panggung", nama_asli: "Nama asli", genre: "Genre", kota_asal: "Kota asal", tahun_aktif_mulai: "Aktif sejak", tahun_aktif_selesai: "Aktif sampai", bio_singkat: "Bio singkat", label: "Label", links: "Tautan", members: "Anggota", alias: "Nama lain", songs: "Lagu", discography: "Diskografi" };
   var NAMA_CEK = { cocok: "cocok", ragu: "ragu", salah: "kemungkinan salah" };
   var box = document.createElement("div"); box.className = "card"; box.id = "arOto";
   var host = document.getElementById("arDraf");
