@@ -210,7 +210,6 @@ function appRefresh(){
   if(!a.sup){a.sub="";if(!box.hidden)render();return Promise.resolve()}
   return window.navigator.serviceWorker.ready.then(function(reg){return reg.pushManager.getSubscription()}).then(function(sub){
     a.sub=sub?sub.endpoint:"";
-    if(!isOwner())return;
     return rpc("push_admin_saya",{p_endpoint:sub?sub.endpoint:null}).then(function(r){
       a.dev=Number(r&&r.devices)||0;
       if(sub&&r&&r.this===false){var args=A.toArgs(sub);if(args)return rpc("push_admin_save",args).then(function(){a.dev+=1})}  /* ada di peramban tapi hilang di server: daftarkan lagi */
@@ -220,7 +219,6 @@ function appCard(){
   var st=A.status({supported:a.sup,perm:a.perm,sub:a.sub});
   var h='<div class="card"><h3>Notifikasi di aplikasi admin ini</h3><p class="meta">Tiap kamu push ke salah satu repo, atau deploy gagal, kabarnya langsung muncul di aplikasi ini. Diketuk, membuka tab Riwayat.</p>'+
     '<p class="meta"><b>'+esc(st.teks)+'</b>'+(a.dev!=null?' · '+a.dev+' perangkat admin terdaftar':'')+'</p>';
-  if(!isOwner())return h+'<p class="meta">Khusus Pemilik.</p></div>';
   var dis=a.busy?' disabled':'';
   if(st.kode==="aktif")h+='<p><button class="btn ghost" data-a="appoff" type="button" style="width:100%;min-height:44px"'+dis+'>Matikan di perangkat ini</button></p>';
   else if(st.kode==="mati")h+='<p><button class="btn pri" data-a="appon" type="button" style="width:100%;min-height:44px"'+dis+'>Aktifkan notifikasi di aplikasi ini</button></p>';
@@ -349,7 +347,7 @@ body.addEventListener("click",function(ev){
   if(a==="actreload")return loadAct();
   if(a==="appon"){
     var A=window.GWM_PushApp,key=(window.IB_CONFIG||{}).VAPID_PUBLIC_KEY;
-    if(!A||!isOwner()){S.note="Khusus Pemilik.";return render()}
+    if(!A)return;
     if(!A.validKey(key)){S.note="Kunci VAPID publik belum diisi di js/config.js (VAPID_PUBLIC_KEY).";return render()}
     if(S.app.busy)return;S.app.busy=true;S.note="Meminta izin notifikasi…";render();
     var izin=window.Notification.requestPermission();   /* dipanggil langsung dari ketukan supaya izin diperbolehkan peramban */
