@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-16T04:26:59Z",
+  "judul": "Push untuk semua admin + pulihkan modul tersembunyi"
+ },
+ {
   "tanggal": "2026-12-16T04:22:43Z",
   "judul": "Email: pilihan template + pasang modul yang terlepas"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-12-06T08:37:39Z",
   "judul": "Panel Template: kartu lipat dan kartu hasil aksi"
- },
- {
-  "tanggal": "2026-12-06T07:43:58Z",
-  "judul": "PWA: ikon lebih besar, notifikasi pesanan, config Supabase terpisah"
  }
 ]
