@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-16T05:04:53Z",
+  "judul": "Login admin lebih mudah: lupa sandi, tautan masuk, sesi habis tidak buntu"
+ },
+ {
   "tanggal": "2026-12-16T04:58:06Z",
   "judul": "Balas Obrolan Admin langsung dari notifikasi"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-12-07T12:03:23Z",
   "judul": "DEA-AI: gabungkan fitur Dea (event, artis) ke satu halaman"
- },
- {
-  "tanggal": "2026-12-06T12:54:33Z",
-  "judul": "pasang notif langsung"
  }
 ]
