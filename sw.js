@@ -2,7 +2,7 @@
    Data (Supabase, login, API) TIDAK pernah di-cache: hanya berkas milik situs ini (HTML/CSS/JS/ikon).
    Juga menampilkan notifikasi push (kabar pembaruan repo / deploy gagal) dan membuka panel saat diketuk.
    Naikkan VERSI bila ingin memaksa semua perangkat membuang cache lama. */
-var VERSI = "dme-admin-v38";
+var VERSI = "dme-admin-v39";
 var SHELL = ["./", "index.html", "manifest.json", "assets/favicon.svg", "assets/icon-192.png"];
 
 self.addEventListener("install", function (e) {
@@ -37,6 +37,9 @@ self.addEventListener("push", function (e) {
   var title = String(d.title || "GoWithDME Admin").slice(0, 120);
   var urgent = d.urgent === true;
   var ts = Number(d.ts); if (!ts || ts > Date.now() + 6e4) ts = Date.now();
+  /* Obrolan Admin: kolom balas langsung di notifikasi (Chrome Android). Hanya bila server menyertakan token dan alamatnya fungsi balas-chat milik Supabase. */
+  var rp = d.kind === "chat" && d.reply && typeof d.reply.tok === "string" && d.reply.tok.length < 600 &&
+    /^https:\/\/[a-z0-9-]+\.supabase\.co\/functions\/v1\/balas-chat$/.test(String(d.reply.api || "")) ? { api: d.reply.api, tok: d.reply.tok } : null;
   e.waitUntil(self.registration.showNotification(title, {
     body: String(d.body || "").slice(0, 300),
     tag: String(d.tag || "gwm-admin").slice(0, 80),
@@ -46,15 +49,35 @@ self.addEventListener("push", function (e) {
     badge: "assets/icons/badge-96.png",
     vibrate: urgent ? [180, 80, 180] : [120],
     requireInteraction: urgent,           /* kabar penting (login mencurigakan, laporan, pesanan, chat) tidak hilang sendiri */
-    actions: [{ action: "buka", title: d.kind === "chat" ? "Balas" : "Buka" }, { action: "tutup", title: "Tutup" }],
-    data: { url: String(d.url || "/"), kind: String(d.kind || "") }
+    actions: rp ? [{ action: "balas", type: "text", title: "Balas", placeholder: "Tulis balasan\u2026" }, { action: "buka", title: "Buka" }]
+                : [{ action: "buka", title: d.kind === "chat" ? "Balas" : "Buka" }, { action: "tutup", title: "Tutup" }],
+    data: { url: String(d.url || "/"), kind: String(d.kind || ""), reply: rp }
   }));
 });
 
+/* Kirim balasan yang diketik di notifikasi ke fungsi balas-chat, lalu beri tahu hasilnya (notifikasi bertag sama menggantikan yang lama). */
+function kirimBalasan(n, r, txt) {
+  var tag = n.tag, url = (n.data && n.data.url) || "/";
+  var dasar = { tag: tag, icon: "assets/icons/icon-192.png", badge: "assets/icons/badge-96.png" };
+  return fetch(r.api, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tok: r.tok, text: txt.slice(0, 1000) }) })
+    .then(function (res) {
+      if (!res.ok) throw new Error("http " + res.status);
+      return self.registration.showNotification("Terkirim \u2713", Object.assign({ body: txt.slice(0, 120), silent: true, timestamp: Date.now(), data: { url: url, kind: "chat", reply: null } }, dasar));
+    })
+    .then(function () { return new Promise(function (ok) { setTimeout(ok, 2500); }); })
+    .then(function () { return self.registration.getNotifications({ tag: tag }); })
+    .then(function (l) { l.forEach(function (x) { x.close(); }); })
+    .catch(function () {
+      return self.registration.showNotification("Balasan belum terkirim", Object.assign({ body: "Ketuk untuk membuka Obrolan Admin dan kirim ulang.", requireInteraction: true, timestamp: Date.now(), data: { url: url, kind: "chat", reply: null } }, dasar));
+    });
+}
+
 /* Hanya alamat di origin panel ini yang dibuka; selain itu jatuh ke beranda panel. Panel yang sudah terbuka dipakai ulang. */
 self.addEventListener("notificationclick", function (e) {
+  var rp = e.notification.data && e.notification.data.reply, teks = String(e.reply || "").trim();
   e.notification.close();
   if (e.action === "tutup") return;
+  if (e.action === "balas" && rp && teks) { e.waitUntil(kirimBalasan(e.notification, rp, teks)); return; }   /* tanpa teks / browser tak mendukung: jatuh ke membuka panel */
   var target;
   try { target = new URL((e.notification.data && e.notification.data.url) || "/", self.location.origin); } catch (x) { target = null; }
   if (!target || target.origin !== self.location.origin) target = new URL("/", self.location.origin);

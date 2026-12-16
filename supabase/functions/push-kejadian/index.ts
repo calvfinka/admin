@@ -8,6 +8,7 @@
 import webpush from "npm:web-push@3.6.7";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { susun, TABEL } from "./kejadian.js";
+import { buatToken } from "./balas-token.js";
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const VAPID_PUBLIC = Deno.env.get("VAPID_PUBLIC_KEY") ?? "";
@@ -43,12 +44,22 @@ Deno.serve(async (req) => {
   if (!subs.length) return json({ sent: 0, skip: "Pemilik belum mengaktifkan notifikasi di aplikasi admin" });
 
   webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC, VAPID_PRIVATE);
-  const payload = { title: p.title, body: p.body, tag: p.tag, kind: p.kind, urgent: p.urgent === true, ts: Date.now(), url: `${ADMIN_SITE}/?buka=${p.buka}` };
+  const payload: Record<string, unknown> = { title: p.title, body: p.body, tag: p.tag, kind: p.kind, urgent: p.urgent === true, ts: Date.now(), url: `${ADMIN_SITE}/?buka=${p.buka}` };
+  // Obrolan Admin: sertakan token balasan-cepat per perangkat (tombol "Balas" di notifikasi -> Edge Function balas-chat)
+  const uidSub = new Map<number, string>();
+  if (p.kind === "chat") {
+    const { data: us } = await db.from(TABEL_SUBS).select("id, user_id").in("id", subs.map((s) => s.id));
+    for (const u of (us ?? []) as { id: number; user_id: string }[]) uidSub.set(u.id, u.user_id);
+  }
+  const balasApi = `${(Deno.env.get("SUPABASE_URL") ?? "").replace(/\/+$/, "")}/functions/v1/balas-chat`;
   const dead: number[] = [], failed: number[] = [];
   let sent = 0;
   await Promise.all(subs.map(async (s) => {
     try {
-      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(payload), { TTL: 6 * 3600, urgency: "high" });
+      let isi = payload;
+      const uid = uidSub.get(s.id);
+      if (p.kind === "chat" && uid && VAPID_PRIVATE) isi = { ...payload, reply: { api: balasApi, tok: await buatToken(VAPID_PRIVATE, uid) } };
+      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(isi), { TTL: 6 * 3600, urgency: "high" });
       sent++;
     } catch (e) {
       const code = (e as { statusCode?: number }).statusCode ?? 0;
