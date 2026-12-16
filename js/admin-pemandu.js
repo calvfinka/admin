@@ -27,6 +27,7 @@ var T=[
 ["admins","Kelola admin dan izin","admin staf peran izin akses undang tambah admin editor moderator","Pemilik menambah admin dan memilih peran: Editor Konten, Kontributor, Moderator Komunitas, Manajer Sponsor, Analis, Pengelola Notifikasi.",["Buka Admin & Akses","Cari akun","Pilih peran","Simpan"]],
 ["dash","Aktifkan notifikasi","notifikasi push hp pwa aktifkan izin pemberitahuan","Nyalakan izin notifikasi di Setelan HP lalu buka lagi panel, atau ketuk Aktifkan notifikasi di Beranda.",null],
 ["dash","Menu tidak muncul / tampilan lama","menu hilang tidak muncul tampilan lama cache pembaruan tidak berubah","Menu mengikuti izin akun; minta Pemilik menambahkannya di Admin & Akses. Bila tampilan lama masih muncul setelah pembaruan, tutup aplikasi lalu buka lagi.",null],
+["dash","Masuk sebagai admin baru / lupa kata sandi","masuk login admin baru undangan terima lupa kata sandi reset tautan email tidak bisa masuk","Admin baru masuk lewat undangan dari Pemilik. Di halaman masuk ada tombol Lupa kata sandi dan Kirim tautan masuk ke email, jadi tidak perlu mengingat kata sandi.",["Buka tautan undangan di email, lalu buat kata sandi","Masuk dengan email yang sama dengan undangan","Terima undangan yang tampil setelah masuk","Lupa sandi? Isi email lalu ketuk Lupa kata sandi?"]],
 ["dash","Pasang sebagai aplikasi (PWA)","pasang instal aplikasi pwa layar utama android iphone","Android: tombol Pasang atau menu ⋮, Instal aplikasi. iPhone (Safari): Bagikan, lalu Tambah ke Layar Utama.",null]
 ];
 /* sinonim: kata -> kata yang dianggap sama */
@@ -123,7 +124,7 @@ form.onsubmit=function(e){e.preventDefault();var q=inp.value;if(q.trim()){ask(q)
 /* Tampil hanya saat panel terbuka (sudah login). Bila status akses lambat/gagal terbaca >4 dtk, tetap tampil dengan topik umum. */
 var seen=0;
 setInterval(function(){
-  var shown=!!panel&&!panel.hidden;
+  var cl=document.body.classList,shown=!!panel&&!panel.hidden&&!cl.contains("pk-pending")&&!cl.contains("recovering");
   if(!shown){seen=0;if(!fab.hidden||!box.hidden){fab.hidden=box.hidden=true}return}
   seen+=800;degraded=!adm()&&seen>4000;
   if(!adm()&&!degraded){fab.hidden=box.hidden=true;return}

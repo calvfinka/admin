@@ -6,6 +6,8 @@ var $=function(i){return document.getElementById(i)};
 function say(t,bad){var e=$("lgMsg");if(!e)return;e.textContent=t||"";e.style.color=bad?"var(--err)":""}
 function ready(){if(window.sb)return true;say("Koneksi ke server belum siap. Muat ulang halaman.",true);return false}
 var f=$("lgForm");if(!f)return;
+/* Catatan dari halaman sebelumnya (mis. sesi habis di langkah 2) */
+try{var nt=sessionStorage.getItem("adm_note");if(nt){sessionStorage.removeItem("adm_note");say(nt,true)}}catch(e){}
 f.addEventListener("submit",function(e){e.preventDefault();
   if(!ready())return;var em=$("lgEmail").value.trim(),pw=$("lgPass").value;
   if(!em||!pw)return say("Isi email dan kata sandi.",true);
@@ -27,6 +29,23 @@ function loginErr(e){
   if(st===0||(e&&e.name==="AuthRetryableFetchError")||/fetch|network/.test(m))return"Tidak bisa terhubung ke server. Periksa internet lalu coba lagi.";
   return"Gagal masuk ("+(c||st||m||"tidak diketahui").toString().slice(0,60)+").";
 }
+/* Lupa kata sandi / tautan masuk lewat email (tanpa kata sandi). Balasannya sama untuk email apa pun, supaya daftar admin tidak bisa ditebak. */
+(function(){
+  var bk=location.origin+location.pathname,OKT="Jika email ini terdaftar, tautan sudah dikirim. Cek kotak masuk dan folder spam, lalu buka tautannya di perangkat ini.";
+  function mail(){var em=$("lgEmail").value.trim();
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){say("Isi email dulu di kolom Email.",true);try{$("lgEmail").focus()}catch(e){}return null}return em}
+  function tunggu(btn,n){var t0=btn.dataset.t||(btn.dataset.t=btn.textContent);btn.disabled=true;
+    (function tik(k){if(k<=0){btn.disabled=false;btn.textContent=t0;return}btn.textContent=t0+" ("+k+")";setTimeout(function(){tik(k-1)},1000)})(n)}
+  function kirim(btn,job){
+    if(!ready())return;var em=mail();if(!em)return;btn.disabled=true;say("Mengirim…");
+    job(em).then(function(r){var er=r&&r.error;
+      /* "akun tidak ada" diperlakukan sama seperti berhasil */
+      if(er&&!(er.status===400&&/signups? not allowed|user not found|not allowed for otp/i.test(String(er.message||"")))){btn.disabled=false;
+        return say(er.status===429||/rate limit|seconds/i.test(String(er.message||""))?"Terlalu sering meminta email. Tunggu beberapa menit lalu coba lagi.":"Email belum bisa dikirim. Coba lagi sebentar lagi.",true)}
+      say(OKT);tunggu(btn,60)},function(){btn.disabled=false;say("Tidak bisa terhubung. Coba lagi.",true)})}
+  $("lgForgot").addEventListener("click",function(){kirim(this,function(em){return sb.auth.resetPasswordForEmail(em,{redirectTo:bk})})});
+  $("lgMagic").addEventListener("click",function(){kirim(this,function(em){return sb.auth.signInWithOtp({email:em,options:{shouldCreateUser:false,emailRedirectTo:bk}})})});
+})();
 /* Tampilkan/sembunyikan kata sandi */
 $("lgEye").addEventListener("click",function(){
   var p=$("lgPass"),show=p.type==="password";p.type=show?"text":"password";
@@ -72,9 +91,16 @@ function gate(fromPassword){
   if(!P){if(fromPassword)location.reload();else release();return Promise.resolve()}
   return P.check().then(function(c){
     if(c.state==="nosession"){release();return}
+    if(c.state==="error"&&c.error&&c.error.code==="session")return sesiHabis();
     if(c.state==="ok"){if(fromPassword)location.reload();else release();return}
     showStep2(c)
   })
+}
+/* Sesi tidak lagi sah di server: jangan berhenti di layar buntu, langsung kembali ke form masuk dengan keterangan. */
+function sesiHabis(){
+  try{P.forget()}catch(e){}
+  try{sessionStorage.setItem("adm_note","Sesi berakhir. Silakan masuk lagi.")}catch(e){}
+  return sb.auth.signOut({scope:"local"}).then(function(){location.reload()},function(){location.reload()})
 }
 function showStep2(c){
   document.body.classList.add("pk-pending");
