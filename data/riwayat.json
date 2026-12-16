@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-16T04:33:44Z",
+  "judul": "Push otomatis terdaftar bila izin sudah aktif"
+ },
+ {
   "tanggal": "2026-12-16T04:26:59Z",
   "judul": "Push untuk semua admin + pulihkan modul tersembunyi"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-12-06T08:49:50Z",
   "judul": "Tambah Laporan Dea: ringkasan saat admin kembali"
- },
- {
-  "tanggal": "2026-12-06T08:37:39Z",
-  "judul": "Panel Template: kartu lipat dan kartu hasil aksi"
  }
 ]
