@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-16T04:38:57Z",
+  "judul": "Admin pemandu + push otomatis terdaftar bila izin sudah aktif"
+ },
+ {
   "tanggal": "2026-12-16T04:33:44Z",
   "judul": "Push otomatis terdaftar bila izin sudah aktif"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-12-06T10:41:25Z",
   "judul": "Panel Notifikasi: tab perangkat, template teks, pengumuman, riwayat"
- },
- {
-  "tanggal": "2026-12-06T08:49:50Z",
-  "judul": "Tambah Laporan Dea: ringkasan saat admin kembali"
  }
 ]
