@@ -347,7 +347,7 @@ body.addEventListener("click",function(ev){
   if(a==="actreload")return loadAct();
   if(a==="appon"){
     var A=window.GWM_PushApp,key=(window.IB_CONFIG||{}).VAPID_PUBLIC_KEY;
-    if(!A)return;
+    if(!A)return;try{window.localStorage.removeItem("gwm_push_off")}catch(e){}
     if(!A.validKey(key)){S.note="Kunci VAPID publik belum diisi di js/config.js (VAPID_PUBLIC_KEY).";return render()}
     if(S.app.busy)return;S.app.busy=true;S.note="Meminta izin notifikasi…";render();
     var izin=window.Notification.requestPermission();   /* dipanggil langsung dari ketukan supaya izin diperbolehkan peramban */
@@ -357,7 +357,7 @@ body.addEventListener("click",function(ev){
       .then(function(){S.app.busy=false;S.note="Aktif di perangkat ini. Ketuk tombol contoh di bawah untuk memastikan.";return appRefresh()},
         function(e){S.app.busy=false;S.note="Gagal mengaktifkan: "+msgOf(e);render()})}
   if(a==="appoff"){
-    if(S.app.busy)return;S.app.busy=true;S.note="Mematikan…";render();
+    if(S.app.busy)return;S.app.busy=true;S.note=(function(){try{window.localStorage.setItem("gwm_push_off","1")}catch(e){}return "Mematikan…"})();render();
     return window.navigator.serviceWorker.ready.then(function(reg){return reg.pushManager.getSubscription()}).then(function(sub){
       if(!sub)return;var ep=sub.endpoint;return sub.unsubscribe().then(function(){return rpc("push_admin_hapus",{p_endpoint:ep})})})
       .then(function(){S.app.busy=false;S.app.sub="";S.note="Dimatikan di perangkat ini.";return appRefresh()},
