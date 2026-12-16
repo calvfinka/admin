@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-16T00:00:43Z",
+  "judul": "Statistik: tab Situs Lain"
+ },
+ {
   "tanggal": "2026-12-15T23:50:00Z",
   "judul": "Menu Pengguna, Log lengkap, Pesan Resmi, Temp Mail, Panduan"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-12-06T07:16:18Z",
   "judul": "PWA: ikon lebih besar, notifikasi pesanan, config Supabase terpisah"
- },
- {
-  "tanggal": "2026-12-06T06:45:51Z",
-  "judul": "icon PWA background gelap biar keliatan"
  }
 ]
