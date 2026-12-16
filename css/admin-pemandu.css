@@ -1,0 +1,21 @@
+.pm-fab,.pm-box{position:fixed;right:12px;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:60;--pm:#0f5c48;--pm-bg:#fff;--pm-ink:#14241f;--pm-soft:#eef4f1}
+.pm-fab{border:0;border-radius:999px;padding:12px 18px;background:var(--pm);color:#fff;font:600 14px/1 inherit;box-shadow:0 6px 18px rgba(15,92,72,.35)}
+.pm-box{left:12px;max-width:400px;margin-left:auto;height:min(560px,70dvh);display:flex;flex-direction:column;background:var(--pm-bg);color:var(--pm-ink);border:1px solid rgba(127,127,127,.3);border-radius:18px;overflow:hidden;box-shadow:0 16px 40px rgba(0,0,0,.28)}
+.pm-box[hidden],.pm-fab[hidden]{display:none}
+.pm-head{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:var(--pm);color:#fff}
+.pm-head button{background:none;border:0;color:#fff;min-height:32px}
+.pm-log{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+.pm-a,.pm-q{padding:10px 12px;border-radius:14px;font-size:14px;line-height:1.5;flex:none}
+.pm-a{background:var(--pm-soft);align-self:flex-start;max-width:94%}
+.pm-a p{margin:4px 0 0}
+.pm-q{background:var(--pm);color:#fff;align-self:flex-end}
+.pm-open,.pm-chips button{margin-top:8px;border:1px solid var(--pm);background:transparent;color:inherit;border-radius:999px;padding:7px 12px;font-size:13px}
+.pm-chips{display:flex;gap:6px;overflow-x:auto;padding:0 12px 8px;flex:none}
+.pm-chips button{white-space:nowrap}
+.pm-form{display:flex;gap:8px;padding:10px 12px;border-top:1px solid rgba(127,127,127,.25)}
+.pm-form input{flex:1;min-width:0;font-size:16px}
+.pm-go{border:0;border-radius:10px;background:var(--pm);color:#fff;padding:0 14px}
+@media (min-width:900px){.pm-fab,.pm-box{bottom:20px;right:20px}.pm-box{left:auto;width:390px}}
+:root[data-theme="dark"] .pm-box{--pm-bg:#131c19;--pm-ink:#e8f1ed;--pm-soft:#1f2d28}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pm-box{--pm-bg:#131c19;--pm-ink:#e8f1ed;--pm-soft:#1f2d28}}
+@media (max-width:899px){.pm-fab{bottom:calc(148px + env(safe-area-inset-bottom,0px))}}
