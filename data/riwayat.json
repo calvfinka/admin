@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-17T07:48:33Z",
+  "judul": "Grafik pengunjung Temp Mail"
+ },
+ {
   "tanggal": "2026-12-16T09:10:58Z",
   "judul": "Admin: menu WiFi Gratis"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-12-07T18:13:06Z",
   "judul": "perbaikan admin"
- },
- {
-  "tanggal": "2026-12-07T17:59:32Z",
-  "judul": "replace admin"
  }
 ]
