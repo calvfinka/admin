@@ -31,3 +31,16 @@
 .ml-evpick{display:flex;gap:8px;align-items:flex-start;justify-content:space-between;border:1px solid rgba(127,127,127,.25);border-radius:10px;padding:9px 11px;margin-bottom:8px}
 .ml-evpick>div{min-width:0;overflow-wrap:anywhere}
 .ml-evpick a{text-decoration:underline}
+/* Kirim email: pilih templat (tombol) lalu cari event */
+.ml-step{margin:10px 0 6px}
+.ml-tps{display:flex;flex-direction:column;gap:6px;margin-bottom:4px}
+.ml-tp{display:block;width:100%;text-align:left;border:1px solid rgba(127,127,127,.25);background:transparent;color:inherit;border-radius:10px;padding:9px 11px;font:inherit;cursor:pointer}
+.ml-tp b{display:block;overflow-wrap:anywhere}
+.ml-tp .meta{display:block;overflow-wrap:anywhere}
+.ml-tp.on{border-color:var(--brand,#0F5C48);background:color-mix(in srgb,var(--brand,#0F5C48) 9%,transparent);box-shadow:0 0 0 2px color-mix(in srgb,var(--brand,#0F5C48) 22%,transparent)}
+.ml-tp:hover,.ml-ev:hover{background:rgba(127,127,127,.08)}
+.ml-tp:focus-visible,.ml-ev:focus-visible{outline:2px solid var(--brand,#0F5C48);outline-offset:1px}
+.ml-evres{max-height:50vh;overflow:auto;-webkit-overflow-scrolling:touch}
+.ml-evres .btn{align-self:flex-start}
+.ml-evpick b,.ml-evpick .meta{display:block}
+.ml-evpick>.btn{flex:none}
