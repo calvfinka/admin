@@ -26,7 +26,7 @@ st.textContent=".tm-kpi{display:grid;grid-template-columns:repeat(auto-fit,minma
 document.head.appendChild(st);
 
 body.innerHTML='<div class="seg" id="tmTabs"><button class="tab on" data-t="ringkas" type="button">Ringkasan</button>'+
- '<button class="tab" data-t="kotak" type="button">Kotak masuk</button><button class="tab" data-t="atur" type="button">Batas &amp; blokir</button></div>'+
+ '<button class="tab" data-t="kunjung" type="button">Pengunjung</button><button class="tab" data-t="kotak" type="button">Kotak masuk</button><button class="tab" data-t="atur" type="button">Batas &amp; blokir</button></div>'+
  '<div id="tmPane"><p class="meta">Memuat…</p></div>';
 var pane=document.getElementById("tmPane"),tabs=document.getElementById("tmTabs");
 
@@ -51,6 +51,26 @@ function subj(s){
 }
 function fail(e){pane.textContent="";pane.appendChild(h("p","meta","Gagal memuat: "+e.message))}
 function tag(c){var t=h("span","tm-tag",CATS[c]||CATS.other);return t}
+
+/* ---- Pengunjung ---- */
+function drawVisits(j){
+  pane.textContent="";
+  if(j.error){pane.appendChild(h("p","meta",j.error));return}
+  var tot=j.days.reduce(function(a,d){return a+d.n},0);
+  pane.appendChild(h("p","meta",tot+" kunjungan dalam 30 hari terakhir"));
+  var nama;try{nama=new Intl.DisplayNames(["id"],{type:"region"})}catch(e){}
+  [["Per hari",j.days],["Negara teratas",j.countries],["Halaman",j.pages]].forEach(function(g){
+    pane.appendChild(h("h3","",g[0]));
+    var max=Math.max.apply(null,[1].concat(g[1].map(function(x){return x.n})));
+    g[1].forEach(function(x){
+      var label=x.k;
+      if(g[0]==="Negara teratas")try{label=nama.of(x.k)||x.k}catch(e){}
+      var r=h("div","tm-day"),bar=h("div","tm-bar"),i=h("i","tm-verify");
+      i.style.width=(x.n/max*100)+"%";bar.appendChild(i);
+      r.appendChild(h("span","",label));r.appendChild(bar);r.appendChild(h("b","",x.n));pane.appendChild(r);
+    });
+  });
+}
 
 /* ---- Ringkasan ---- */
 function drawSummary(j){
@@ -129,7 +149,8 @@ function readForm(){
 
 function show(){
   pane.textContent="";pane.appendChild(h("p","meta","Memuat…"));
-  if(tab==="ringkas")call({aksi:"ringkas"}).then(drawSummary).catch(fail);
+  if(tab==="kunjung")call({aksi:"kunjungan"}).then(drawVisits).catch(fail);
+  else if(tab==="ringkas")call({aksi:"ringkas"}).then(drawSummary).catch(fail);
   else if(tab==="kotak"){cursor=null;loadRows(false)}
   else call({aksi:"ringkas"}).then(function(j){drawSettings(j.settings)}).catch(fail);
 }
