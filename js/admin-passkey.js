@@ -49,9 +49,9 @@
   }
 
   /* ---------- Cache "sudah lolos" ----------
-     Disimpan di localStorage (bertahan walau PWA ditutup) dan hanya berlaku bila terakhir dipakai < 15 menit lalu.
+     Disimpan di localStorage (bertahan walau PWA ditutup) dan hanya berlaku bila terakhir dipakai < 45 menit lalu.
      Lewat dari itu, langkah passkey diminta lagi. Hanya untuk tampilan: penegakan sebenarnya tetap di database (passkey_ok(), 12 jam). */
-  var IDLE_MS = 15 * 60 * 1000;
+  var IDLE_MS = 45 * 60 * 1000;
   function area(key) { return key === OK_KEY ? localStorage : sessionStorage; }
   function store(key, val) { try { area(key).setItem(key, JSON.stringify(val)); } catch (e) {} }
   function load(key) { try { return JSON.parse(area(key).getItem(key) || "null"); } catch (e) { return null; } }
@@ -59,7 +59,7 @@
   function skippedFor(sid) { var v = load(SKIP_KEY); return !!(ALLOW_SKIP && sid && v && v.sid === sid); }
   function remember(sid, seconds) { if (sid) store(OK_KEY, { sid: sid, exp: Date.now() + seconds * 1000, last: Date.now() }); }
   function forget() { try { localStorage.removeItem(OK_KEY); sessionStorage.removeItem(OK_KEY); sessionStorage.removeItem(SKIP_KEY); } catch (e) {} }
-  /* Catat "terakhir dipakai" hanya selagi masih dalam batas 15 menit (tidak menghidupkan kembali yang sudah lewat). */
+  /* Catat "terakhir dipakai" hanya selagi masih dalam batas 45 menit (tidak menghidupkan kembali yang sudah lewat). */
   function touch() { var v = load(OK_KEY); if (v && v.sid && v.exp > Date.now() && Date.now() - (v.last || 0) < IDLE_MS) { v.last = Date.now(); store(OK_KEY, v); } }
   var lastBump = 0;
   function bump() { if (document.hidden) return; var n = Date.now(); if (n - lastBump < 20000) return; lastBump = n; touch(); }

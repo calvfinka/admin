@@ -1,10 +1,10 @@
-/* Batas sesi admin: 10 menit sejak login selesai (sesudah passkey/PIN).
-   - Belum 10 menit: panel terbuka lagi tanpa kata sandi (tutup tab / buka ulang / PWA).
-   - Sudah 10 menit: sesi dihapus dari perangkat dan layar masuk tampil lagi.
+/* Batas sesi admin: 45 menit sejak login selesai (sesudah passkey/PIN).
+   - Belum 45 menit: panel terbuka lagi tanpa kata sandi (tutup tab / buka ulang / PWA).
+   - Sudah 45 menit: sesi dihapus dari perangkat dan layar masuk tampil lagi.
    Ubah SESI_MENIT untuk mengganti lamanya. Penegakan ini di browser (tampilan); data tetap dijaga RLS di Supabase. */
 (function () {
   "use strict";
-  var SESI_MENIT = 10;
+  var SESI_MENIT = 45;
   var KEY = "adm_sesi_mulai";
   var MS = SESI_MENIT * 60 * 1000;
   var warned = false, ending = false;
