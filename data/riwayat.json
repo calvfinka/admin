@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-20T09:21:17Z",
+  "judul": "Statistik: tab Situs Lain di gowithdme.html; aturan kolom kosong event (lari tanpa lineup, tanggal selesai kosong tidak dihitung)"
+ },
+ {
   "tanggal": "2026-12-18T05:38:43Z",
   "judul": "Sesi login admin jadi 45 menit"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-12-09T10:31:48Z",
   "judul": "tambah auto deploy"
- },
- {
-  "tanggal": "2026-12-08T04:47:17Z",
-  "judul": "Tambah Generator Sosmed"
  }
 ]
