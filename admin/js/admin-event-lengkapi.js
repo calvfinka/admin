@@ -20,11 +20,11 @@ function errTeks(er){var m=(er&&(er.message||er.details||er.hint))||String(er||"
   if(/Failed to fetch|NetworkError|network/i.test(m))return"Koneksi ke database terputus. Cek sinyal lalu coba lagi.";
   if(/check constraint|violates|invalid input|value too long/i.test(m))return"Database menolak isiannya: "+m.slice(0,160);
   return m.slice(0,200)||"Gagal tanpa keterangan."}
-/* kolom kosong sebuah event; aturan SAMA dengan worker/event-lengkapi.js kolomKosong */
+/* kolom kosong sebuah event; aturan SAMA dengan worker/event-lengkapi.js kolomKosong. Event lari tidak butuh line-up; tanggal selesai kosong dianggap sama dengan tanggal mulai (bukan kolom kosong). */
 function kosong(e){
   var pam=e.category==="pameran",gn=e.category==="naikgunung",out=[];
   KOL.forEach(function(k){
-    if((pam||gn)&&(k==="lineup"||k==="genre"))return;if(k==="genre"&&e.category!=="konser")return;
+    if((pam||gn)&&(k==="lineup"||k==="genre"))return;if(e.category==="lari"&&k==="lineup")return;if(k==="end_date")return;if(k==="genre"&&e.category!=="konser")return;
     var v=e[k],ok;
     if(k==="end_date")ok=!T(v);else if(k==="price_label")ok=!T(v)||/menyusul/i.test(v);else if(k==="lineup")ok=!T(v)||/menyusul/i.test(v);else if(k==="description")ok=T(v).length<50;else ok=!T(v);
     if(ok)out.push(k)});

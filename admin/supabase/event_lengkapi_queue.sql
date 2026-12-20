@@ -23,10 +23,10 @@ revoke insert, update, delete on public.event_lengkapi_queue from authenticated;
 drop policy if exists elq_baca on public.event_lengkapi_queue;
 create policy elq_baca on public.event_lengkapi_queue for select to authenticated using (public.is_owner());
 
--- Kolom event yang masih kosong. HARUS sama dengan kolomKosong() di worker/event-lengkapi.js dan kosong() di js/admin-event-lengkapi.js.
+-- Kolom event yang masih kosong (event lari tidak butuh lineup; tanggal selesai kosong dianggap sama dengan tanggal mulai). HARUS sama dengan kolomKosong() di worker/event-lengkapi.js dan kosong() di js/admin-event-lengkapi.js.
 create or replace function public.event_lengkapi_kosong(e public.events)
 returns text[] language plpgsql stable set search_path = public as $$
-declare o text[] := '{}'; skip boolean := e.category in ('pameran','naikgunung');
+declare o text[] := '{}'; skip boolean := e.category in ('pameran','naikgunung','lari');
 begin
   if coalesce(trim(e.organizer),'') = '' then o := array_append(o, 'organizer'::text); end if;
   if coalesce(trim(e.price_label),'') = '' or e.price_label ~* 'menyusul' then o := array_append(o, 'price_label'::text); end if;
@@ -35,7 +35,7 @@ begin
   if length(trim(coalesce(e.description,''))) < 50 then o := array_append(o, 'description'::text); end if;
   if coalesce(trim(e.ticket_url),'') = '' then o := array_append(o, 'ticket_url'::text); end if;
   if coalesce(trim(e.source_ig),'') = '' then o := array_append(o, 'source_ig'::text); end if;
-  if e.end_date is null then o := array_append(o, 'end_date'::text); end if;
+  if coalesce(trim(e.poster_url),'') = '' then o := array_append(o, 'poster_url'::text); end if;
   return o;
 end $$;
 revoke all on function public.event_lengkapi_kosong(public.events) from public, anon;
