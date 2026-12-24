@@ -26,6 +26,20 @@
     if(r.error) throw r.error;
     return {url:client.storage.from(BUCKET).getPublicUrl(path).data.publicUrl,w:k.w,h:k.h,size:k.blob.size};
   }
+  /* foto sampul: dipotong tengah jadi 1200x630 JPEG (paling aman untuk preview WhatsApp, X, Facebook) */
+  async function unggahSampul(client,file){
+    if(!/^image\//.test(file.type)) throw new Error("Pilih file gambar.");
+    var bmp=await createImageBitmap(file,{imageOrientation:"from-image"}), W=1200, H=630, s=Math.max(W/bmp.width,H/bmp.height), lebar=bmp.width;
+    var c=document.createElement("canvas"); c.width=W; c.height=H;
+    var g=c.getContext("2d"); g.fillStyle="#fff"; g.fillRect(0,0,W,H); g.imageSmoothingQuality="high";
+    g.drawImage(bmp,(W-bmp.width*s)/2,(H-bmp.height*s)/2,bmp.width*s,bmp.height*s); bmp.close();
+    var blob=await new Promise(function(r){c.toBlob(r,"image/jpeg",0.82)});
+    if(!blob) throw new Error("Gagal memproses foto.");
+    var path="sampul/"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)+"-1200x630.jpg";
+    var r=await client.storage.from(BUCKET).upload(path,blob,{contentType:"image/jpeg",cacheControl:"31536000",upsert:false});
+    if(r.error) throw r.error;
+    return {url:client.storage.from(BUCKET).getPublicUrl(path).data.publicUrl,size:blob.size,kecil:lebar<1200};
+  }
   function sisip(ta,teks){
     var a=ta.selectionStart,b=ta.selectionEnd,v=ta.value;
     ta.value=v.slice(0,a)+"\n\n"+teks+"\n\n"+v.slice(b);
@@ -50,5 +64,5 @@
       btn.disabled=false;
     };
   }
-  window.GWM_Gambar={pasang:pasang,unggah:unggah,kompres:kompres,kode:kode};
+  window.GWM_Gambar={pasang:pasang,unggah:unggah,unggahSampul:unggahSampul,kompres:kompres,kode:kode};
 })();

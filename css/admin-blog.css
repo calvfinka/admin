@@ -54,4 +54,4 @@
 @media(max-width:420px){.bk-sel{grid-template-columns:1fr 1fr}.bk-sel #bgSo{grid-column:1/-1}.bk-act .btn{flex:1 1 calc(50% - 8px)}}
 
 /* foto di editor artikel */
-.bg-foto{display:grid;gap:8px;border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 12px;min-width:0}.bg-foto input{width:100%;box-sizing:border-box;min-width:0}.bg-foto .btn,.bg-foto button{min-height:40px}#bgPv img{max-width:100%;height:auto}#bgPv figure{margin:12px 0}#bgPv figcaption{font-size:12px;color:var(--mute);text-align:center}
+.bg-foto{display:grid;gap:8px;border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 12px;min-width:0}.bg-foto input{width:100%;box-sizing:border-box;min-width:0}.bg-foto .btn,.bg-foto button{min-height:40px}#bgPv img{max-width:100%;height:auto}#bgCoverImg{width:100%;height:auto;aspect-ratio:1200/630;border-radius:10px}#bgCoverImg[hidden],#bgCover button[hidden]{display:none}#bgPv figure{margin:12px 0}#bgPv figcaption{font-size:12px;color:var(--mute);text-align:center}
