@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-24T07:49:48Z",
+  "judul": "Editor blog: foto, draft otomatis, judul SEO"
+ },
+ {
   "tanggal": "2026-12-24T07:46:57Z",
   "judul": "Editor blog: sisipkan foto"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-12-09T11:25:35Z",
   "judul": "Pelatihan: impor chat TXT/salin-tempel ke training_logs (approved=false)"
- },
- {
-  "tanggal": "2026-12-09T10:40:57Z",
-  "judul": "rapihin: gabungin admin-main ke root"
  }
 ]
