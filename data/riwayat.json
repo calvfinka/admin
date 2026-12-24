@@ -1,5 +1,13 @@
 [
  {
+  "tanggal": "2026-12-24T08:13:03Z",
+  "judul": "Centang versi Inggris di editor blog"
+ },
+ {
+  "tanggal": "2026-12-24T07:53:38Z",
+  "judul": "Hapus folder dobel admin/"
+ },
+ {
   "tanggal": "2026-12-24T07:53:28Z",
   "judul": "Editor blog: foto, sampul, draft, judul SEO"
  },
@@ -230,13 +238,5 @@
  {
   "tanggal": "2026-12-09T16:37:02Z",
   "judul": "tambah fitur impor chat v2"
- },
- {
-  "tanggal": "2026-12-09T12:26:53Z",
-  "judul": "Saringan Layak + setujui massal + perbaikan telepon"
- },
- {
-  "tanggal": "2026-12-09T12:04:18Z",
-  "judul": "Impor chat: pesan galat, loading, progres, parser lebih longgar"
  }
 ]
