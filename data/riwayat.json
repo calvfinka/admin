@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-24T07:53:28Z",
+  "judul": "Editor blog: foto, sampul, draft, judul SEO"
+ },
+ {
   "tanggal": "2026-12-24T07:49:48Z",
   "judul": "Editor blog: foto, draft otomatis, judul SEO"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-12-09T12:04:18Z",
   "judul": "Impor chat: pesan galat, loading, progres, parser lebih longgar"
- },
- {
-  "tanggal": "2026-12-09T11:25:35Z",
-  "judul": "Pelatihan: impor chat TXT/salin-tempel ke training_logs (approved=false)"
  }
 ]
