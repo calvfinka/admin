@@ -1,5 +1,9 @@
 [
  {
+  "tanggal": "2026-12-24T07:46:57Z",
+  "judul": "Editor blog: sisipkan foto"
+ },
+ {
   "tanggal": "2026-12-22T05:30:12Z",
   "judul": "Pulihkan kartu impor chat di tab Pelatihan"
  },
@@ -234,9 +238,5 @@
  {
   "tanggal": "2026-12-09T10:40:57Z",
   "judul": "rapihin: gabungin admin-main ke root"
- },
- {
-  "tanggal": "2026-12-09T10:38:30Z",
-  "judul": "deploy: sosmed-v2"
  }
 ]
