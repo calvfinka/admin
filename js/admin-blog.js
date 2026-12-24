@@ -1,4 +1,4 @@
-/* Blog di /admin: tulisan teks (tanpa foto), maks 15000 karakter, mode Teks atau HTML. Tabel blog_posts (supabase/schema_blog.sql).
+/* Blog di /admin: tulisan teks dengan foto, mode Teks atau HTML. Tabel blog_posts (supabase/schema_blog.sql).
    Aturan mode Teks dan penyaring HTML HARUS sama dengan tools/blog.py. */
 (function(){
 if(!window.sb)return;
@@ -10,24 +10,30 @@ var checks={},chunks=[],priorPct=0,priorLen=0,curRes=null,tm=null,posts=[],editi
 function msg(t,k){var m=$("msg");if(!m)return;m.textContent=t||"";m.className="msg"+(k?" "+k:"");m.hidden=!t}
 var esc=window.esc;
 function fd(s){if(!s)return"";var d=new Date(s);return isNaN(d)?"":d.getDate()+" "+MON[d.getMonth()]+" "+d.getFullYear()}
-function slugify(t){return t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,60).replace(/-+$/,"")}
+function slugify(t){return t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"");if(t.length>60){var c=t.slice(0,61),i=c.lastIndexOf("-");t=i>20?c.slice(0,i):c.slice(0,60)}return t.replace(/-+$/,"")}
+/* foto hanya dari bucket blog-images (sama dengan tools/blog.py di repo blog) */
+var IMG=/^https:\/\/jhqkylnqvhrljpaknjcg\.supabase\.co\/storage\/v1\/object\/public\/blog-images\/[A-Za-z0-9\/_-]+-(\d{1,5})x(\d{1,5})\.webp$/;
+function imgTag(src,alt){var m=String(src||"").match(IMG);return m?'<img src="'+src+'" alt="'+esc(alt||"")+'" width="'+m[1]+'" height="'+m[2]+'" loading="lazy" decoding="async">':""}
 /* ---- mode Teks ---- */
 function inl(t){return t.replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,'<a href="$2" rel="noopener nofollow">$1</a>')}
 function t2h(b){var out=[],para=[],lst=[];
   function fp(){if(para.length){out.push("<p>"+para.map(function(x){return inl(esc(x))}).join("<br>")+"</p>");para=[]}}
   function fl(){if(lst.length){out.push("<ul>"+lst.map(function(x){return"<li>"+inl(esc(x))+"</li>"}).join("")+"</ul>");lst=[]}}
   b.replace(/\r\n?/g,"\n").split("\n").forEach(function(line){
-    if(!line.trim()){fp();fl()}
+    var g=line.trim().match(/^!\[([^\]]*)\]\(([^\s)]+)\)\s*(.*)$/);
+    if(g&&IMG.test(g[2])){fp();fl();var c=g[3].trim();out.push("<figure>"+imgTag(g[2],g[1])+(c?"<figcaption>"+inl(esc(c))+"</figcaption>":"")+"</figure>")}
+    else if(!line.trim()){fp();fl()}
     else if(line.indexOf("## ")===0){fp();fl();out.push("<h2>"+inl(esc(line.slice(3).trim()))+"</h2>")}
     else if(line.indexOf("### ")===0){fp();fl();out.push("<h3>"+inl(esc(line.slice(4).trim()))+"</h3>")}
     else if(line.indexOf("- ")===0){fp();lst.push(line.slice(2).trim())}
     else{fl();para.push(line.trim())}});
   fp();fl();return out.join("")}
 /* ---- mode HTML: hanya tag aman ---- */
-var OK={P:1,BR:1,H2:1,H3:1,H4:1,UL:1,OL:1,LI:1,STRONG:1,B:1,EM:1,I:1,U:1,A:1,BLOCKQUOTE:1,CODE:1,PRE:1,HR:1,TABLE:1,THEAD:1,TBODY:1,TR:1,TH:1,TD:1},
+var OK={P:1,BR:1,H2:1,H3:1,H4:1,UL:1,OL:1,LI:1,STRONG:1,B:1,EM:1,I:1,U:1,A:1,BLOCKQUOTE:1,CODE:1,PRE:1,HR:1,TABLE:1,THEAD:1,TBODY:1,TR:1,TH:1,TD:1,FIGURE:1,FIGCAPTION:1},
     DROP={SCRIPT:1,STYLE:1,IFRAME:1,OBJECT:1,EMBED:1,TEMPLATE:1,NOSCRIPT:1,SVG:1,MATH:1,FORM:1,TEXTAREA:1,SELECT:1,BUTTON:1,HEAD:1,TITLE:1};
 function safeHref(v){v=String(v||"").replace(/[\x00-\x20]+/g,"");return/^(https?:\/\/|mailto:|\/|#|\.\/|\.\.\/)/i.test(v)?v:""}
 function walk(n){if(n.nodeType===3)return esc(n.nodeValue);if(n.nodeType!==1)return"";var t=n.tagName;if(DROP[t])return"";
+  if(t==="IMG")return imgTag(n.getAttribute("src"),n.getAttribute("alt"));
   var inner=[].map.call(n.childNodes,walk).join("");if(!OK[t])return inner;t=t.toLowerCase();
   if(t==="br"||t==="hr")return"<"+t+">";
   if(t==="a"){var h=safeHref(n.getAttribute("href"));return h?'<a href="'+esc(h)+'" rel="noopener nofollow">'+inner+"</a>":"<a>"+inner+"</a>"}
@@ -91,8 +97,8 @@ function origSoon(){clearTimeout(tm);tm=setTimeout(function(){orig();sugRefresh(
 /* Tombol Lihat: bila halaman permanennya sudah dibuat sinkron (ada di blog/index.json) buka alamat blog/<kategori>/<alamat>;
    bila belum (atau daftar tidak terbaca), buka 404.html?blog=... yang membaca tulisan langsung dari Supabase. Tidak bergantung pada host menyajikan 404.html. */
 var built=null;
-function loadBuilt(){if(built)return;built={};try{fetch("https://gowithdme.com/blog/index.json",{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.posts){j.posts.forEach(function(x){built[x.k]=1});if(loaded)draw()}}).catch(function(){})}catch(e){}}
-function viewUrl(p){var k=p.category+"/"+p.slug;return built&&built[k]?"https://gowithdme.com/blog/"+esc(k):"https://gowithdme.com/404.html?blog="+encodeURIComponent(p.category)+"%2F"+encodeURIComponent(p.slug)}
+function loadBuilt(){if(built)return;built={};try{fetch("https://blog.gowithdme.com/index.json",{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.posts){j.posts.forEach(function(x){built[x.k]=1});if(loaded)draw()}}).catch(function(){})}catch(e){}}
+function viewUrl(p){var k=p.category+"/"+p.slug;return built&&built[k]?"https://blog.gowithdme.com/"+esc(k):"https://blog.gowithdme.com/?cat="+encodeURIComponent(p.category)+"&amp;post="+encodeURIComponent(p.slug)}
 function load(){loadBuilt();
   var cols="id,title,slug,category,body,is_html,status,published_at,updated_at",S=",source_name,source_url",combos=[S+",tags",S,",tags",""],n=0;
   function q(c){return sb.from("blog_posts").select(c).order("created_at",{ascending:false}).limit(500)}
@@ -109,10 +115,11 @@ function draw(){
     '<div class="bar"><button class="btn ghost" data-bg="edit" data-id="'+p.id+'" type="button">Edit</button><button class="btn ghost" data-bg="tog" data-id="'+p.id+'" type="button">'+(pub?"Jadikan draft":"Terbitkan")+'</button><button class="btn ghost" data-bg="del" data-id="'+p.id+'" type="button">Hapus</button>'+(pub?'<a class="btn ghost" href="'+viewUrl(p)+'" target="_blank" rel="noopener">Lihat</a>':"")+"</div></div></div>"}).join(""):'<div class="empty">Belum ada tulisan. Ketuk "Tulisan baru".</div>'}
 /* ---- form ---- */
 function setMode(m){mode=m;[].forEach.call(document.querySelectorAll("#bgMode button"),function(b){b.classList.toggle("on",b.dataset.m===m)});
-  $("bgHelp").innerHTML=m==="html"?"Mode HTML. Tag yang diizinkan: p, br, h2-h4, ul, ol, li, strong, b, em, i, u, a (href), blockquote, code, pre, hr, table. Tag lain dibuang saat tayang.":
+  $("bgHelp").innerHTML=m==="html"?"Mode HTML. Tag yang diizinkan: p, br, h2-h4, ul, ol, li, strong, b, em, i, u, a (href), blockquote, code, pre, hr, table, figure, figcaption, img (hanya foto dari tombol Sisipkan foto). Tag lain dibuang saat tayang.":
     "Mode Teks: <code>## Judul bagian</code>, <code>### Sub</code>, <code>- daftar</code>, <code>**tebal**</code>, <code>[teks](https://alamat)</code>. Baris kosong = paragraf baru.";
   prev()}
-function cc(){var n=$("bgBody").value.length;$("bgCc").textContent=n+" karakter";$("bgCc").style.color=n>MAX?"var(--err)":""}
+function cj(){var n=$("bgTitle").value.length;if($("bgTc"))$("bgTc").textContent=n+" karakter"+(n>65?" · bisa terpotong di Google":"")}
+function cc(){cj();var n=$("bgBody").value.length;$("bgCc").textContent=n+" karakter";$("bgCc").style.color=n>MAX?"var(--err)":""}
 function prev(){cc();$("bgPv").innerHTML=render($("bgBody").value,mode==="html")||'<span class="meta">Pratinjau tampil di sini.</span>'}
 function show(f){$("bgForm").hidden=!f;$("bgList").hidden=f;$("bgNew").hidden=f}
 function openForm(p){editing=p?p.id:null;cur=p||null;slugDirty=!!p;chunks=[];priorLen=p?p.body.length:0;priorPct=(p&&checks[p.id])?checks[p.id].paste_pct:0;tags=(p&&p.tags)?p.tags.slice(0,MAXT):[];tagsTouched=tags.length>0;if($("bgTagIn"))$("bgTagIn").value="";
@@ -154,6 +161,7 @@ function bind(){
   $("bgMode").addEventListener("click",origSoon);
   $("bgCancel").onclick=function(){show(false)};
   $("bgBody").addEventListener("input",prev);
+  $("bgTitle").addEventListener("input",cj);
   $("bgTitle").addEventListener("input",function(){if(!slugDirty&&!editing)$("bgSlug").value=slugify($("bgTitle").value)});
   $("bgSlug").addEventListener("input",function(){slugDirty=true;this.value=this.value.toLowerCase().replace(/[^a-z0-9-]/g,"")});
   $("bgMode").addEventListener("click",function(e){var b=e.target.closest("button");if(b)setMode(b.dataset.m)});
@@ -179,4 +187,5 @@ document.addEventListener("click",function(ev){
 });
 bindTags();
 bind();
+if(window.GWM_Gambar&&$("bgBody"))GWM_Gambar.pasang({client:sb,textarea:$("bgBody"),isHtml:function(){return mode==="html"},kunci:function(){return editing+"|"+$("bgTitle").value}});
 })();
