@@ -2,7 +2,7 @@
    Data (Supabase, login, API) TIDAK pernah di-cache: hanya berkas milik situs ini (HTML/CSS/JS/ikon).
    Juga menampilkan notifikasi push (kabar pembaruan repo / deploy gagal) dan membuka panel saat diketuk.
    Naikkan VERSI bila ingin memaksa semua perangkat membuang cache lama. */
-var VERSI = "dme-admin-v45";
+var VERSI = "dme-admin-v46";
 var SHELL = ["./", "index.html", "manifest.json", "assets/favicon.svg", "assets/icon-192.png"];
 
 self.addEventListener("install", function (e) {

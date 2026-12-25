@@ -113,8 +113,8 @@ function drafPulih(){
   if($("bgEn")&&typeof d.en==="boolean")$("bgEn").checked=d.en;tags=d.tags||[];tagsTouched=tags.length>0;chunks=d.chunks||[];setMode(d.mode);drawTags();orig()}
 /* ---- foto sampul ---- */
 function setCover(u){cover=u||"";var i=$("bgCoverImg");i.hidden=!cover;if(cover)i.src=cover;else i.removeAttribute("src");$("bgCoverDel").hidden=!cover}
-function pilihCover(){
-  var f=$("bgCoverFile").files[0];if(!f||!window.GWM_Gambar)return;
+function pilihCover(berkas){
+  var f=berkas&&berkas.size?berkas:$("bgCoverFile").files[0];if(!f||!window.GWM_Gambar)return;
   var awal=editing,st=$("bgCoverSt");coverSibuk=true;st.textContent="Mengunggah sampul…";
   GWM_Gambar.unggahSampul(sb,f).then(function(u){coverSibuk=false;$("bgCoverFile").value="";
     if(editing!==awal){st.textContent="";return}
@@ -202,6 +202,8 @@ function bind(){
   $("bgForm").addEventListener("input",function(e){if(e.target.type!=="file"&&!e.target.closest(".bg-foto"))drafUbah();sc()});
   $("bgForm").addEventListener("click",function(e){if(e.target.closest("#bgMode button,#bgTagChips button,#bgTagSug button"))drafUbah()});
   $("bgCoverFile").addEventListener("change",pilihCover);
+  $("bgCover").addEventListener("dragover",function(e){e.preventDefault()});
+  $("bgCover").addEventListener("drop",function(e){e.preventDefault();var f=e.dataTransfer.files[0];if(f)pilihCover(f)});
   $("bgCoverDel").onclick=function(){setCover("");$("bgCoverSt").textContent="";drafUbah()};
   $("bgDrafYa").onclick=drafPulih;$("bgDrafNo").onclick=function(){drafTunda=null;drafHapus();$("bgDraf").hidden=true};
   document.addEventListener("visibilitychange",function(){if(document.hidden)drafSimpan()});addEventListener("pagehide",drafSimpan);
@@ -232,5 +234,8 @@ document.addEventListener("click",function(ev){
 });
 bindTags();
 bind();
-if(window.GWM_Gambar&&$("bgBody"))GWM_Gambar.pasang({client:sb,textarea:$("bgBody"),isHtml:function(){return mode==="html"},kunci:function(){return editing+"|"+$("bgTitle").value}});
+if(window.GWM_Gambar&&$("bgBody"))GWM_Gambar.pasang({client:sb,textarea:$("bgBody"),isHtml:function(){return mode==="html"},kunci:function(){return editing+"|"+$("bgTitle").value},
+  alt:function(){return $("bgTitle").value.trim()},
+  /* foto pertama otomatis jadi sampul bila sampul masih kosong */
+  sesudah:function(f){if(!cover&&!coverSibuk)pilihCover(f)}});
 })();
